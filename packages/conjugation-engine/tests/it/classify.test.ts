@@ -96,6 +96,7 @@ describe('Italian classification', () => {
     expect(() => analysis('parlare', { classHint: 'isc' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
     expect(() => analysis('finire', { classHint: 'plain' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
     expect(() => analysis('lavarsi', { auxiliary: 'avere' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
+    expect(() => analysis('lavarsi', { reflexive: false })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
   });
 
   it('rejects what it cannot model and tolerates dictionary accents', () => {

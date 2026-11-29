@@ -233,6 +233,9 @@ export function classifyItalian(query: Readonly<Record<string, unknown>>): Fork<
   const steps: DerivationStep[] = [];
   const reflexiveLemma = lemma.endsWith('rsi');
   const base = reflexiveLemma ? reflexiveBase(lemma) : lemma;
+  if (reflexiveLemma && query.reflexive === false) {
+    throw new ConjugationError('INVALID_HINT', `${lemma} is reflexive: it cannot be conjugated with reflexive: false.`);
+  }
   if (reflexiveLemma) steps.push(step(R['it.classify.reflexive'], lemma, base));
   else if (query.reflexive === true) steps.push(step(R['it.classify.hint'], lemma, null, { hint: 'reflexive' }));
   const reflexive = reflexiveLemma || query.reflexive === true;
