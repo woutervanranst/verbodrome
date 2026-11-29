@@ -56,6 +56,15 @@ describe('Latin classification', () => {
     expect(analysis('abesse').classification).toBe('irregular');
   });
 
+  it('rejects hints that contradict a lexicon verb instead of falling through to regular rules', () => {
+    expect(() => analysis('amāre', { classHint: 'second' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
+    expect(() => analysis('esse', { classHint: 'first' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
+    expect(() => analysis('parere', { stems: { present: 'parō' } })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
+    const parereSecond = analysis('parere', { classHint: 'second' });
+    expect(parereSecond.lemma).toBe('pārēre');
+    expect(parereSecond.alternatives).toBeUndefined();
+  });
+
   it('rejects a passive infinitive and an impossible infinitive', () => {
     expect(() => analysis('amārī')).toThrow(/voice: 'passive'/u);
     expect(() => analysis('blesse')).toThrow(ConjugationError);

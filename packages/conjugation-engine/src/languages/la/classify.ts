@@ -167,12 +167,21 @@ function lexiconParadigms(typed: string, key: string, hints: LatinStemHints, cla
   // Lengths that fit no spelling of a verb the lexicon knows are a slip: the lexicon verb, with an assumption that says so.
   const misspelled = fitting.length === 0 && candidates.length > 0;
   candidates = misspelled ? candidates : [...fitting];
+  const hadCandidates = candidates.length > 0;
   const present = hints.present;
   if (present !== undefined) {
     const keyed = candidates.filter(({ entry }) => entry.present !== null && latinKey(entry.present) === latinKey(present));
     candidates = [...byMacrons(keyed, present, ({ entry }) => [entry.present!])];
+    if (hadCandidates && !candidates.length) {
+      throw new ConjugationError('INVALID_HINT', `${typed} does not have present ${present}.`);
+    }
   }
-  if (classHint !== undefined) candidates = candidates.filter(({ entry }) => entry.conjugation === classHint);
+  if (classHint !== undefined) {
+    candidates = candidates.filter(({ entry }) => entry.conjugation === classHint);
+    if (hadCandidates && !candidates.length) {
+      throw new ConjugationError('INVALID_HINT', `${typed} is not a ${classHint} conjugation verb.`);
+    }
+  }
   const several = candidates.length > 1;
   return candidates.map(({ entry, match }): Outcome<LatinLexeme> => {
     const lexeme = lexemeFromEntry(entry, hints, match ? { family: { prefix: match.allomorph, base: match.family.base.present! }, weakened: match.family.weakened } : {});
