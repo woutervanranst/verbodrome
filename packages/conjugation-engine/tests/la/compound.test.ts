@@ -9,6 +9,7 @@ describe('Latin compound tenses', () => {
       ['amātus sum', 'masculine', 'esse'], ['amāta sum', 'feminine', 'esse'], ['amātum sum', 'neuter', 'esse']]);
     expect(perfect[0]!.steps!.map(s => s.rule)).toEqual(['la.periphrasis.perfect', 'la.clause.agree-subject']);
     expect(forms('amāre', 'indicative', 'present', 'active', { subject: '1sg' })).toEqual(['amō']);
+    expect(forms('amāre', 'indicative', 'perfect', 'passive', { subject: '1sg', gender: 'feminine' })).toEqual(['amāta sum']);
     expect(forms('amāre', 'indicative', 'perfect', 'passive', { subject: '3sg.f' })).toEqual(['amāta est']);
     expect(forms('amāre', 'subjunctive', 'pluperfect', 'passive', { gender: 'neuter', person: 3, number: 'plural' })).toEqual(['amāta essent']);
   });
