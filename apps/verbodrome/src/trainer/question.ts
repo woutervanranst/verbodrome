@@ -2,7 +2,7 @@ import { tenseById } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
 import type { VerbDef } from '../config/verbs';
 import { verbByFr } from '../config/verbs';
-import { renderParts } from 'conjugation-engine';
+import { renderParts } from './engine';
 import { mistakes } from './distractors';
 import { formAt, verbForms } from './forms';
 import type { FrForm, VerbForms } from './forms';

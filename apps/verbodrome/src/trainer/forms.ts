@@ -1,4 +1,4 @@
-import { conjugate } from 'conjugation-engine';
+import { conjugate } from './engine';
 import type { ConjugatedForm, ConjugationResult } from 'conjugation-engine';
 import { TENSES } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
