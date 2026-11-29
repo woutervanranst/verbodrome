@@ -172,6 +172,24 @@ describe('German lexicon', () => {
     }
   });
 
+  it('narrows dual-paradigm and dual-prefix verbs with auxiliary and classHint across readings', () => {
+    const ersHaben = classifyGerman({ language: 'de', infinitive: 'erschrecken', auxiliary: 'haben' });
+    expect(ersHaben).toHaveLength(1);
+    expect(ersHaben[0]!.value).toMatchObject({ conjugation: 'weak', auxiliaries: ['haben'] });
+    const ersSein = classifyGerman({ language: 'de', infinitive: 'erschrecken', auxiliary: 'sein' });
+    expect(ersSein).toHaveLength(1);
+    expect(ersSein[0]!.value).toMatchObject({ conjugation: 'strong', auxiliaries: ['sein'] });
+    expect(() => classifyGerman({ language: 'de', infinitive: 'erschrecken', classHint: 'strong', auxiliary: 'haben' }))
+      .toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
+
+    const ueberHaben = classifyGerman({ language: 'de', infinitive: 'überlaufen', auxiliary: 'haben' });
+    expect(ueberHaben).toHaveLength(1);
+    expect(ueberHaben[0]!.value).toMatchObject({ particle: null, auxiliaries: ['haben'] });
+    const ueberSein = classifyGerman({ language: 'de', infinitive: 'überlaufen', auxiliary: 'sein' });
+    expect(ueberSein).toHaveLength(1);
+    expect(ueberSein[0]!.value).toMatchObject({ particle: expect.objectContaining({ text: 'über' }), auxiliaries: ['sein'] });
+  });
+
   it('holds side lists of lower-case lemmas', () => {
     const lists = [
       Object.keys(weakWithSein), Object.keys(derivativeAuxiliaries), Object.keys(shortRootDerivatives), Object.keys(inseparableReadings),
