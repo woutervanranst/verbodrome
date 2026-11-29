@@ -97,6 +97,19 @@ describe('Italian classification', () => {
     expect(() => analysis('finire', { classHint: 'plain' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
     expect(() => analysis('lavarsi', { auxiliary: 'avere' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
     expect(() => analysis('lavarsi', { reflexive: false })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
+
+    const ripartireIsc = analysis('ripartire', { classHint: 'isc' });
+    expect(ripartireIsc).toMatchObject({ classification: 'ire-isc', auxiliaries: ['avere'] });
+    expect(ripartireIsc.alternatives).toBeUndefined();
+    expect(ruleIds(ripartireIsc.steps)).toContain('it.classify.isc');
+    expect(ruleIds(ripartireIsc.steps)).not.toContain('it.classify.no-isc');
+    expect(analysis('ripartire', { auxiliary: 'avere' })).toMatchObject({ classification: 'ire-isc', auxiliaries: ['avere'] });
+    expect(analysis('ripartire', { auxiliary: 'essere' })).toMatchObject({ classification: 'ire', auxiliaries: ['essere'] });
+    expect(() => analysis('ripartire', { classHint: 'isc', auxiliary: 'essere' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
+    const ripartirsiEssere = analysis('ripartirsi', { auxiliary: 'essere' });
+    expect(ripartirsiEssere.auxiliaries).toEqual(['essere']);
+    expect(ripartirsiEssere.alternatives).toHaveLength(1);
+    expect(() => analysis('ripartirsi', { auxiliary: 'avere' })).toThrow(expect.objectContaining({ code: 'INVALID_HINT' }));
   });
 
   it('rejects what it cannot model and tolerates dictionary accents', () => {
