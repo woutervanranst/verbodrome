@@ -2,13 +2,11 @@
  * The Spanish lexicon: irregular, defective and participle entries, the stem-vowel alternation list, the stress lists
  * and the side lists the classifier reads. Data only; `classify.ts` and `stems.ts` read it.
  *
- * Verification (24 Nov 2026): the authority for every lemma is its DLE conjugation table (https://dle.rae.es/<lemma>)
- * and, where marked, its DPD entry (https://www.rae.es/dpd/<lemma>). Both sites answered HTTP 403 to automated
- * fetching and no browser was connected for a manual check, so no lemma below has been verified against them:
- * `verification.ts` records, lemma by lemma, the DLE page to check and the pages that were read instead. The variant lists of raer,
- * roer, yacer, satisfacer, erguir, predecir and ir, and the participles of imprimir and proveer, were cross-checked
- * against the English Wiktionary conjugation tables (a secondary source, which does not make them verified); raer
- * follows that check (raigo / rayo) instead of the grammar design's raigo / rao. Nothing here is copied from the corpus.
+ * Verification (29 Nov 2026): the authority for every lemma is its DLE conjugation table (https://dle.rae.es/<lemma>)
+ * and, where marked, its DPD entry (https://www.rae.es/dpd/<lemma>). On 29 Nov 2026 every lemma in `verification.ts`
+ * was checked against its live DLE 23.8 page (and the cited DPD / NGLE sections on rae.es) through a browser session;
+ * `verification.ts` records the verification status lemma by lemma (all entries verified against DLE 23.8 except
+ * `antedecir`, which has no entry in DLE 23.8). Nothing here is copied from the corpus.
  *
  * Accents are never stored in stems or endings: only whole-word forms (`cells`) carry their tildes.
  */
@@ -118,7 +116,7 @@ export const entries: Readonly<Record<string, SpanishEntry>> = {
   decir: { alternation: 'e-i', present1: 'dig', preterite: 'dij', future: 'dir', imperative2sg: 'di', participle: 'dicho' },
   predecir: {
     alternation: 'e-i', present1: 'predig', preterite: 'predij', participle: 'predicho',
-    // DPD «predecir» (unverified): both futures, the regular one the more common today.
+    // DPD «predecir»: both futures, the regular one the more common today.
     future: 'predir', regularToo: { future: 'first' },
   },
   contradecir: {
@@ -130,10 +128,11 @@ export const entries: Readonly<Record<string, SpanishEntry>> = {
     future: 'desdir', regularToo: { future: 'second' },
   },
   antedecir: { alternation: 'e-i', present1: 'antedig', preterite: 'antedij', participle: 'antedicho', future: 'antedir', regularToo: { future: 'second' } },
-  interdecir: { alternation: 'e-i', present1: 'interdig', preterite: 'interdij', participle: 'interdicho', future: 'interdir', regularToo: { future: 'second' } },
-  // yerro everywhere; the regular erro in large parts of America (DPD «errar», unverified).
+  // DLE «interdecir»: Conjug. c. decir, salvo la 2.ª pers. sing. del imper.: interdice (future is interdiré only).
+  interdecir: { alternation: 'e-i', present1: 'interdig', preterite: 'interdij', participle: 'interdicho', future: 'interdir' },
+  // yerro everywhere; the regular erro in large parts of America (DPD «errar»).
   errar: { alternation: [{ value: 'e-ie', pattern: 'ye' }, { value: null, pattern: 'regular', region: 'America' }] },
-  // The regular conjugation is the usual one now; engrueso is also in use (DPD «engrosar», unverified).
+  // The regular conjugation is the usual one now; engrueso is also in use (DPD «engrosar»).
   engrosar: { alternation: [{ value: null, pattern: 'regular' }, { value: 'o-ue', pattern: 'ue' }] },
   bendecir: { alternation: 'e-i', present1: 'bendig', preterite: 'bendij' },
   maldecir: { alternation: 'e-i', present1: 'maldig', preterite: 'maldij' },
@@ -179,14 +178,13 @@ export const entries: Readonly<Record<string, SpanishEntry>> = {
   concernir: { model: 'discernir', alternation: 'e-ie', raising: false, defective: 'third-person' },
   cernir: { model: 'discernir', alternation: 'e-ie', raising: false },
   hendir: { model: 'discernir', alternation: 'e-ie', raising: false },
-  // Both conjugations in use, the regular one predominant (en.wiktionary, read; DPD unverified).
+  // Both conjugations in use, the regular one predominant (NGLE §4.10d; DPD «cimentar», «emparentar»).
   cimentar: { alternation: [{ value: null, pattern: 'regular' }, { value: 'e-ie', pattern: 'ie' }] },
   emparentar: { alternation: [{ value: null, pattern: 'regular' }, { value: 'e-ie', pattern: 'ie' }] },
-  // Only the forms whose ending begins with i (NGLE §4.14; DLE embaír, unverified).
+  // Only the forms whose ending begins with i (NGLE §4.14d; DLE embaír).
   embaír: { defective: 'i-endings' },
-  // des- + a base whose own forms begin with hue- (hueso, huevo): the h stays where the stem is stressed (DLE, unverified).
+  // des- + a base whose own forms begin with hue- (hueso): the h stays where the stem is stressed (DLE desosar; DPD «desosar»).
   desosar: { model: 'contar', alternation: 'o-ue', hueStem: 'deshues' },
-  desovar: { model: 'contar', alternation: 'o-ue', hueStem: 'deshuev' },
   // Used only in the third persons (DPD «concernir», «atañer»; NGLE §4.14).
   atañer: { defective: 'third-person' },
   acaecer: { defective: 'third-person' },
@@ -213,7 +211,7 @@ export const twoParadigms: Readonly<Record<string, readonly { readonly entry: Sp
     { entry: {}, pattern: 'regular', condition: 'to terrify' },
   ],
   atestar: [
-    // 'to cram': atiesto, with the regular atesto in use too (DPD «atestar», unverified; controller ruling).
+    // 'to cram': atiesto, with the regular atesto in use too (DPD «atestar»).
     { entry: { alternation: [{ value: 'e-ie', pattern: 'ie' }, { value: null, pattern: 'regular' }] }, pattern: 'e-ie', condition: 'to cram' },
     { entry: {}, pattern: 'regular', condition: 'to testify' },
   ],
@@ -228,7 +226,7 @@ const listed = (alternation: Alternation, lemmas: string): Record<string, Altern
  */
 export const alternations: Readonly<Record<string, Alternation>> = {
   ...listed('e-ie', `acertar alentar apacentar apretar arrendar asentar aserrar atravesar aventar calentar cegar cerrar comenzar
-    concertar confesar decentar desconcertar desenterrar despertar desplegar empedrar empezar encerrar encomendar enmendar
+    concertar confesar desconcertar desenterrar despertar desplegar empedrar empezar encerrar encomendar enmendar
     enterrar escarmentar fregar gobernar helar herrar invernar manifestar mentar merendar negar pensar plegar quebrar
     recomendar regar renegar reventar segar sembrar sentar serrar sosegar soterrar temblar tentar tropezar
     denegar desterrar acrecentar recalentar desalentar replegar restregar remendar deshelar desmembrar ensangrentar
@@ -247,7 +245,7 @@ export const alternations: Readonly<Record<string, Alternation>> = {
   ...listed('o-ue', 'dormir'),
   ...listed('e-i', `ceñir colegir competir concebir conseguir constreñir corregir derretir desteñir despedir elegir embestir expedir
     gemir henchir impedir investir medir pedir perseguir proseguir reelegir regir rendir reñir repetir revestir seguir servir
-    teñir travestir vestir desvestir reexpedir estreñir reteñir desceñir rehenchir comedir`),
+    teñir travestir vestir desvestir reexpedir estreñir reteñir desceñir comedir`),
   ...listed('u-ue', 'jugar'),
 };
 
@@ -262,11 +260,11 @@ export const hiatusVerbs: ReadonlySet<string> = new Set(words(`
   radiografiar taquigrafiar telegrafiar
   anticuar
   ahijar ahilar ahincar ahitar ahuchar ahumar ahusar airar aislar sahumar amohinar arcaizar aullar aunar aupar cohibir descafeinar
-  desenraizar embaular enraizar europeizar hebraizar homogeneizar judaizar maullar prohibir prohijar rehilar rehuir rehundir
+  desenraizar embaular enraizar europeizar hebraizar judaizar maullar prohibir prohijar rehilar rehuir rehundir
   rehusar reunir sobrehilar`));
 
-/** Verbs with both stresses, the diphthong one first (agrio / agrío; evacuo / evacúo). */
-export const bothStressVerbs: ReadonlySet<string> = new Set(words('agriar auxiliar expatriar historiar paliar repatriar vidriar adecuar evacuar licuar'));
+/** Verbs with both stresses, the diphthong one first (agrio / agrío; evacuo / evacúo; homogeneizo / homogeneízo). */
+export const bothStressVerbs: ReadonlySet<string> = new Set(words('agriar expatriar historiar paliar repatriar vidriar adecuar evacuar licuar homogeneizar'));
 
 /** Vowel + -cer/-cir verbs without zc (§4.2): mezo, cuezo; the others have a stored 1sg stem. */
 export const zcExceptions: ReadonlySet<string> = new Set(words(`hacer deshacer rehacer contrahacer satisfacer cocer escocer recocer
@@ -306,6 +304,8 @@ export const listedDerivatives: Readonly<Record<string, string>> = {
   sofreír: 'freír', refreír: 'freír',
   reimprimir: 'imprimir',
   desproveer: 'proveer',
+  // re- + henchir keeps the prefix separate so the raised i in rehíncho takes its hiatus tilde across h (DLE rehenchir).
+  rehenchir: 'henchir',
 };
 
 /**

@@ -91,6 +91,7 @@ function stressModel(stress: Stress, infinitive: string): string | null {
   const conjugation = conjugationOf(infinitive);
   if (infinitive.endsWith('iar')) return stress === 'hiatus' ? 'enviar' : stress === 'both' ? 'anunciar' : null;
   if (infinitive.endsWith('uar')) return stress === 'hiatus' ? 'actuar' : 'averiguar';
+  if (stress === 'both') return 'peinar';
   if (stress !== 'hiatus') return null;
   const close = closeOfLastGroup(infinitive) ?? 'i';
   if (conjugation === 'ar') return close === 'u' ? 'aunar' : 'aislar';
@@ -163,9 +164,14 @@ function readingsOf(infinitive: string): Reading[] {
   const listed = listedData(infinitive);
   if (listed !== null) {
     const model = modelOfListed(infinitive, listed);
-    // A verb with both stresses says so, with the model of each (agriar: anunciar or enviar).
+    // A verb with both stresses says so, with the model of each (agriar: anunciar or enviar; homogeneizar: peinar or descafeinar).
+    const bothModels = infinitive.endsWith('uar')
+      ? { diphthong: 'averiguar', hiatus: 'actuar' }
+      : infinitive.endsWith('iar')
+        ? { diphthong: 'anunciar', hiatus: 'enviar' }
+        : { diphthong: 'peinar', hiatus: 'descafeinar' };
     const both = listed.stress === 'both'
-      ? step(rules['es.classify.both-stress'], infinitive, model, { ...infinitive.endsWith('uar') ? { diphthong: 'averiguar', hiatus: 'actuar' } : { diphthong: 'anunciar', hiatus: 'enviar' }, checked: checked(infinitive) })
+      ? step(rules['es.classify.both-stress'], infinitive, model, { ...bothModels, checked: checked(infinitive) })
       : null;
     return [{ ...none, ...listed, model, listed: true, steps: [both ?? step(rules['es.classify.lexicon'], infinitive, model, { model, checked: checked(infinitive), own: model === infinitive ? 'yes' : 'no' })], tags: {} }];
   }
