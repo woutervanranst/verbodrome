@@ -243,13 +243,13 @@ export function classifyItalian(query: Readonly<Record<string, unknown>>): Fork<
 
   const known = lookUp(base, steps, hints);
   if (known.entry?.class === 'contracted') steps.push(step(R['it.classify.contracted'], base, known.root, { stem: known.root }));
-  const isc = iscOf(base, known, query.classHint, steps);
   const stressedI = stressedIOf(base, known, hints, steps);
   const entry = withHints(base, known.entry, known, hints, steps);
-  const auxiliaries = auxiliariesOf(base, known, reflexive, query.auxiliary, steps);
 
   const senses = readings[base];
   if (senses !== undefined) return sensesOf(lemma, base, known, entry, stressedI, reflexive, senses, steps, query);
+  const isc = iscOf(base, known, query.classHint, steps);
+  const auxiliaries = auxiliariesOf(base, known, reflexive, query.auxiliary, steps);
   if (isc !== 'both') return [{ value: lexemeFor(lemma, base, known, entry, isc ?? 'no', stressedI, reflexive, auxiliaries), steps, tags: {} }];
   const order: readonly ('isc' | 'plain')[] = iscBothVerbs[base] === 'isc' || known.entry?.iscFirst ? ['isc', 'plain'] : ['plain', 'isc'];
   const paradigms = order.map((pattern): Outcome<ItalianLexeme> => ({
@@ -276,18 +276,25 @@ function sensesOf(
   lemma: string, base: string, known: Known, entry: ItalianEntry | null, stressedI: boolean, reflexive: boolean,
   senses: NonNullable<typeof readings[string]>, steps: readonly DerivationStep[], query: Readonly<Record<string, unknown>>,
 ): Fork<ItalianLexeme> {
+  if (reflexive && query.auxiliary !== undefined && query.auxiliary !== 'essere') {
+    throw new ConjugationError('INVALID_HINT', `${base} is reflexive, so it forms its compound tenses with essere only.`);
+  }
   const kept = senses.filter(sense => query.classHint === undefined || query.classHint === sense.pattern)
-    .filter(sense => query.auxiliary === undefined || query.auxiliary === sense.auxiliary);
+    .filter(sense => query.auxiliary === undefined || query.auxiliary === (reflexive ? 'essere' : sense.auxiliary));
   if (!kept.length) throw new ConjugationError('INVALID_HINT', `${base} has no sense with these hints.`);
   return kept.map(sense => {
     const auxiliary = reflexive ? 'essere' : sense.auxiliary;
-    const own = [
+    const own: DerivationStep[] = [
       step(sense.pattern === 'isc' ? R['it.classify.isc'] : R['it.classify.no-isc'], base, null),
-      step(R['it.classify.auxiliary'], base, null, { auxiliary }),
+      reflexive
+        ? step(R['it.classify.reflexive-essere'], base, null)
+        : step(R['it.classify.auxiliary'], base, null, { auxiliary }),
     ];
+    if (query.classHint !== undefined) own.push(step(R['it.classify.hint'], base, null, { hint: `classHint: ${String(query.classHint)}` }));
+    if (query.auxiliary !== undefined) own.push(step(R['it.classify.hint'], base, null, { hint: `auxiliary: ${String(query.auxiliary)}` }));
     return {
       value: lexemeFor(lemma, base, known, entry, sense.pattern === 'isc' ? 'yes' : 'no', stressedI, reflexive, [{ lemma: auxiliary }]),
-      steps: [...steps.filter(s => s.rule !== 'it.classify.assume-isc' && s.rule !== 'it.classify.assume-avere'), ...own],
+      steps: [...steps, ...own],
       tags: { pattern: sense.pattern, condition: sense.condition },
     };
   });
