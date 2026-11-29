@@ -39,12 +39,13 @@ export const latinClause: ClauseGrammar<LatinLexeme> = {
    * deponent's perfect) shows the three genders of its participle (amātus, amāta, amātum sum). A gendered slot, an
    * impersonal form and every other form keep the target's own. The agreement step says why, so this records no step.
    */
-  subjectGenders({ lexeme, target, agreeing }): Fork<Gender | null> {
+  subjectGenders({ query, lexeme, target, agreeing }): Fork<Gender | null> {
     if (target.gender !== null || target.person === null || target.number === null) return one(target.gender);
     const [cell] = agreeing;
     if (cell === undefined || cell.kind !== 'nonFinite' || unagreeing.has(cell.form)) return one(target.gender);
     if ((lexeme.passive === 'impersonal' && target.voice === 'passive') || lexeme.impersonal) return one(target.gender);
-    return genders.flatMap(gender => one<Gender | null>(gender));
+    const requested = query.gender as Gender | undefined;
+    return (requested ? [requested] : genders).flatMap(gender => one<Gender | null>(gender));
   },
 
   agreements({ query, lexeme, target, subject, agreeing }): Fork<Agreement | null> {
