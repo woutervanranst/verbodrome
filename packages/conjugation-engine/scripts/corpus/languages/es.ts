@@ -9,8 +9,7 @@ import { spanishCellsPerFile, parseSpanish } from '../parsers/es.ts';
 import { infinitiveFromFileName } from '../model.ts';
 import type { CorpusLanguage } from '../model.ts';
 
-const tenseNames = 'https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/';
-const notRead = 'The NGLE page was not read (rae.es refuses automated reading); the tense names are those of the grammar design §2.1.';
+const tenseNames = 'https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/modelos-de-conjugaci%C3%B3n';
 
 export const spanish: CorpusLanguage = {
   language: 'es',
@@ -24,32 +23,32 @@ export const spanish: CorpusLanguage = {
   remaps: [
     {
       heading: 'Indicative/Past perfect', occurrence: 0, target: { mood: 'indicative', tense: 'past_anterior' },
-      reason: `The column holds hube amado, the pretérito anterior; "past perfect" would name the pluperfect, which the page lists separately. ${notRead}`,
+      reason: 'The column holds hube amado, the pretérito anterior (NGLE §4.15); "past perfect" would name the pluperfect, which the page lists separately.',
       source: tenseNames,
     },
     {
       heading: 'Indicative/Past future', occurrence: 0, target: { mood: 'indicative', tense: 'future_perfect' },
-      reason: `The column holds habré amado, the futuro compuesto (future perfect), not a future in the past. ${notRead}`,
+      reason: 'The column holds habré amado, the futuro compuesto (future perfect, NGLE §4.15), not a future in the past.',
       source: tenseNames,
     },
     {
       heading: 'Subjunctive/Past', occurrence: 0, target: { mood: 'subjunctive', tense: 'past' },
-      reason: `The column holds haya amado, the pretérito perfecto compuesto of the subjunctive, whereas "past subjunctive" usually means amara. ${notRead}`,
+      reason: 'The column holds haya amado, the pretérito perfecto compuesto of the subjunctive (NGLE §4.15), whereas "past subjunctive" usually means amara.',
       source: tenseNames,
     },
     {
       heading: 'Subjunctive/Past future', occurrence: 0, target: { mood: 'subjunctive', tense: 'future_perfect' },
-      reason: `The column holds hubiere amado, the futuro compuesto of the subjunctive (future perfect). ${notRead}`,
+      reason: 'The column holds hubiere amado, the futuro compuesto of the subjunctive (future perfect, NGLE §4.15).',
       source: tenseNames,
     },
     {
       heading: 'Gerundive/Present', occurrence: 0, target: { mood: 'gerund', tense: 'present' },
-      reason: `The column holds amando, the gerundio; a gerundive is a Latin verbal adjective, which Spanish does not have. ${notRead}`,
+      reason: 'The column holds amando, the gerundio (NGLE §4.15); a gerundive is a Latin verbal adjective, which Spanish does not have.',
       source: tenseNames,
     },
     {
       heading: 'Gerundive/Past', occurrence: 0, target: { mood: 'gerund', tense: 'past' },
-      reason: `The column holds habiendo amado, the gerundio compuesto (perfect gerund). ${notRead}`,
+      reason: 'The column holds habiendo amado, the gerundio compuesto (perfect gerund, NGLE §4.15).',
       source: tenseNames,
     },
   ],

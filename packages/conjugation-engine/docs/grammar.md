@@ -84,8 +84,8 @@ previous import left them (it refuses to run when the existing manifest is from 
 in `scripts/corpus/languages/<language>.ts` (page parser, sourced corrections, remaps, unmodelled reasons, and the
 labelled engine queries the corpus test uses); `scripts/corpus/languages/index.ts` lists them. Re-importing the pinned
 checkout must leave `tests/fixtures` byte-identical. Changing the pin is an intentional reviewed change. The Wiktionary
-fixtures of Italian and Latin are fetched by `scripts/corpus/sources/wiktionary-it.ts` and `wiktionary-la.ts` at pinned
-page revisions.
+fixtures of Spanish, Italian and Latin are fetched by `scripts/corpus/sources/wiktionary-es.ts`, `wiktionary-it.ts` and
+`wiktionary-la.ts` at pinned page revisions.
 
 ### How a cell is compared
 

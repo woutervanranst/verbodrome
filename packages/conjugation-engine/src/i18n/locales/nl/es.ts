@@ -108,7 +108,7 @@ export const es = {
   'es.avail.no-imperative': 'haber als hulpwerkwoord heeft geen imperativo.',
   'es.classify.both-stress': '{checked, select, yes {Het DLE vermeldt {before}} other {Het lexicon van dit pakket vermeldt {before} (nog niet nagekeken in het DLE)}}: je mag het beklemtonen zoals {diphthong} of zoals {hiatus}, en allebei is goed.',
   'es.orth.both-stress': 'Dit werkwoord mag je op twee manieren beklemtonen; {reading, select, hiatus {in deze vorm krijgt de i of u zelf de klemtoon} other {in deze vorm vormt de i of u één lettergreep met de klinker erna}}: {after}.',
-  'es.stem.hue': '{before} houdt de h van het grondwoord (hueso, huevo) als de stam de klemtoon heeft: {after}-.',
+  'es.stem.hue': '{before} houdt de h van het grondwoord (hueso) als de stam de klemtoon heeft: {after}-.',
   'es.classify.iar-single-vowel': 'De i van {before} heeft in de stam geen andere klinker ervoor die de klemtoon kan krijgen, dus die krijgt zelf de klemtoon als de stam beklemtoond is: {form}.',
   'es.classify.variants': '{before} heeft in sommige tijden meer dan één goede vorm; elke extra vorm krijgt een label met zijn variant.',
 } as const satisfies Record<SpanishRuleId | keyof typeof labels, string>;

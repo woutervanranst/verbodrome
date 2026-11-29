@@ -11,10 +11,10 @@ about them is reported. It has no runtime dependencies, runs in the browser (ESM
 | Dutch | `nl` | 62 | 228 | 207 | 10,764 | 406 |
 | English | `en` | 68 | 198 | 145 | 18,270 | 480 |
 | German | `de` | 80 | 184 | 139 | 12,788 | 416 |
-| Spanish | `es` | 94 | 72 | 89 | 11,036 | 116 |
+| Spanish | `es` | 94 | 71 | 89 | 11,036 | 116 |
 | Italian | `it` | 82 | 177 | 20 | 1,920 | 67 |
 | Latin | `la` | 101 | 500 | 18 | 3,330 | 254 |
-| **Total** |  | 584 | 1,454 | 840 | 84,304 | 2,199 |
+| **Total** |  | 584 | 1,453 | 840 | 84,304 | 2,199 |
 
 Rules: the rules a pack records (each with a message in both locales and a citation). Lexicon entries: the pack's main
 lexicon (French verb families, Dutch listed verbs, English irregular verbs, German roots, Spanish irregular bases,
@@ -100,10 +100,10 @@ The grammar page of each language lists its limits in full. In short:
   - The explanation of du last (lesen) is correct but awkward.
   - Part of the lexicon is checked against DWDS only, without a Duden table.
 - **Spanish**
-  - None of the RAE texts the Spanish rules cite (NGLE, Ortografía, DPD) or the DLE entries of its lexicon has been read; each such citation says "(unverified: not yet read)" in its explanation.
   - Rare stem-changing verbs outside the checked lists come out regular, with an assumption.
   - Existential hay and voseo are not modelled.
-  - The variants of cimentar and emparentar rest on Wiktionary only.
+  - `antedecir` has no entry in DLE 23.8 and remains marked unchecked (`raeRead: false`); the other 430 lexicon lemmas were verified against DLE 23.8.
+  - Five stem-changing verbs whose DLE 23.8 / DPD entries also admit regular forms (`desmembrar`, `desolar`, `invernar`, `soterrar`, `trocar`) currently emit only the stem-changing paradigm; `erguir` omits the archaic subjunctive variants `yergamos` / `yergáis`.
 - **Italian**
   - empire's passato remoto in -ei (empiei) is not generated.
   - rifulgere, genuflettere, collidere, discernere and splendere are conjugated as regular verbs, with an assumption.
@@ -152,12 +152,12 @@ Third-party material in the repository:
   the counts of `dualPrefixCounts`) were compiled from its lexicon service by script, and they ship in the package. The
   repository holds no permission for that; whether the tables may stay is an open question. Attribution: "Woordenlijst
   Nederlandse Taal, © Nederlandse Taalunie (woordenlijst.org)".
-- **Wiktionary.** The Italian and Latin second-oracle fixtures (`tests/fixtures/wiktionary-it.json`,
-  `tests/fixtures/wiktionary-la.json`) are adapted from English Wiktionary conjugation tables, CC BY-SA 4.0
-  (https://creativecommons.org/licenses/by-sa/4.0/). Attribution: English Wiktionary contributors; adapted (parsed
-  into cells). Each fixture records the licence, the attribution and the title and revision of every page. The sample
-  pages `tests/{it,la}/wiktionary-samples/*.html` carry the same licence, attribution and revision in a header. They are
-  test data and are not in the npm package.
+- **Wiktionary.** The Spanish, Italian and Latin second-oracle fixtures (`tests/fixtures/wiktionary-es.json`,
+  `tests/fixtures/wiktionary-it.json`, `tests/fixtures/wiktionary-la.json`) are adapted from English Wiktionary
+  conjugation tables, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Attribution: English Wiktionary
+  contributors; adapted (parsed into cells). Each fixture records the licence, the attribution and the title and
+  revision of every page. The sample pages `tests/{es,it,la}/wiktionary-samples/*.html` carry the same licence,
+  attribution and revision in a header. They are test data and are not in the npm package.
 - **The reference corpus.** The corpus fixtures hold normalised grammatical facts read from a pinned revision of a
   third-party collection of conjugation tables, with the corrections and their sources. No original pages are
   included, and the fixtures are not in the npm package. The rights in the original tables stay with their owners; this

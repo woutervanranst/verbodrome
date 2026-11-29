@@ -29,13 +29,13 @@ const ids = (infinitive: string, extra: Record<string, unknown> = {}) => analysi
 const explained = (subject: Parameters<typeof engine.explain>[1], locale = 'en') =>
   engine.explain('es', subject, locale).sections.flatMap(section => section.steps.map(s => s.text)).join('\n');
 
-describe('C1: the h of hue- only at the start of a word; desosar and desovar are lexical', () => {
-  it('conjugates desollar without an h and keeps it in deshueso, deshuevo, huelo', () => {
+describe('C1: the h of hue- only at the start of a word; desosar is lexical and desovar is regular', () => {
+  it('conjugates desollar without an h, keeps it in deshueso and huelo, and conjugates desovar regularly', () => {
     expect(row('desollar', 'indicative', 'present')).toEqual(['desuello', 'desuellas', 'desuella', 'desollamos', 'desolláis', 'desuellan']);
     expect(row('desollar', 'subjunctive', 'present')[0]).toBe('desuelle');
     expect(row('desollar', 'imperative', 'present')[0]).toBe('desuella');
     expect(row('desosar', 'indicative', 'present')[0]).toBe('deshueso');
-    expect(row('desovar', 'indicative', 'present')[0]).toBe('deshuevo');
+    expect(row('desovar', 'indicative', 'present')[0]).toBe('desovo');
     expect(row('desosar', 'indicative', 'present')[3]).toBe('desosamos');
     expect(row('oler', 'indicative', 'present')[0]).toBe('huelo');
     expect(row('desolar', 'indicative', 'present')[0]).toBe('desuelo');
@@ -64,6 +64,7 @@ describe('C2 and I2: regular variants are derived by rule, the irregular one is 
       expect(row(verb!, 'imperative', 'present')[0]).toBe(command);
     }
     expect(row('antedecir', 'indicative', 'future')[0]).toBe('antediré / antedeciré');
+    expect(row('interdecir', 'indicative', 'future')[0]).toBe('interdiré');
     expect(row('bendecir', 'indicative', 'future')[0]).toBe('bendeciré');
   });
 
@@ -133,11 +134,13 @@ describe('I6: a class hint that does not fit the stem is rejected', () => {
 });
 
 describe('I7 and M4: the lexical step says whether the entry was checked, and names variants', () => {
-  it('says the entry is not yet checked against the DLE, without a tautology', () => {
+  it('says the entry is listed by the DLE when checked, and marks antedecir as not yet checked', () => {
     const en = explained(analysisOf('errar'));
-    expect(en).toContain('not yet checked against the DLE');
+    expect(en).toContain('The DLE lists errar');
     expect(en).not.toContain('conjugated like errar');
-    expect(explained(analysisOf('pensar'), 'nl')).toContain('nog niet nagekeken in het DLE');
+    expect(explained(analysisOf('pensar'), 'nl')).toContain('Het DLE vermeldt pensar');
+    expect(explained(analysisOf('antedecir'))).toContain('not yet checked against the DLE');
+    expect(explained(analysisOf('antedecir'), 'nl')).toContain('nog niet nagekeken in het DLE');
     expect(ids('engrosar')).toContain('es.classify.variants');
     expect(ids('yacer')).toContain('es.classify.variants');
     expect(ids('tener')).not.toContain('es.classify.variants');
@@ -161,9 +164,18 @@ describe('I3: the reviewer\'s batch of real stem-changing derivatives', () => {
     ['repoblar', 1, 'repueblo'], ['recomenzar', 1, 'recomienzo'], ['repensar', 1, 'repienso'], ['desasosegar', 1, 'desasosiego'],
     ['refregar', 1, 'refriego'], ['desacertar', 1, 'desacierto'], ['requebrar', 1, 'requiebro'], ['subarrendar', 1, 'subarriendo'],
     ['trastrocar', 1, 'trastrueco'], ['atronar', 1, 'atrueno'], ['discordar', 1, 'discuerdo'], ['descornar', 1, 'descuerno'],
-    ['rehervir', 1, 'rehiervo'], ['hendir', 1, 'hiendo'], ['reteñir', 1, 'retiño'], ['desceñir', 1, 'desciño'], ['rehenchir', 1, 'rehincho'],
+    ['rehervir', 1, 'rehiervo'], ['hendir', 1, 'hiendo'], ['reteñir', 1, 'retiño'], ['desceñir', 1, 'desciño'], ['rehenchir', 1, 'rehíncho'],
     ['comedir', 1, 'comido'],
   ] as const)('%s (%i sg) → %s', (verb, person, form) => expect(row(verb, 'indicative', 'present')[person - 1]).toBe(form));
+  it('fixes the DLE 23.8 / DPD mismatches caught when reading RAE directly', () => {
+    expect(row('decentar', 'indicative', 'present')[0]).toBe('decento');
+    expect(row('auxiliar', 'indicative', 'present')[0]).toBe('auxilio');
+    expect(row('homogeneizar', 'indicative', 'present')[0]).toBe('homogeneizo / homogeneízo');
+    expect(explained(analysisOf('homogeneizar'))).toContain('peinar');
+    expect(explained(analysisOf('homogeneizar'))).toContain('descafeinar');
+    expect(row('rehenchir', 'subjunctive', 'present')[0]).toBe('rehíncha');
+    expect(row('interdecir', 'indicative', 'future')[0]).toBe('interdiré');
+  });
   it('raises rehervir and estreñir but not hendir', () => {
     expect(row('rehervir', 'indicative', 'simple_past')[2]).toBe('rehirvió');
     expect(row('estreñir', 'indicative', 'simple_past')[2]).toBe('estriñó');

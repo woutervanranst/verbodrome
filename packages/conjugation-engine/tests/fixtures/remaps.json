@@ -95,8 +95,8 @@
       "mood": "indicative",
       "tense": "past_anterior"
     },
-    "reason": "The column holds hube amado, the pretérito anterior; \"past perfect\" would name the pluperfect, which the page lists separately. The NGLE page was not read (rae.es refuses automated reading); the tense names are those of the grammar design §2.1.",
-    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/"
+    "reason": "The column holds hube amado, the pretérito anterior (NGLE §4.15); \"past perfect\" would name the pluperfect, which the page lists separately.",
+    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/modelos-de-conjugaci%C3%B3n"
   },
   {
     "language": "es",
@@ -106,8 +106,8 @@
       "mood": "indicative",
       "tense": "future_perfect"
     },
-    "reason": "The column holds habré amado, the futuro compuesto (future perfect), not a future in the past. The NGLE page was not read (rae.es refuses automated reading); the tense names are those of the grammar design §2.1.",
-    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/"
+    "reason": "The column holds habré amado, the futuro compuesto (future perfect, NGLE §4.15), not a future in the past.",
+    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/modelos-de-conjugaci%C3%B3n"
   },
   {
     "language": "es",
@@ -117,8 +117,8 @@
       "mood": "subjunctive",
       "tense": "past"
     },
-    "reason": "The column holds haya amado, the pretérito perfecto compuesto of the subjunctive, whereas \"past subjunctive\" usually means amara. The NGLE page was not read (rae.es refuses automated reading); the tense names are those of the grammar design §2.1.",
-    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/"
+    "reason": "The column holds haya amado, the pretérito perfecto compuesto of the subjunctive (NGLE §4.15), whereas \"past subjunctive\" usually means amara.",
+    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/modelos-de-conjugaci%C3%B3n"
   },
   {
     "language": "es",
@@ -128,8 +128,8 @@
       "mood": "subjunctive",
       "tense": "future_perfect"
     },
-    "reason": "The column holds hubiere amado, the futuro compuesto of the subjunctive (future perfect). The NGLE page was not read (rae.es refuses automated reading); the tense names are those of the grammar design §2.1.",
-    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/"
+    "reason": "The column holds hubiere amado, the futuro compuesto of the subjunctive (future perfect, NGLE §4.15).",
+    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/modelos-de-conjugaci%C3%B3n"
   },
   {
     "language": "es",
@@ -139,8 +139,8 @@
       "mood": "gerund",
       "tense": "present"
     },
-    "reason": "The column holds amando, the gerundio; a gerundive is a Latin verbal adjective, which Spanish does not have. The NGLE page was not read (rae.es refuses automated reading); the tense names are those of the grammar design §2.1.",
-    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/"
+    "reason": "The column holds amando, the gerundio (NGLE §4.15); a gerundive is a Latin verbal adjective, which Spanish does not have.",
+    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/modelos-de-conjugaci%C3%B3n"
   },
   {
     "language": "es",
@@ -150,8 +150,8 @@
       "mood": "gerund",
       "tense": "past"
     },
-    "reason": "The column holds habiendo amado, the gerundio compuesto (perfect gerund). The NGLE page was not read (rae.es refuses automated reading); the tense names are those of the grammar design §2.1.",
-    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/"
+    "reason": "The column holds habiendo amado, the gerundio compuesto (perfect gerund, NGLE §4.15).",
+    "source": "https://www.rae.es/gram%C3%A1tica/morfolog%C3%ADa/modelos-de-conjugaci%C3%B3n"
   },
   {
     "language": "it",
