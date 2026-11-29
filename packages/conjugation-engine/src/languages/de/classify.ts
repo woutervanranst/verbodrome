@@ -519,7 +519,7 @@ const listedAuxiliariesOf: Readonly<Record<string, true>> = Object.fromEntries(
 );
 
 /** The lexemes of a segmentation: one per paradigm of its root, with the defaults and hints applied. */
-function build(segmentation: Segmentation, hints: Hints): Built[] {
+function build(segmentation: Segmentation, hints: Hints): { readonly built: Built[]; readonly classMatched: boolean } {
   const { lemma, particle, base } = segmentation;
   const rootListed = base.known && (base.kind === 'root' || base.kind === 'derived');
   const ofRoot = rootListed ? rootParadigms(base.root) : [{ entry: null, conjugation: 'weak' as const, auxiliaries: [{ verb: 'haben' as const }], tags: {} }];
@@ -538,8 +538,8 @@ function build(segmentation: Segmentation, hints: Hints): Built[] {
   // A class hint keeps the root's paradigms of that class; an unlisted verb takes any class (strong and mixed need stems).
   const known = rootListed || base.known || segmentation.listed;
   const paradigms = hints.classHint === undefined || !known ? all : all.filter(paradigm => paradigm.conjugation === hints.classHint);
-  if (!paradigms.length) invalidHint(`${lemma} has no ${hints.classHint} conjugation.`);
-  return paradigms.map(paradigm => {
+  if (!paradigms.length) return { built: [], classMatched: false };
+  const built = paradigms.flatMap(paradigm => {
     const steps: DerivationStep[] = [...segmentation.steps];
     if (assumedParadigm !== null && hints.classHint === undefined) steps.push(assumedParadigm);
     if (rootListed && base.kind === 'root' && particle === null) steps.push(step(rules['de.classify.lexicon'], lemma, paradigm.conjugation));
@@ -571,12 +571,14 @@ function build(segmentation: Segmentation, hints: Hints): Built[] {
       entry, auxiliaryUses: uses, geBlocked: null, flags: flagsOf(lemma, entry), participleWithGe: null, readingCondition,
       particleWords: segmentation.particleWords,
     };
-    return applyHints({ lexeme, steps, tags }, segmentation, hints, assumed, rootListed);
+    const applied = applyHints({ lexeme, steps, tags }, segmentation, hints, assumed, rootListed);
+    return applied === null ? [] : [applied];
   });
+  return { built, classMatched: true };
 }
 
 /** The class, stem and auxiliary hints, then stress: the lexeme, its steps (assumptions first), and its source. */
-function applyHints(built: Built, segmentation: Segmentation, hints: Hints, assumedAuxiliary: DerivationStep | null, rootListed: boolean): Built {
+function applyHints(built: Built, segmentation: Segmentation, hints: Hints, assumedAuxiliary: DerivationStep | null, rootListed: boolean): Built | null {
   let { lexeme } = built;
   const hintSteps: DerivationStep[] = [];
   let steps = [...built.steps];
@@ -622,7 +624,7 @@ function applyHints(built: Built, segmentation: Segmentation, hints: Hints, assu
     hint('auxiliary', hints.auxiliary);
     const kept = lexeme.auxiliaryUses.filter(use => use.verb === hints.auxiliary);
     const uses = assumedAuxiliary !== null ? [{ verb: hints.auxiliary }] : kept;
-    if (!uses.length) invalidHint(`${lexeme.lemma} does not form its perfect with ${hints.auxiliary}.`);
+    if (!uses.length) return null;
     lexeme = { ...lexeme, auxiliaryUses: uses, auxiliaries: uses.map(use => use.verb) };
     assumedAuxiliary = null;
   }
@@ -696,7 +698,15 @@ export function classifyGerman(query: Readonly<Record<string, unknown>>): Fork<G
   const readingsOfLemma = hints.separablePrefix !== undefined ? withSeparableHint(lemma, hints.separablePrefix)
     : hints.inseparablePrefix !== undefined ? withInseparableHint(lemma, hints.inseparablePrefix)
       : segmentations(lemma);
-  const built = byClass(readingsOfLemma.flatMap(segmentation => build(segmentation, hints)), hints);
+  const results = readingsOfLemma.map(segmentation => build(segmentation, hints));
+  const raw = results.flatMap(result => result.built);
+  if (!raw.length) {
+    if (hints.classHint !== undefined && !results.some(result => result.classMatched)) {
+      invalidHint(`${lemma} has no ${hints.classHint} conjugation.`);
+    }
+    invalidHint(`${lemma} does not form its perfect with ${hints.auxiliary}.`);
+  }
+  const built = byClass(raw, hints);
   const withOpening = built.map(item => ({ ...item, steps: [...opening, ...item.steps] }));
   // Several paradigms are a fork of tagged choices (each with its pattern); one paradigm is one outcome.
   if (withOpening.length > 1 && withOpening.every(item => item.tags.pattern !== undefined)) {
