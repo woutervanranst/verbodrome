@@ -1,4 +1,4 @@
-import { conjugate, renderParts } from 'conjugation-engine';
+import { conjugate, renderParts } from './engine';
 import type { ConjugatedForm, ConjugationPart, DutchConjugationOptions, DutchTenses, GrammaticalNumber, Person } from 'conjugation-engine';
 import type { TenseDef } from '../config/tenses';
 import type { DutchCounterpart, VerbDef } from '../config/verbs';

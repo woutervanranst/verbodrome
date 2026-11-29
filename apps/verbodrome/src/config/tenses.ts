@@ -1,4 +1,4 @@
-import { getCatalogue } from 'conjugation-engine';
+import { getCatalogue } from '../trainer/engine';
 import type { FrenchTenses } from 'conjugation-engine';
 import type { Level } from './levels';
 
