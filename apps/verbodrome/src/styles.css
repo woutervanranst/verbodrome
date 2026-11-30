@@ -232,10 +232,10 @@ button.glass:hover { background: var(--glass-hover); }
 .compare__row--you .compare__tag, .compare__row--you .compare__form { color: var(--bad); }
 .compare__row--you .compare__form { font-size: clamp(26px, 3.2vw, 34px); }
 .compare__row--you .compare__form.is-whole, .compare__row--you .mark--bad { text-decoration: line-through; }
-.compare__row--you .compare__meta { color: var(--ink-2); }
-.compare__row--right { color: var(--good-deep); }
+/* What an answer means and which tense it is reads the same in both rows: the colour belongs to the answer itself. */
+.compare__meta { color: var(--ink-2); }
+.compare__row--right .compare__tag, .compare__row--right .compare__form { color: var(--good-deep); }
 .compare__row--right .compare__form { font-size: clamp(34px, 4.4vw, 46px); }
-.compare__row--right .compare__meta { font-weight: 600; }
 /* A piece of the practised language inside a Dutch sentence (a form, a stem, an ending), in the face of that language. */
 .form { font-family: var(--serif); font-size: 1.25em; line-height: 1; white-space: nowrap; }
 mark { color: inherit; }
