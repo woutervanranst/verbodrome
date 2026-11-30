@@ -28,7 +28,7 @@ function Marked({ parts, className }: { parts: [string, string, string]; classNa
   return <>{parts[0]}{parts[1] && <mark className={className}>{parts[1]}</mark>}{parts[2]}</>;
 }
 
-const NO_NOTES: FeedbackNotes = { ambiguity: [], tense: [] };
+const NO_NOTES: FeedbackNotes = { ambiguity: [], tense: [], answered: null };
 
 /** The tense laid out like a classic table: singular left, plural right. */
 function tableRows(forms: readonly Form[]): (Form | null)[][] {
@@ -52,8 +52,8 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
     const target = wrong ? formAt(verbForms(question.verb), question.tense.id, question.slot) : undefined;
     return target ? explainForm(language, target.form) : [];
   }, [question, wrong, language]);
-  // Why the tense was named with the question, or what the engine notes about the asked tense.
-  const notes = useMemo(() => wrong ? feedbackNotes(question) : NO_NOTES, [question, wrong]);
+  // Why the tense was named with the question, what the engine notes about the asked tense, and about the tense answered instead.
+  const notes = useMemo(() => wrong ? feedbackNotes(question, picked) : NO_NOTES, [question, picked, wrong]);
   const rows = useMemo(
     () => tableRows(verbForms(question.verb).byTense.get(question.tense.id) ?? []),
     [question],
@@ -82,6 +82,8 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
               {/* Only what is wrong is struck through; when no single part can be pointed at, the whole answer is. */}
               <span className={`compare__form${pickedParts[1] ? '' : ' is-whole'}`} lang={language}><Marked parts={pickedParts} className="mark--bad" /></span>
               <span className="compare__meta">{picked.nl ? `= ${picked.nl} · ` : ''}{picked.label}{category !== picked.label && <> · <strong>{category}</strong></>}</span>
+              {/* About the tense that was answered instead: under the answer it belongs to. */}
+              {notes.answered && <span className="compare__note">{notes.answered}</span>}
             </div>
           )}
           <div className="compare__row compare__row--right">

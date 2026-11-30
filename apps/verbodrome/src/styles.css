@@ -227,6 +227,8 @@ button.glass:hover { background: var(--glass-hover); }
 .compare__tag { width: 52px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .compare__form { font-family: var(--serif); line-height: 1.08; }
 .compare__meta { font-size: 15px; }
+/* A line of its own under the answer, starting where the answer starts. */
+.compare__note { flex-basis: 100%; padding-left: 68px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .compare__row--you .compare__tag, .compare__row--you .compare__form { color: var(--bad); }
 .compare__row--you .compare__form { font-size: clamp(26px, 3.2vw, 34px); }
 .compare__row--you .compare__form.is-whole, .compare__row--you .mark--bad { text-decoration: line-through; }
@@ -421,6 +423,7 @@ mark { color: inherit; }
 }
 @media (max-width: 720px) {
   .route__change { display: none; }
+  .compare__note { padding-left: 0; }
   .board__streak, .board__cell { padding: 8px 10px; }
   .picker__foot { flex-wrap: wrap; }
   .picker__foot .btn--big { flex: 1; }

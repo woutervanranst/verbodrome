@@ -181,17 +181,23 @@ describe('Dutch prompts in the other languages', () => {
     expect([future.showTense, future.twins]).toEqual([false, []]);
   });
 
-  it('explains an ambiguous sentence in the feedback, and else says what the engine notes about the asked tense', () => {
+  it('gives every note one place: the ambiguity, the asked tense, or the tense answered instead', () => {
+    const answer = (text: string, kind: string) => ({ text, correct: false, label: '', nl: null, kind });
     const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
-    expect(feedbackNotes(imperfect)).toEqual({
-      ambiguity: ['„ik sprak” is ook de vertaling van de passato remoto (io parlai). Daarom staat de tijd bij de vraag.', remoto],
-      tense: [],
-    });
+    const ambiguity = ['„ik sprak” is ook de vertaling van de passato remoto (io parlai). Daarom staat de tijd bij de vraag.', remoto];
+    // An ambiguous sentence is explained whatever the wrong answer was.
+    expect(feedbackNotes(imperfect, answer('io parlavvo', 'spelling'))).toEqual({ ambiguity, tense: [], answered: null });
+    // What the engine notes about the tense answered instead goes with the learner's answer.
+    expect(feedbackNotes(imperfect, answer('io ho parlato', 'tense:indicative.perfect')))
+      .toEqual({ ambiguity, tense: [], answered: 'In Noord-Italië en in de spreektaal vervangt het passato prossimo het passato remoto.' });
+    // Unless it is said with the ambiguity already: answered with the very tense that shares the sentence.
+    expect(feedbackNotes(imperfect, answer('io parlai', 'tense:indicative.simple_past'))).toEqual({ ambiguity, tense: [], answered: null });
     // A clear sentence has no ambiguity to explain: only the note about the tense itself, if there is one.
     const future = questionFor(italian, { verb: 'parlare', tense: 'indicative.future', slot: '1s' })!;
-    expect(feedbackNotes(future)).toEqual({ ambiguity: [], tense: ['De toekomende tijd drukt ook een vermoeden uit (sarà vero).'] });
+    expect(feedbackNotes(future, answer('io parlerà', 'person')))
+      .toEqual({ ambiguity: [], tense: ['De toekomende tijd drukt ook een vermoeden uit (sarà vero).'], answered: null });
     const present = questionFor({ ...italian, tenses: ['indicative.present'] }, { verb: 'parlare', tense: 'indicative.present', slot: '1s' })!;
-    expect(feedbackNotes(present)).toEqual({ ambiguity: [], tense: [] });
+    expect(feedbackNotes(present, answer('io parlai', 'tense:indicative.simple_past'))).toEqual({ ambiguity: [], tense: [], answered: remoto });
   });
 });
 
