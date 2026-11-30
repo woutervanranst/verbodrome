@@ -236,7 +236,6 @@ mark { color: inherit; }
 .tense__example { font-family: var(--serif); font-style: italic; font-size: 16px; line-height: 1.15; color: var(--ink); }
 .tense__nl { font-size: 12px; line-height: 1.2; }
 .tense:not(.is-on) .tense__example { color: var(--ink-2); }
-.timeline__ends { display: flex; justify-content: space-between; margin: 10px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
 
 /* Verbs */
 .verbs__tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -299,7 +298,6 @@ mark { color: inherit; }
   .timeline::after { right: auto; left: calc(var(--dot) / 2 - 7px); top: auto; bottom: 0; border: 7px solid transparent; border-top: 12px solid var(--ink); border-bottom: 0; }
   .era__head { flex-direction: row; gap: 10px; }
   .era__box { margin-left: calc(var(--dot) + 10px); }
-  .timeline__ends { display: none; }
 }
 @media (max-width: 560px) {
   .typein__row { flex-direction: column; }

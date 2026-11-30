@@ -102,7 +102,6 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
                     </section>
                   ))}
                 </div>
-                <p className="timeline__ends" aria-hidden="true"><span>← verleden</span><span>toekomst →</span></p>
               </section>
 
               <section className="picker__section" aria-labelledby="report-mistakes">

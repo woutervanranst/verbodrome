@@ -178,7 +178,6 @@ export function Picker({ initial, initialMode, canCancel, onConfirm, onCancel }:
                 );
               })}
             </div>
-            <p className="timeline__ends" aria-hidden="true"><span>← verleden</span><span>toekomst →</span></p>
           </section>
 
           <section className="picker__section" aria-labelledby="picker-verbs">
