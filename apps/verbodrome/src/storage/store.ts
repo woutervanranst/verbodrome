@@ -142,6 +142,7 @@ function parseReview(value: unknown): Review | null {
   return {
     verb: value.verb, tense: value.tense, slot: value.slot, due: count(value.due),
     stage: value.stage === 1 ? 1 : 0, pick: value.pick, kind: canonicalKind(value.kind), misses: Math.max(1, count(value.misses)),
+    ...(value.typed === true ? { typed: true } : {}),
   };
 }
 

@@ -51,6 +51,8 @@ export interface Review {
   readonly kind: string;
   /** How many times this question has been missed. */
   readonly misses: number;
+  /** True when the recorded wrong answer was typed rather than picked from cards. */
+  readonly typed?: boolean;
 }
 
 export interface History {
@@ -250,7 +252,10 @@ export function record(
   if (!option.correct) {
     const [min, max] = COACH.retryAfter;
     const gap = min + Math.floor(random() * (max - min + 1));
-    reviews = [...others, { ...item, due: count + gap, stage: 0, pick: option.text, kind: option.kind, misses: (existing?.misses ?? 0) + 1 }];
+    reviews = [...others, {
+      ...item, due: count + gap, stage: 0, pick: option.text, kind: option.kind, misses: (existing?.misses ?? 0) + 1,
+      ...(typed ? { typed: true } : {}),
+    }];
   } else if (existing) {
     reviews = existing.stage === 0 ? [...others, { ...existing, stage: 1, due: count + COACH.confirmAfter }] : others;
   }
@@ -273,7 +278,7 @@ export function recall(language: Lang, review: Review | null, option: Option): R
   const kindLabel = (kind: string): string => labelOf(language, kind);
   if (option.correct) {
     return review.stage === 0
-      ? { tone: 'good', text: `Vorige keer koos je hier ${quote(review.pick)}. Nu heb je hem juist.` }
+      ? { tone: 'good', text: `Vorige keer ${review.typed ? 'typte' : 'koos'} je hier ${quote(review.pick)}. Nu heb je hem juist.` }
       : { tone: 'good', text: 'Opnieuw juist. Deze vraag zit erin en komt niet meer terug.' };
   }
   const when = review.stage === 0 ? 'vorige keer' : 'eerder';

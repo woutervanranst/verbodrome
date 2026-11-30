@@ -113,7 +113,10 @@ describe('repeating missed questions', () => {
     const review = record(EMPTY_HISTORY, asked, first, seeded(3)).reviews[0]!;
     expect(recall('fr', null, first)).toBeNull();
     expect(recall('fr', review, right(asked))).toMatchObject({ tone: 'good' });
+    expect(recall('fr', review, right(asked))!.text).toContain('koos je hier');
     expect(recall('fr', review, right(asked))!.text).toContain(first.text);
+    const typedReview = record(EMPTY_HISTORY, asked, first, seeded(3), 0, true).reviews[0]!;
+    expect(recall('fr', typedReview, right(asked))!.text).toContain('typte je hier');
     expect(recall('fr', review, first)!.text).toMatch(/^Exact dezelfde fout als vorige keer/);
     expect(recall('fr', review, { ...second, kind: first.kind })!.text).toMatch(/^Dezelfde soort fout als vorige keer/);
     expect(recall('fr', review, { ...second, kind: 'iets anders' })!.text).toMatch(/^Een andere fout dan vorige keer/);
@@ -315,9 +318,14 @@ describe('storage', () => {
     expect([WRONG_TENSE, categoryOf('person')]).toEqual(['verkeerde tijd', 'verkeerde persoon']);
   });
 
-  it('keeps the typed mark in the answer log', () => {
+  it('keeps the typed mark in the answer log and review list', () => {
     expect(parseHistory({ count: 1, answers: [answer(true, { typed: true })], reviews: [] }).answers[0]!.typed).toBe(true);
     expect(parseHistory({ count: 1, answers: [{ ...answer(true), typed: 'yes' }], reviews: [] }).answers[0]).not.toHaveProperty('typed');
+    const parsedReview = parseHistory({
+      count: 1, answers: [],
+      reviews: [{ verb: 'parler', tense: 'indicative.present', slot: '1s', due: 5, stage: 0, pick: 'je parles', kind: 'person', misses: 1, typed: true }],
+    }).reviews[0]!;
+    expect(parsedReview.typed).toBe(true);
   });
 
   it('survives damaged or missing storage', () => {
