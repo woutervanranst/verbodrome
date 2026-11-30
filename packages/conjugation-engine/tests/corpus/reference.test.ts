@@ -1,11 +1,12 @@
 /**
  * Every cell of the reference data against the engine (`compare.ts` says how): each expected form generated, no form
  * for an absent cell (and the target declared unavailable where the dataset's settings ask for it), no untagged extra
- * form where the extras guard is on, and the expected auxiliaries of a table. Latin is compared twice: with and without
- * vowel length (`looseKey`). Unmodelled cells are counted, never compared.
+ * form where the extras guard is on, and the expected auxiliaries of a table. Latin is compared exactly; a failing Latin
+ * cell also says whether it fails without vowel length (`looseKey`). Unmodelled cells are counted, never compared.
  *
  * The data is read from `data/` or `$VERBODROME_CORPUS_DIR`. With `$VERBODROME_REFERENCE_REPORT` set, every failing cell
- * is also appended there as one JSON line, for tools that adjudicate a disagreement.
+ * is also appended there as one JSON line, for tools that adjudicate a disagreement. What to do when a cell fails:
+ * docs/pack-authoring.md, "When a reference cell fails".
  */
 import { appendFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -47,17 +48,17 @@ function failures(language: Language, dataset: Dataset, table: Table): Failure[]
     const forms = candidates(dataset, language, cell, results);
     const texts = forms.map(form => form.text);
     const verdict = cellSatisfied(forms, expected, absent);
-    if (verdict.missing.length) fail(cell, `missing ${verdict.missing.join(', ')}`, texts);
+    if (verdict.missing.length) {
+      const loose = settings.looseKey ? new Set(texts.map(settings.looseKey)) : null;
+      const level = loose === null ? '' : verdict.missing.every(text => loose.has(settings.looseKey!(text)))
+        ? ' (vowel length only)' : ' (also without vowel length)';
+      fail(cell, `missing ${verdict.missing.join(', ')}${level}`, texts);
+    }
     if (verdict.unexpected.length) fail(cell, `an absent cell has forms: ${verdict.unexpected.join(', ')}`, texts);
     if (absent && settings.declaredUnavailable && !declaredUnavailable(dataset, cell, results)) fail(cell, 'the engine does not declare the target unavailable', texts);
     if (!absent && settings.requireTaggedExtras) {
       const extras = untaggedExtras(forms, expected, resolvedTargetKey, form => settings.acceptsUntagged?.(form, table) ?? false);
       if (extras.length) fail(cell, `generated beyond the expected forms without a variant tag: ${extras.map(form => form.text).join(', ')}`, texts);
-    }
-    if (!absent && settings.looseKey) {
-      const loose = new Set(texts.map(settings.looseKey));
-      const missing = expected.filter(text => !loose.has(settings.looseKey!(text)));
-      if (missing.length) fail(cell, `missing even without vowel length: ${missing.join(', ')}`, texts);
     }
   }
   if (table.auxiliaries) {

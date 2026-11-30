@@ -15,20 +15,17 @@ describe('Latin reference guards', () => {
     }
   });
 
-  it('compares at two levels: without vowel length (the engine\'s comparison key), then exactly', () => {
+  it('compares every cell exactly, vowel length included; the level without vowel length follows from the corrections', () => {
+    // The engine's comparison key ignores vowel length; a failing Latin cell reports whether it fails without it too.
     expect(settings.la.reference?.looseKey?.('amāverīs')).toBe(normalizeForComparison('la', 'amāverīs'));
     expect(settings.la.reference?.looseKey?.('amāverīs')).toBe('amaveris');
-    // The corrections that changed vowel length only, and those that changed forms.
+    // 147 cells were corrected in vowel length only, 107 in their forms or availability: the forms-only corrections pass
+    // without vowel length wherever the published (exact) forms pass, which is what this test checks.
     expect(dataset('la', 'reference')?.counts.correctedByKind).toEqual({ form: 107, vowelLength: 147 });
     const compared = comparedCells('la', reference).filter(({ cell }) => !cell.absent);
-    const key = (text: string) => normalizeForComparison('la', text);
     const failures = compared.flatMap(({ table, cell, expected, forms }) => {
-      const loose = new Set(forms.map(form => key(form.text)));
       const exact = new Set(forms.map(form => form.text));
-      return [
-        ...expected.filter(text => !loose.has(key(text))).map(text => `${table.id} ${cell.mood}.${cell.tense}: ${text} (without vowel length)`),
-        ...expected.filter(text => !exact.has(text)).map(text => `${table.id} ${cell.mood}.${cell.tense}: ${text}`),
-      ];
+      return expected.filter(text => !exact.has(text)).map(text => `${table.id} ${cell.mood}.${cell.tense}: ${text}`);
     });
     expect(failures).toEqual([]);
     expect(compared.length).toBe(2_226);

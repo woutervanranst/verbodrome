@@ -20,8 +20,7 @@ export const fields = {
   dataset: ['id', 'slots', 'render', 'source', 'unmodelled', 'counts', 'tables'],
   source: ['name', 'licence', 'licenceUrl', 'attribution', 'retrieved', 'modules'],
   counts: ['tables', 'infinitives', 'cells', 'available', 'absent', 'unmodelled', 'forms', 'targets', 'corrected', 'correctedByKind'],
-  table: ['id', 'infinitive', 'context', 'page', 'queries', 'auxiliaries', 'cells'],
-  context: ['gender', 'auxiliary', 'pattern'],
+  table: ['id', 'infinitive', 'page', 'queries', 'auxiliaries', 'cells'],
   page: ['title', 'lemma', 'revid', 'url', 'history'],
   cell: ['mood', 'tense', 'voice', 'person', 'number', 'subject', 'agreement', 'query', 'only', 'byRegion', 'forms', 'absent', 'unmodelled'],
   agreement: ['gender', 'number', 'case'],
@@ -163,13 +162,6 @@ export function artifactProblems(value: unknown, language: Language, text?: stri
         previousId = table.id;
       }
       if (typeof table.infinitive !== 'string' || !table.infinitive) fail(where, 'infinitive');
-      if ('context' in table) {
-        if (!isRecord(table.context)) fail(where, 'context');
-        else {
-          keys(`${where} context`, table.context, fields.context, []);
-          if (!Object.values(table.context).every(item => typeof item === 'string')) fail(where, 'context');
-        }
-      }
       if (wiktionary !== ('page' in table)) fail(where, wiktionary ? 'a wiktionary table needs a page' : 'only a wiktionary table has a page');
       if (isRecord(table.page)) {
         keys(`${where} page`, table.page, fields.page, ['title', 'revid', 'url', 'history']);
@@ -183,6 +175,7 @@ export function artifactProblems(value: unknown, language: Language, text?: stri
           fail(where, `query ${label} must have an infinitive and no language`);
           continue;
         }
+        if (options.infinitive !== table.infinitive) fail(where, `query ${label} asks for ${options.infinitive}, not ${String(table.infinitive)}`);
         try {
           parseConjugationOptions({ ...options, language } as never);
         } catch (error) {
@@ -210,6 +203,10 @@ export function artifactProblems(value: unknown, language: Language, text?: stri
             || (isRecord(form) && Object.keys(form).join() === 'text,region' && typeof form.text === 'string' && typeof form.region === 'string'))) {
             fail(there, 'forms');
           } else if (forms.map(formKey).join('\n') !== forms.map(formKey).sort(byCodePoint).join('\n')) fail(there, 'forms are not sorted');
+          else {
+            const twice = forms.map(formKey).filter((text, index, all) => all.indexOf(text) !== index);
+            if (twice.length) fail(there, `a form given twice: ${twice.join(', ')}`);
+          }
         }
         if ('absent' in raw && cell.absent !== true) fail(there, 'absent must be true');
         if ('byRegion' in raw && cell.byRegion !== true) fail(there, 'byRegion must be true');

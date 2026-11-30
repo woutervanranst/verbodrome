@@ -82,6 +82,13 @@ describe('the reference data validator', () => {
     expect(problems([dataset([sein([absent, present, formal])])])).toEqual([]);
   });
 
+  it('refuses a query for another verb than the table\'s, and a form given twice in a cell', () => {
+    expect(problems([dataset([sein([present, formal], { queries: { default: { infinitive: 'sein' }, formal: { infinitive: 'haben', mood: 'imperative', subject: '2.formal' } } })])]).join())
+      .toMatch(/query formal asks for haben, not sein/u);
+    expect(problems([dataset([sein([present, { ...formal, forms: ['seien Sie', 'seien Sie'] }])])]).join()).toMatch(/a form given twice: seien Sie/u);
+    expect(problems([dataset([sein([present, formal], { context: { gender: 'x' } } as Partial<Table>)])]).join()).toMatch(/unknown key context/u);
+  });
+
   it('checks the canonical order of tables, cells and forms', () => {
     const good = dataset([sein([present, formal])]);
     expect(problems([{ ...good, tables: [{ ...good.tables[0]!, cells: [...good.tables[0]!.cells].reverse() }] }]).join()).toMatch(/canonical order/u);
@@ -113,7 +120,7 @@ describe('the reference data validator', () => {
     const keysOf = (properties: Record<string, unknown>) => Object.keys(properties).sort();
     expect(keysOf(schema.properties)).toEqual([...fields.artifact].sort());
     for (const level of ['dataset', 'source', 'counts', 'table', 'cell'] as const) expect(keysOf(schema.$defs[level]!.properties), level).toEqual([...fields[level]].sort());
-    expect(keysOf(schema.$defs.table!.properties.context!.properties!)).toEqual([...fields.context].sort());
+    expect(schema.$defs.table!.properties.context).toBeUndefined();
     expect(keysOf(schema.$defs.table!.properties.page!.properties!)).toEqual([...fields.page].sort());
     expect(keysOf(schema.$defs.cell!.properties.agreement!.properties!)).toEqual([...fields.agreement].sort());
     expect(keysOf(schema.$defs.cell!.properties.only!.properties!)).toEqual([...fields.only].sort());

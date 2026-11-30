@@ -1,7 +1,7 @@
 {
   "schema": "verbodrome-corpus/1",
   "language": "fr",
-  "hash": "sha256:cf60aa035e33c09e8f732849e50f852483cc275648ed46e9fe7f5e24c4cfdd94",
+  "hash": "sha256:482a54ef17ce513ebbdfd233d537ef6856c414116633dafce5e587c1a70cc672",
   "datasets": [
     {
       "id": "reference",
@@ -13,7 +13,6 @@
         {
           "id": "fr/absoudre",
           "infinitive": "absoudre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"absoudre","gender":"masculine"},"participle":{"infinitive":"absoudre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'absous"]},
@@ -139,7 +138,6 @@
         {
           "id": "fr/absoudre/feminine",
           "infinitive": "absoudre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"absoudre","gender":"feminine"},"participle":{"infinitive":"absoudre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'absous"]},
@@ -265,7 +263,6 @@
         {
           "id": "fr/absoudre/second",
           "infinitive": "absoudre",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"absoudre","gender":"masculine"},"participle":{"infinitive":"absoudre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'absous"]},
@@ -391,7 +388,6 @@
         {
           "id": "fr/absoudre/second/feminine",
           "infinitive": "absoudre",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"absoudre","gender":"feminine"},"participle":{"infinitive":"absoudre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'absous"]},
@@ -517,7 +513,6 @@
         {
           "id": "fr/acquérir",
           "infinitive": "acquérir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"acquérir","gender":"masculine"},"participle":{"infinitive":"acquérir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'acquiers"]},
@@ -643,7 +638,6 @@
         {
           "id": "fr/acquérir/feminine",
           "infinitive": "acquérir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"acquérir","gender":"feminine"},"participle":{"infinitive":"acquérir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'acquiers"]},
@@ -769,7 +763,6 @@
         {
           "id": "fr/aimer",
           "infinitive": "aimer",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"aimer","gender":"masculine"},"participle":{"infinitive":"aimer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'aime"]},
@@ -895,7 +888,6 @@
         {
           "id": "fr/aimer/feminine",
           "infinitive": "aimer",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"aimer","gender":"feminine"},"participle":{"infinitive":"aimer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'aime"]},
@@ -1021,7 +1013,6 @@
         {
           "id": "fr/aller",
           "infinitive": "aller",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"aller","gender":"masculine"},"participle":{"infinitive":"aller","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vais"]},
@@ -1147,7 +1138,6 @@
         {
           "id": "fr/aller/feminine",
           "infinitive": "aller",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"aller","gender":"feminine"},"participle":{"infinitive":"aller","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vais"]},
@@ -1273,7 +1263,6 @@
         {
           "id": "fr/apprécier",
           "infinitive": "apprécier",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"apprécier","gender":"masculine"},"participle":{"infinitive":"apprécier","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'apprécie"]},
@@ -1399,7 +1388,6 @@
         {
           "id": "fr/apprécier/feminine",
           "infinitive": "apprécier",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"apprécier","gender":"feminine"},"participle":{"infinitive":"apprécier","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'apprécie"]},
@@ -1525,7 +1513,6 @@
         {
           "id": "fr/assaillir",
           "infinitive": "assaillir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"assaillir","gender":"masculine"},"participle":{"infinitive":"assaillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assaille"]},
@@ -1651,7 +1638,6 @@
         {
           "id": "fr/assaillir/feminine",
           "infinitive": "assaillir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"assaillir","gender":"feminine"},"participle":{"infinitive":"assaillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assaille"]},
@@ -1777,7 +1763,6 @@
         {
           "id": "fr/asseoir",
           "infinitive": "asseoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"asseoir","gender":"masculine"},"participle":{"infinitive":"asseoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assois"]},
@@ -1903,7 +1888,6 @@
         {
           "id": "fr/asseoir/feminine",
           "infinitive": "asseoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"asseoir","gender":"feminine"},"participle":{"infinitive":"asseoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assois"]},
@@ -2029,7 +2013,6 @@
         {
           "id": "fr/asseoir/second",
           "infinitive": "asseoir",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"asseoir","gender":"masculine"},"participle":{"infinitive":"asseoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assieds"]},
@@ -2155,7 +2138,6 @@
         {
           "id": "fr/asseoir/second/feminine",
           "infinitive": "asseoir",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"asseoir","gender":"feminine"},"participle":{"infinitive":"asseoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assieds"]},
@@ -2281,7 +2263,6 @@
         {
           "id": "fr/assiéger",
           "infinitive": "assiéger",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"assiéger","gender":"masculine"},"participle":{"infinitive":"assiéger","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assiège"]},
@@ -2407,7 +2388,6 @@
         {
           "id": "fr/assiéger/feminine",
           "infinitive": "assiéger",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"assiéger","gender":"feminine"},"participle":{"infinitive":"assiéger","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assiège"]},
@@ -2533,7 +2513,6 @@
         {
           "id": "fr/assiéger/second",
           "infinitive": "assiéger",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"assiéger","gender":"masculine"},"participle":{"infinitive":"assiéger","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assiège"]},
@@ -2659,7 +2638,6 @@
         {
           "id": "fr/assiéger/second/feminine",
           "infinitive": "assiéger",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"assiéger","gender":"feminine"},"participle":{"infinitive":"assiéger","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'assiège"]},
@@ -2785,7 +2763,6 @@
         {
           "id": "fr/avoir",
           "infinitive": "avoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"avoir","gender":"masculine"},"participle":{"infinitive":"avoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'ai"]},
@@ -2911,7 +2888,6 @@
         {
           "id": "fr/avoir/feminine",
           "infinitive": "avoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"avoir","gender":"feminine"},"participle":{"infinitive":"avoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'ai"]},
@@ -3037,7 +3013,6 @@
         {
           "id": "fr/battre",
           "infinitive": "battre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"battre","gender":"masculine"},"participle":{"infinitive":"battre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je bats"]},
@@ -3163,7 +3138,6 @@
         {
           "id": "fr/battre/feminine",
           "infinitive": "battre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"battre","gender":"feminine"},"participle":{"infinitive":"battre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je bats"]},
@@ -3289,7 +3263,6 @@
         {
           "id": "fr/boire",
           "infinitive": "boire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"boire","gender":"masculine"},"participle":{"infinitive":"boire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je bois"]},
@@ -3415,7 +3388,6 @@
         {
           "id": "fr/boire/feminine",
           "infinitive": "boire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"boire","gender":"feminine"},"participle":{"infinitive":"boire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je bois"]},
@@ -3541,7 +3513,6 @@
         {
           "id": "fr/bouillir",
           "infinitive": "bouillir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"bouillir","gender":"masculine"},"participle":{"infinitive":"bouillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je bous"]},
@@ -3667,7 +3638,6 @@
         {
           "id": "fr/bouillir/feminine",
           "infinitive": "bouillir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"bouillir","gender":"feminine"},"participle":{"infinitive":"bouillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je bous"]},
@@ -3793,7 +3763,6 @@
         {
           "id": "fr/broyer",
           "infinitive": "broyer",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"broyer","gender":"masculine"},"participle":{"infinitive":"broyer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je broie"]},
@@ -3919,7 +3888,6 @@
         {
           "id": "fr/broyer/feminine",
           "infinitive": "broyer",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"broyer","gender":"feminine"},"participle":{"infinitive":"broyer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je broie"]},
@@ -4045,7 +4013,6 @@
         {
           "id": "fr/choir",
           "infinitive": "choir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"choir","gender":"masculine"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -4171,7 +4138,6 @@
         {
           "id": "fr/choir/avoir",
           "infinitive": "choir",
-          "context": {"gender":"masculine","auxiliary":"avoir"},
           "queries": {"default":{"infinitive":"choir","gender":"masculine","auxiliary":"avoir"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -4297,7 +4263,6 @@
         {
           "id": "fr/choir/feminine/avoir",
           "infinitive": "choir",
-          "context": {"gender":"feminine","auxiliary":"avoir"},
           "queries": {"default":{"infinitive":"choir","gender":"feminine","auxiliary":"avoir"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -4423,7 +4388,6 @@
         {
           "id": "fr/choir/feminine/être",
           "infinitive": "choir",
-          "context": {"gender":"feminine","auxiliary":"être"},
           "queries": {"default":{"infinitive":"choir","gender":"feminine","auxiliary":"être"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -4549,7 +4513,6 @@
         {
           "id": "fr/choir/second/avoir",
           "infinitive": "choir",
-          "context": {"gender":"masculine","auxiliary":"avoir","pattern":"second"},
           "queries": {"default":{"infinitive":"choir","gender":"masculine","auxiliary":"avoir"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -4675,7 +4638,6 @@
         {
           "id": "fr/choir/second/feminine/avoir",
           "infinitive": "choir",
-          "context": {"gender":"feminine","auxiliary":"avoir","pattern":"second"},
           "queries": {"default":{"infinitive":"choir","gender":"feminine","auxiliary":"avoir"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -4801,7 +4763,6 @@
         {
           "id": "fr/choir/second/feminine/être",
           "infinitive": "choir",
-          "context": {"gender":"feminine","auxiliary":"être","pattern":"second"},
           "queries": {"default":{"infinitive":"choir","gender":"feminine","auxiliary":"être"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -4927,7 +4888,6 @@
         {
           "id": "fr/choir/second/être",
           "infinitive": "choir",
-          "context": {"gender":"masculine","auxiliary":"être","pattern":"second"},
           "queries": {"default":{"infinitive":"choir","gender":"masculine","auxiliary":"être"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -5053,7 +5013,6 @@
         {
           "id": "fr/choir/être",
           "infinitive": "choir",
-          "context": {"gender":"masculine","auxiliary":"être"},
           "queries": {"default":{"infinitive":"choir","gender":"masculine","auxiliary":"être"},"participle":{"infinitive":"choir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je chois"]},
@@ -5179,7 +5138,6 @@
         {
           "id": "fr/clore",
           "infinitive": "clore",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"clore","gender":"masculine"},"participle":{"infinitive":"clore","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je clos"]},
@@ -5305,7 +5263,6 @@
         {
           "id": "fr/clore/feminine",
           "infinitive": "clore",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"clore","gender":"feminine"},"participle":{"infinitive":"clore","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je clos"]},
@@ -5431,7 +5388,6 @@
         {
           "id": "fr/conclure",
           "infinitive": "conclure",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"conclure","gender":"masculine"},"participle":{"infinitive":"conclure","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je conclus"]},
@@ -5557,7 +5513,6 @@
         {
           "id": "fr/conclure/feminine",
           "infinitive": "conclure",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"conclure","gender":"feminine"},"participle":{"infinitive":"conclure","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je conclus"]},
@@ -5683,7 +5638,6 @@
         {
           "id": "fr/confire",
           "infinitive": "confire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"confire","gender":"masculine"},"participle":{"infinitive":"confire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je confis"]},
@@ -5809,7 +5763,6 @@
         {
           "id": "fr/confire/feminine",
           "infinitive": "confire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"confire","gender":"feminine"},"participle":{"infinitive":"confire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je confis"]},
@@ -5935,7 +5888,6 @@
         {
           "id": "fr/connaître",
           "infinitive": "connaître",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"connaître","gender":"masculine"},"participle":{"infinitive":"connaître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je connais"]},
@@ -6061,7 +6013,6 @@
         {
           "id": "fr/connaître/feminine",
           "infinitive": "connaître",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"connaître","gender":"feminine"},"participle":{"infinitive":"connaître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je connais"]},
@@ -6187,7 +6138,6 @@
         {
           "id": "fr/coudre",
           "infinitive": "coudre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"coudre","gender":"masculine"},"participle":{"infinitive":"coudre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je couds"]},
@@ -6313,7 +6263,6 @@
         {
           "id": "fr/coudre/feminine",
           "infinitive": "coudre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"coudre","gender":"feminine"},"participle":{"infinitive":"coudre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je couds"]},
@@ -6439,7 +6388,6 @@
         {
           "id": "fr/courir",
           "infinitive": "courir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"courir","gender":"masculine"},"participle":{"infinitive":"courir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cours"]},
@@ -6565,7 +6513,6 @@
         {
           "id": "fr/courir/feminine",
           "infinitive": "courir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"courir","gender":"feminine"},"participle":{"infinitive":"courir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cours"]},
@@ -6691,7 +6638,6 @@
         {
           "id": "fr/couvrir",
           "infinitive": "couvrir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"couvrir","gender":"masculine"},"participle":{"infinitive":"couvrir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je couvre"]},
@@ -6817,7 +6763,6 @@
         {
           "id": "fr/couvrir/feminine",
           "infinitive": "couvrir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"couvrir","gender":"feminine"},"participle":{"infinitive":"couvrir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je couvre"]},
@@ -6943,7 +6888,6 @@
         {
           "id": "fr/craindre",
           "infinitive": "craindre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"craindre","gender":"masculine"},"participle":{"infinitive":"craindre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je crains"]},
@@ -7069,7 +7013,6 @@
         {
           "id": "fr/craindre/feminine",
           "infinitive": "craindre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"craindre","gender":"feminine"},"participle":{"infinitive":"craindre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je crains"]},
@@ -7195,7 +7138,6 @@
         {
           "id": "fr/croire",
           "infinitive": "croire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"croire","gender":"masculine"},"participle":{"infinitive":"croire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je crois"]},
@@ -7321,7 +7263,6 @@
         {
           "id": "fr/croire/feminine",
           "infinitive": "croire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"croire","gender":"feminine"},"participle":{"infinitive":"croire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je crois"]},
@@ -7447,7 +7388,6 @@
         {
           "id": "fr/croître",
           "infinitive": "croître",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"croître","gender":"masculine"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -7573,7 +7513,6 @@
         {
           "id": "fr/croître/avoir",
           "infinitive": "croître",
-          "context": {"gender":"masculine","auxiliary":"avoir"},
           "queries": {"default":{"infinitive":"croître","gender":"masculine","auxiliary":"avoir"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -7699,7 +7638,6 @@
         {
           "id": "fr/croître/feminine/avoir",
           "infinitive": "croître",
-          "context": {"gender":"feminine","auxiliary":"avoir"},
           "queries": {"default":{"infinitive":"croître","gender":"feminine","auxiliary":"avoir"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -7825,7 +7763,6 @@
         {
           "id": "fr/croître/feminine/être",
           "infinitive": "croître",
-          "context": {"gender":"feminine","auxiliary":"être"},
           "queries": {"default":{"infinitive":"croître","gender":"feminine","auxiliary":"être"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -7951,7 +7888,6 @@
         {
           "id": "fr/croître/second/avoir",
           "infinitive": "croître",
-          "context": {"gender":"masculine","auxiliary":"avoir","pattern":"second"},
           "queries": {"default":{"infinitive":"croître","gender":"masculine","auxiliary":"avoir"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -8077,7 +8013,6 @@
         {
           "id": "fr/croître/second/feminine/avoir",
           "infinitive": "croître",
-          "context": {"gender":"feminine","auxiliary":"avoir","pattern":"second"},
           "queries": {"default":{"infinitive":"croître","gender":"feminine","auxiliary":"avoir"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -8203,7 +8138,6 @@
         {
           "id": "fr/croître/second/feminine/être",
           "infinitive": "croître",
-          "context": {"gender":"feminine","auxiliary":"être","pattern":"second"},
           "queries": {"default":{"infinitive":"croître","gender":"feminine","auxiliary":"être"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -8329,7 +8263,6 @@
         {
           "id": "fr/croître/second/être",
           "infinitive": "croître",
-          "context": {"gender":"masculine","auxiliary":"être","pattern":"second"},
           "queries": {"default":{"infinitive":"croître","gender":"masculine","auxiliary":"être"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -8455,7 +8388,6 @@
         {
           "id": "fr/croître/être",
           "infinitive": "croître",
-          "context": {"gender":"masculine","auxiliary":"être"},
           "queries": {"default":{"infinitive":"croître","gender":"masculine","auxiliary":"être"},"participle":{"infinitive":"croître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je croîs"]},
@@ -8581,7 +8513,6 @@
         {
           "id": "fr/créer",
           "infinitive": "créer",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"créer","gender":"masculine"},"participle":{"infinitive":"créer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je crée"]},
@@ -8707,7 +8638,6 @@
         {
           "id": "fr/créer/feminine",
           "infinitive": "créer",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"créer","gender":"feminine"},"participle":{"infinitive":"créer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je crée"]},
@@ -8833,7 +8763,6 @@
         {
           "id": "fr/cueillir",
           "infinitive": "cueillir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"cueillir","gender":"masculine"},"participle":{"infinitive":"cueillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cueille"]},
@@ -8959,7 +8888,6 @@
         {
           "id": "fr/cueillir/feminine",
           "infinitive": "cueillir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"cueillir","gender":"feminine"},"participle":{"infinitive":"cueillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cueille"]},
@@ -9085,7 +9013,6 @@
         {
           "id": "fr/cuire",
           "infinitive": "cuire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"cuire","gender":"masculine"},"participle":{"infinitive":"cuire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cuis"]},
@@ -9211,7 +9138,6 @@
         {
           "id": "fr/cuire/feminine",
           "infinitive": "cuire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"cuire","gender":"feminine"},"participle":{"infinitive":"cuire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cuis"]},
@@ -9337,7 +9263,6 @@
         {
           "id": "fr/céder",
           "infinitive": "céder",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"céder","gender":"masculine"},"participle":{"infinitive":"céder","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cède"]},
@@ -9463,7 +9388,6 @@
         {
           "id": "fr/céder/feminine",
           "infinitive": "céder",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"céder","gender":"feminine"},"participle":{"infinitive":"céder","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cède"]},
@@ -9589,7 +9513,6 @@
         {
           "id": "fr/céder/second",
           "infinitive": "céder",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"céder","gender":"masculine"},"participle":{"infinitive":"céder","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cède"]},
@@ -9715,7 +9638,6 @@
         {
           "id": "fr/céder/second/feminine",
           "infinitive": "céder",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"céder","gender":"feminine"},"participle":{"infinitive":"céder","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je cède"]},
@@ -9841,7 +9763,6 @@
         {
           "id": "fr/devoir",
           "infinitive": "devoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"devoir","gender":"masculine"},"participle":{"infinitive":"devoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je dois"]},
@@ -9967,7 +9888,6 @@
         {
           "id": "fr/devoir/feminine",
           "infinitive": "devoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"devoir","gender":"feminine"},"participle":{"infinitive":"devoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je dois"]},
@@ -10093,7 +10013,6 @@
         {
           "id": "fr/dire",
           "infinitive": "dire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"dire","gender":"masculine"},"participle":{"infinitive":"dire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je dis"]},
@@ -10219,7 +10138,6 @@
         {
           "id": "fr/dire/feminine",
           "infinitive": "dire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"dire","gender":"feminine"},"participle":{"infinitive":"dire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je dis"]},
@@ -10345,7 +10263,6 @@
         {
           "id": "fr/dormir",
           "infinitive": "dormir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"dormir","gender":"masculine"},"participle":{"infinitive":"dormir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je dors"]},
@@ -10471,7 +10388,6 @@
         {
           "id": "fr/dormir/feminine",
           "infinitive": "dormir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"dormir","gender":"feminine"},"participle":{"infinitive":"dormir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je dors"]},
@@ -10597,7 +10513,6 @@
         {
           "id": "fr/déchoir",
           "infinitive": "déchoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"déchoir","gender":"masculine"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -10723,7 +10638,6 @@
         {
           "id": "fr/déchoir/avoir",
           "infinitive": "déchoir",
-          "context": {"gender":"masculine","auxiliary":"avoir"},
           "queries": {"default":{"infinitive":"déchoir","gender":"masculine","auxiliary":"avoir"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -10849,7 +10763,6 @@
         {
           "id": "fr/déchoir/feminine/avoir",
           "infinitive": "déchoir",
-          "context": {"gender":"feminine","auxiliary":"avoir"},
           "queries": {"default":{"infinitive":"déchoir","gender":"feminine","auxiliary":"avoir"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -10975,7 +10888,6 @@
         {
           "id": "fr/déchoir/feminine/être",
           "infinitive": "déchoir",
-          "context": {"gender":"feminine","auxiliary":"être"},
           "queries": {"default":{"infinitive":"déchoir","gender":"feminine","auxiliary":"être"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -11101,7 +11013,6 @@
         {
           "id": "fr/déchoir/second/avoir",
           "infinitive": "déchoir",
-          "context": {"gender":"masculine","auxiliary":"avoir","pattern":"second"},
           "queries": {"default":{"infinitive":"déchoir","gender":"masculine","auxiliary":"avoir"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -11227,7 +11138,6 @@
         {
           "id": "fr/déchoir/second/feminine/avoir",
           "infinitive": "déchoir",
-          "context": {"gender":"feminine","auxiliary":"avoir","pattern":"second"},
           "queries": {"default":{"infinitive":"déchoir","gender":"feminine","auxiliary":"avoir"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -11353,7 +11263,6 @@
         {
           "id": "fr/déchoir/second/feminine/être",
           "infinitive": "déchoir",
-          "context": {"gender":"feminine","auxiliary":"être","pattern":"second"},
           "queries": {"default":{"infinitive":"déchoir","gender":"feminine","auxiliary":"être"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -11479,7 +11388,6 @@
         {
           "id": "fr/déchoir/second/être",
           "infinitive": "déchoir",
-          "context": {"gender":"masculine","auxiliary":"être","pattern":"second"},
           "queries": {"default":{"infinitive":"déchoir","gender":"masculine","auxiliary":"être"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -11605,7 +11513,6 @@
         {
           "id": "fr/déchoir/être",
           "infinitive": "déchoir",
-          "context": {"gender":"masculine","auxiliary":"être"},
           "queries": {"default":{"infinitive":"déchoir","gender":"masculine","auxiliary":"être"},"participle":{"infinitive":"déchoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je déchois"]},
@@ -11731,7 +11638,6 @@
         {
           "id": "fr/envoyer",
           "infinitive": "envoyer",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"envoyer","gender":"masculine"},"participle":{"infinitive":"envoyer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'envoie"]},
@@ -11857,7 +11763,6 @@
         {
           "id": "fr/envoyer/feminine",
           "infinitive": "envoyer",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"envoyer","gender":"feminine"},"participle":{"infinitive":"envoyer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'envoie"]},
@@ -11983,7 +11888,6 @@
         {
           "id": "fr/faillir",
           "infinitive": "faillir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"faillir","gender":"masculine"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -12109,7 +12013,6 @@
         {
           "id": "fr/faillir/avoir",
           "infinitive": "faillir",
-          "context": {"gender":"masculine","auxiliary":"avoir"},
           "queries": {"default":{"infinitive":"faillir","gender":"masculine","auxiliary":"avoir"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -12235,7 +12138,6 @@
         {
           "id": "fr/faillir/feminine/avoir",
           "infinitive": "faillir",
-          "context": {"gender":"feminine","auxiliary":"avoir"},
           "queries": {"default":{"infinitive":"faillir","gender":"feminine","auxiliary":"avoir"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -12361,7 +12263,6 @@
         {
           "id": "fr/faillir/feminine/être",
           "infinitive": "faillir",
-          "context": {"gender":"feminine","auxiliary":"être"},
           "queries": {"default":{"infinitive":"faillir","gender":"feminine"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -12487,7 +12388,6 @@
         {
           "id": "fr/faillir/second/avoir",
           "infinitive": "faillir",
-          "context": {"gender":"masculine","auxiliary":"avoir","pattern":"second"},
           "queries": {"default":{"infinitive":"faillir","gender":"masculine","auxiliary":"avoir"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -12613,7 +12513,6 @@
         {
           "id": "fr/faillir/second/feminine/avoir",
           "infinitive": "faillir",
-          "context": {"gender":"feminine","auxiliary":"avoir","pattern":"second"},
           "queries": {"default":{"infinitive":"faillir","gender":"feminine","auxiliary":"avoir"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -12739,7 +12638,6 @@
         {
           "id": "fr/faillir/second/feminine/être",
           "infinitive": "faillir",
-          "context": {"gender":"feminine","auxiliary":"être","pattern":"second"},
           "queries": {"default":{"infinitive":"faillir","gender":"feminine"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -12865,7 +12763,6 @@
         {
           "id": "fr/faillir/second/être",
           "infinitive": "faillir",
-          "context": {"gender":"masculine","auxiliary":"être","pattern":"second"},
           "queries": {"default":{"infinitive":"faillir","gender":"masculine"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -12991,7 +12888,6 @@
         {
           "id": "fr/faillir/être",
           "infinitive": "faillir",
-          "context": {"gender":"masculine","auxiliary":"être"},
           "queries": {"default":{"infinitive":"faillir","gender":"masculine"},"participle":{"infinitive":"faillir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je faux"]},
@@ -13117,7 +13013,6 @@
         {
           "id": "fr/faire",
           "infinitive": "faire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"faire","gender":"masculine"},"participle":{"infinitive":"faire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je fais"]},
@@ -13243,7 +13138,6 @@
         {
           "id": "fr/faire/feminine",
           "infinitive": "faire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"faire","gender":"feminine"},"participle":{"infinitive":"faire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je fais"]},
@@ -13369,7 +13263,6 @@
         {
           "id": "fr/falloir",
           "infinitive": "falloir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"falloir","gender":"masculine"},"participle":{"infinitive":"falloir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -13495,7 +13388,6 @@
         {
           "id": "fr/falloir/feminine",
           "infinitive": "falloir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"falloir","gender":"feminine"},"participle":{"infinitive":"falloir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -13621,7 +13513,6 @@
         {
           "id": "fr/finir",
           "infinitive": "finir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"finir","gender":"masculine"},"participle":{"infinitive":"finir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je finis"]},
@@ -13747,7 +13638,6 @@
         {
           "id": "fr/finir/feminine",
           "infinitive": "finir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"finir","gender":"feminine"},"participle":{"infinitive":"finir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je finis"]},
@@ -13873,7 +13763,6 @@
         {
           "id": "fr/fuir",
           "infinitive": "fuir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"fuir","gender":"masculine"},"participle":{"infinitive":"fuir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je fuis"]},
@@ -13999,7 +13888,6 @@
         {
           "id": "fr/fuir/feminine",
           "infinitive": "fuir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"fuir","gender":"feminine"},"participle":{"infinitive":"fuir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je fuis"]},
@@ -14125,7 +14013,6 @@
         {
           "id": "fr/gésir",
           "infinitive": "gésir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"gésir","gender":"masculine"},"participle":{"infinitive":"gésir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je gis"]},
@@ -14251,7 +14138,6 @@
         {
           "id": "fr/gésir/feminine",
           "infinitive": "gésir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"gésir","gender":"feminine"},"participle":{"infinitive":"gésir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je gis"]},
@@ -14377,7 +14263,6 @@
         {
           "id": "fr/gésir/second",
           "infinitive": "gésir",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"gésir","gender":"masculine"},"participle":{"infinitive":"gésir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je gis"]},
@@ -14503,7 +14388,6 @@
         {
           "id": "fr/gésir/second/feminine",
           "infinitive": "gésir",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"gésir","gender":"feminine"},"participle":{"infinitive":"gésir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je gis"]},
@@ -14629,7 +14513,6 @@
         {
           "id": "fr/haïr",
           "infinitive": "haïr",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"haïr","gender":"masculine"},"participle":{"infinitive":"haïr","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je hais"]},
@@ -14755,7 +14638,6 @@
         {
           "id": "fr/haïr/feminine",
           "infinitive": "haïr",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"haïr","gender":"feminine"},"participle":{"infinitive":"haïr","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je hais"]},
@@ -14881,7 +14763,6 @@
         {
           "id": "fr/jeter",
           "infinitive": "jeter",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"jeter","gender":"masculine"},"participle":{"infinitive":"jeter","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je jette"]},
@@ -15007,7 +14888,6 @@
         {
           "id": "fr/jeter/feminine",
           "infinitive": "jeter",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"jeter","gender":"feminine"},"participle":{"infinitive":"jeter","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je jette"]},
@@ -15133,7 +15013,6 @@
         {
           "id": "fr/joindre",
           "infinitive": "joindre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"joindre","gender":"masculine"},"participle":{"infinitive":"joindre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je joins"]},
@@ -15259,7 +15138,6 @@
         {
           "id": "fr/joindre/feminine",
           "infinitive": "joindre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"joindre","gender":"feminine"},"participle":{"infinitive":"joindre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je joins"]},
@@ -15385,7 +15263,6 @@
         {
           "id": "fr/lire",
           "infinitive": "lire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"lire","gender":"masculine"},"participle":{"infinitive":"lire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je lis"]},
@@ -15511,7 +15388,6 @@
         {
           "id": "fr/lire/feminine",
           "infinitive": "lire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"lire","gender":"feminine"},"participle":{"infinitive":"lire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je lis"]},
@@ -15637,7 +15513,6 @@
         {
           "id": "fr/manger",
           "infinitive": "manger",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"manger","gender":"masculine"},"participle":{"infinitive":"manger","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je mange"]},
@@ -15763,7 +15638,6 @@
         {
           "id": "fr/manger/feminine",
           "infinitive": "manger",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"manger","gender":"feminine"},"participle":{"infinitive":"manger","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je mange"]},
@@ -15889,7 +15763,6 @@
         {
           "id": "fr/messeoir",
           "infinitive": "messeoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"messeoir","gender":"masculine"},"participle":{"infinitive":"messeoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -16015,7 +15888,6 @@
         {
           "id": "fr/messeoir/feminine",
           "infinitive": "messeoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"messeoir","gender":"feminine"},"participle":{"infinitive":"messeoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -16141,7 +16013,6 @@
         {
           "id": "fr/mettre",
           "infinitive": "mettre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"mettre","gender":"masculine"},"participle":{"infinitive":"mettre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je mets"]},
@@ -16267,7 +16138,6 @@
         {
           "id": "fr/mettre/feminine",
           "infinitive": "mettre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"mettre","gender":"feminine"},"participle":{"infinitive":"mettre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je mets"]},
@@ -16393,7 +16263,6 @@
         {
           "id": "fr/modeler",
           "infinitive": "modeler",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"modeler","gender":"masculine"},"participle":{"infinitive":"modeler","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je modèle"]},
@@ -16519,7 +16388,6 @@
         {
           "id": "fr/modeler/feminine",
           "infinitive": "modeler",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"modeler","gender":"feminine"},"participle":{"infinitive":"modeler","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je modèle"]},
@@ -16645,7 +16513,6 @@
         {
           "id": "fr/moudre",
           "infinitive": "moudre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"moudre","gender":"masculine"},"participle":{"infinitive":"moudre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je mouds"]},
@@ -16771,7 +16638,6 @@
         {
           "id": "fr/moudre/feminine",
           "infinitive": "moudre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"moudre","gender":"feminine"},"participle":{"infinitive":"moudre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je mouds"]},
@@ -16897,7 +16763,6 @@
         {
           "id": "fr/mourir",
           "infinitive": "mourir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"mourir","gender":"masculine"},"participle":{"infinitive":"mourir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je meurs"]},
@@ -17023,7 +16888,6 @@
         {
           "id": "fr/mourir/feminine",
           "infinitive": "mourir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"mourir","gender":"feminine"},"participle":{"infinitive":"mourir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je meurs"]},
@@ -17149,7 +17013,6 @@
         {
           "id": "fr/mouvoir",
           "infinitive": "mouvoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"mouvoir","gender":"masculine"},"participle":{"infinitive":"mouvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je meus"]},
@@ -17275,7 +17138,6 @@
         {
           "id": "fr/mouvoir/feminine",
           "infinitive": "mouvoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"mouvoir","gender":"feminine"},"participle":{"infinitive":"mouvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je meus"]},
@@ -17401,7 +17263,6 @@
         {
           "id": "fr/mouvoir/second",
           "infinitive": "mouvoir",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"mouvoir","gender":"masculine"},"participle":{"infinitive":"mouvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je meus"]},
@@ -17527,7 +17388,6 @@
         {
           "id": "fr/mouvoir/second/feminine",
           "infinitive": "mouvoir",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"mouvoir","gender":"feminine"},"participle":{"infinitive":"mouvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je meus"]},
@@ -17653,7 +17513,6 @@
         {
           "id": "fr/naître",
           "infinitive": "naître",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"naître","gender":"masculine"},"participle":{"infinitive":"naître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je nais"]},
@@ -17779,7 +17638,6 @@
         {
           "id": "fr/naître/feminine",
           "infinitive": "naître",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"naître","gender":"feminine"},"participle":{"infinitive":"naître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je nais"]},
@@ -17905,7 +17763,6 @@
         {
           "id": "fr/ouïr",
           "infinitive": "ouïr",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"ouïr","gender":"masculine"},"participle":{"infinitive":"ouïr","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'ois"]},
@@ -18031,7 +17888,6 @@
         {
           "id": "fr/ouïr/feminine",
           "infinitive": "ouïr",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"ouïr","gender":"feminine"},"participle":{"infinitive":"ouïr","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'ois"]},
@@ -18157,7 +18013,6 @@
         {
           "id": "fr/ouïr/second",
           "infinitive": "ouïr",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"ouïr","gender":"masculine"},"participle":{"infinitive":"ouïr","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'ois"]},
@@ -18283,7 +18138,6 @@
         {
           "id": "fr/ouïr/second/feminine",
           "infinitive": "ouïr",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"ouïr","gender":"feminine"},"participle":{"infinitive":"ouïr","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'ois"]},
@@ -18409,7 +18263,6 @@
         {
           "id": "fr/payer",
           "infinitive": "payer",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"payer","gender":"masculine"},"participle":{"infinitive":"payer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je paie"]},
@@ -18535,7 +18388,6 @@
         {
           "id": "fr/payer/feminine",
           "infinitive": "payer",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"payer","gender":"feminine"},"participle":{"infinitive":"payer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je paie"]},
@@ -18661,7 +18513,6 @@
         {
           "id": "fr/payer/second",
           "infinitive": "payer",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"payer","gender":"masculine"},"participle":{"infinitive":"payer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je paye"]},
@@ -18787,7 +18638,6 @@
         {
           "id": "fr/payer/second/feminine",
           "infinitive": "payer",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"payer","gender":"feminine"},"participle":{"infinitive":"payer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je paye"]},
@@ -18913,7 +18763,6 @@
         {
           "id": "fr/paître",
           "infinitive": "paître",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"paître","gender":"masculine"},"participle":{"infinitive":"paître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je pais"]},
@@ -19039,7 +18888,6 @@
         {
           "id": "fr/paître/feminine",
           "infinitive": "paître",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"paître","gender":"feminine"},"participle":{"infinitive":"paître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je pais"]},
@@ -19165,7 +19013,6 @@
         {
           "id": "fr/peindre",
           "infinitive": "peindre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"peindre","gender":"masculine"},"participle":{"infinitive":"peindre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je peins"]},
@@ -19291,7 +19138,6 @@
         {
           "id": "fr/peindre/feminine",
           "infinitive": "peindre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"peindre","gender":"feminine"},"participle":{"infinitive":"peindre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je peins"]},
@@ -19417,7 +19263,6 @@
         {
           "id": "fr/peser",
           "infinitive": "peser",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"peser","gender":"masculine"},"participle":{"infinitive":"peser","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je pèse"]},
@@ -19543,7 +19388,6 @@
         {
           "id": "fr/peser/feminine",
           "infinitive": "peser",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"peser","gender":"feminine"},"participle":{"infinitive":"peser","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je pèse"]},
@@ -19669,7 +19513,6 @@
         {
           "id": "fr/placer",
           "infinitive": "placer",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"placer","gender":"masculine"},"participle":{"infinitive":"placer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je place"]},
@@ -19795,7 +19638,6 @@
         {
           "id": "fr/placer/feminine",
           "infinitive": "placer",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"placer","gender":"feminine"},"participle":{"infinitive":"placer","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je place"]},
@@ -19921,7 +19763,6 @@
         {
           "id": "fr/plaire",
           "infinitive": "plaire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"plaire","gender":"masculine"},"participle":{"infinitive":"plaire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je plais"]},
@@ -20047,7 +19888,6 @@
         {
           "id": "fr/plaire/feminine",
           "infinitive": "plaire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"plaire","gender":"feminine"},"participle":{"infinitive":"plaire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je plais"]},
@@ -20173,7 +20013,6 @@
         {
           "id": "fr/plaire/second",
           "infinitive": "plaire",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"plaire","gender":"masculine"},"participle":{"infinitive":"plaire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je plais"]},
@@ -20299,7 +20138,6 @@
         {
           "id": "fr/plaire/second/feminine",
           "infinitive": "plaire",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"plaire","gender":"feminine"},"participle":{"infinitive":"plaire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je plais"]},
@@ -20425,7 +20263,6 @@
         {
           "id": "fr/pleuvoir",
           "infinitive": "pleuvoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"pleuvoir","gender":"masculine"},"participle":{"infinitive":"pleuvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","only":{"notCondition":"figurative"},"absent":true},
@@ -20551,7 +20388,6 @@
         {
           "id": "fr/pleuvoir/feminine",
           "infinitive": "pleuvoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"pleuvoir","gender":"feminine"},"participle":{"infinitive":"pleuvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","only":{"notCondition":"figurative"},"absent":true},
@@ -20677,7 +20513,6 @@
         {
           "id": "fr/pleuvoir/second",
           "infinitive": "pleuvoir",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"pleuvoir","gender":"masculine"},"participle":{"infinitive":"pleuvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","only":{"condition":"figurative"},"absent":true},
@@ -20803,7 +20638,6 @@
         {
           "id": "fr/pleuvoir/second/feminine",
           "infinitive": "pleuvoir",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"pleuvoir","gender":"feminine"},"participle":{"infinitive":"pleuvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","only":{"condition":"figurative"},"absent":true},
@@ -20929,7 +20763,6 @@
         {
           "id": "fr/pourvoir",
           "infinitive": "pourvoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"pourvoir","gender":"masculine"},"participle":{"infinitive":"pourvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je pourvois"]},
@@ -21055,7 +20888,6 @@
         {
           "id": "fr/pourvoir/feminine",
           "infinitive": "pourvoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"pourvoir","gender":"feminine"},"participle":{"infinitive":"pourvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je pourvois"]},
@@ -21181,7 +21013,6 @@
         {
           "id": "fr/pouvoir",
           "infinitive": "pouvoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"pouvoir","gender":"masculine"},"participle":{"infinitive":"pouvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je peux"]},
@@ -21307,7 +21138,6 @@
         {
           "id": "fr/pouvoir/feminine",
           "infinitive": "pouvoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"pouvoir","gender":"feminine"},"participle":{"infinitive":"pouvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je peux"]},
@@ -21433,7 +21263,6 @@
         {
           "id": "fr/pouvoir/second",
           "infinitive": "pouvoir",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"pouvoir","gender":"masculine"},"participle":{"infinitive":"pouvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je puis"]},
@@ -21559,7 +21388,6 @@
         {
           "id": "fr/pouvoir/second/feminine",
           "infinitive": "pouvoir",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"pouvoir","gender":"feminine"},"participle":{"infinitive":"pouvoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je puis"]},
@@ -21685,7 +21513,6 @@
         {
           "id": "fr/prendre",
           "infinitive": "prendre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"prendre","gender":"masculine"},"participle":{"infinitive":"prendre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je prends"]},
@@ -21811,7 +21638,6 @@
         {
           "id": "fr/prendre/feminine",
           "infinitive": "prendre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"prendre","gender":"feminine"},"participle":{"infinitive":"prendre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je prends"]},
@@ -21937,7 +21763,6 @@
         {
           "id": "fr/recevoir",
           "infinitive": "recevoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"recevoir","gender":"masculine"},"participle":{"infinitive":"recevoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je reçois"]},
@@ -22063,7 +21888,6 @@
         {
           "id": "fr/recevoir/feminine",
           "infinitive": "recevoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"recevoir","gender":"feminine"},"participle":{"infinitive":"recevoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je reçois"]},
@@ -22189,7 +22013,6 @@
         {
           "id": "fr/rendre",
           "infinitive": "rendre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"rendre","gender":"masculine"},"participle":{"infinitive":"rendre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je rends"]},
@@ -22315,7 +22138,6 @@
         {
           "id": "fr/rendre/feminine",
           "infinitive": "rendre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"rendre","gender":"feminine"},"participle":{"infinitive":"rendre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je rends"]},
@@ -22441,7 +22263,6 @@
         {
           "id": "fr/repaître",
           "infinitive": "repaître",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"repaître","gender":"masculine"},"participle":{"infinitive":"repaître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je repais"]},
@@ -22567,7 +22388,6 @@
         {
           "id": "fr/repaître/feminine",
           "infinitive": "repaître",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"repaître","gender":"feminine"},"participle":{"infinitive":"repaître","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je repais"]},
@@ -22693,7 +22513,6 @@
         {
           "id": "fr/rire",
           "infinitive": "rire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"rire","gender":"masculine"},"participle":{"infinitive":"rire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je ris"]},
@@ -22819,7 +22638,6 @@
         {
           "id": "fr/rire/feminine",
           "infinitive": "rire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"rire","gender":"feminine"},"participle":{"infinitive":"rire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je ris"]},
@@ -22945,7 +22763,6 @@
         {
           "id": "fr/savoir",
           "infinitive": "savoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"savoir","gender":"masculine"},"participle":{"infinitive":"savoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je sais"]},
@@ -23071,7 +22888,6 @@
         {
           "id": "fr/savoir/feminine",
           "infinitive": "savoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"savoir","gender":"feminine"},"participle":{"infinitive":"savoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je sais"]},
@@ -23197,7 +23013,6 @@
         {
           "id": "fr/se méfier",
           "infinitive": "se méfier",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"se méfier","gender":"masculine"},"participle":{"infinitive":"se méfier","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je me méfie"]},
@@ -23323,7 +23138,6 @@
         {
           "id": "fr/se méfier/feminine",
           "infinitive": "se méfier",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"se méfier","gender":"feminine"},"participle":{"infinitive":"se méfier","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je me méfie"]},
@@ -23449,7 +23263,6 @@
         {
           "id": "fr/sentir",
           "infinitive": "sentir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"sentir","gender":"masculine"},"participle":{"infinitive":"sentir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je sens"]},
@@ -23575,7 +23388,6 @@
         {
           "id": "fr/sentir/feminine",
           "infinitive": "sentir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"sentir","gender":"feminine"},"participle":{"infinitive":"sentir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je sens"]},
@@ -23701,7 +23513,6 @@
         {
           "id": "fr/seoir",
           "infinitive": "seoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"seoir","gender":"masculine"},"participle":{"infinitive":"seoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -23827,7 +23638,6 @@
         {
           "id": "fr/seoir/feminine",
           "infinitive": "seoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"seoir","gender":"feminine"},"participle":{"infinitive":"seoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -23953,7 +23763,6 @@
         {
           "id": "fr/servir",
           "infinitive": "servir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"servir","gender":"masculine"},"participle":{"infinitive":"servir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je sers"]},
@@ -24079,7 +23888,6 @@
         {
           "id": "fr/servir/feminine",
           "infinitive": "servir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"servir","gender":"feminine"},"participle":{"infinitive":"servir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je sers"]},
@@ -24205,7 +24013,6 @@
         {
           "id": "fr/suivre",
           "infinitive": "suivre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"suivre","gender":"masculine"},"participle":{"infinitive":"suivre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je suis"]},
@@ -24331,7 +24138,6 @@
         {
           "id": "fr/suivre/feminine",
           "infinitive": "suivre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"suivre","gender":"feminine"},"participle":{"infinitive":"suivre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je suis"]},
@@ -24457,7 +24263,6 @@
         {
           "id": "fr/surseoir",
           "infinitive": "surseoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"surseoir","gender":"masculine"},"participle":{"infinitive":"surseoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je sursois"]},
@@ -24583,7 +24388,6 @@
         {
           "id": "fr/surseoir/feminine",
           "infinitive": "surseoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"surseoir","gender":"feminine"},"participle":{"infinitive":"surseoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je sursois"]},
@@ -24709,7 +24513,6 @@
         {
           "id": "fr/tenir",
           "infinitive": "tenir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"tenir","gender":"masculine"},"participle":{"infinitive":"tenir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je tiens"]},
@@ -24835,7 +24638,6 @@
         {
           "id": "fr/tenir/feminine",
           "infinitive": "tenir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"tenir","gender":"feminine"},"participle":{"infinitive":"tenir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je tiens"]},
@@ -24961,7 +24763,6 @@
         {
           "id": "fr/traire",
           "infinitive": "traire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"traire","gender":"masculine"},"participle":{"infinitive":"traire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je trais"]},
@@ -25087,7 +24888,6 @@
         {
           "id": "fr/traire/feminine",
           "infinitive": "traire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"traire","gender":"feminine"},"participle":{"infinitive":"traire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je trais"]},
@@ -25213,7 +25013,6 @@
         {
           "id": "fr/vaincre",
           "infinitive": "vaincre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"vaincre","gender":"masculine"},"participle":{"infinitive":"vaincre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vaincs"]},
@@ -25339,7 +25138,6 @@
         {
           "id": "fr/vaincre/feminine",
           "infinitive": "vaincre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"vaincre","gender":"feminine"},"participle":{"infinitive":"vaincre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vaincs"]},
@@ -25465,7 +25263,6 @@
         {
           "id": "fr/valoir",
           "infinitive": "valoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"valoir","gender":"masculine"},"participle":{"infinitive":"valoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vaux"]},
@@ -25591,7 +25388,6 @@
         {
           "id": "fr/valoir/feminine",
           "infinitive": "valoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"valoir","gender":"feminine"},"participle":{"infinitive":"valoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vaux"]},
@@ -25717,7 +25513,6 @@
         {
           "id": "fr/vivre",
           "infinitive": "vivre",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"vivre","gender":"masculine"},"participle":{"infinitive":"vivre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vis"]},
@@ -25843,7 +25638,6 @@
         {
           "id": "fr/vivre/feminine",
           "infinitive": "vivre",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"vivre","gender":"feminine"},"participle":{"infinitive":"vivre","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vis"]},
@@ -25969,7 +25763,6 @@
         {
           "id": "fr/voir",
           "infinitive": "voir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"voir","gender":"masculine"},"participle":{"infinitive":"voir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vois"]},
@@ -26095,7 +25888,6 @@
         {
           "id": "fr/voir/feminine",
           "infinitive": "voir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"voir","gender":"feminine"},"participle":{"infinitive":"voir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vois"]},
@@ -26221,7 +26013,6 @@
         {
           "id": "fr/vouloir",
           "infinitive": "vouloir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"vouloir","gender":"masculine"},"participle":{"infinitive":"vouloir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je veux"]},
@@ -26347,7 +26138,6 @@
         {
           "id": "fr/vouloir/feminine",
           "infinitive": "vouloir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"vouloir","gender":"feminine"},"participle":{"infinitive":"vouloir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je veux"]},
@@ -26473,7 +26263,6 @@
         {
           "id": "fr/vouloir/second",
           "infinitive": "vouloir",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"vouloir","gender":"masculine"},"participle":{"infinitive":"vouloir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je veux"]},
@@ -26599,7 +26388,6 @@
         {
           "id": "fr/vouloir/second/feminine",
           "infinitive": "vouloir",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"vouloir","gender":"feminine"},"participle":{"infinitive":"vouloir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je veux"]},
@@ -26725,7 +26513,6 @@
         {
           "id": "fr/vêtir",
           "infinitive": "vêtir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"vêtir","gender":"masculine"},"participle":{"infinitive":"vêtir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vêts"]},
@@ -26851,7 +26638,6 @@
         {
           "id": "fr/vêtir/feminine",
           "infinitive": "vêtir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"vêtir","gender":"feminine"},"participle":{"infinitive":"vêtir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je vêts"]},
@@ -26977,7 +26763,6 @@
         {
           "id": "fr/échoir",
           "infinitive": "échoir",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"échoir","gender":"masculine"},"participle":{"infinitive":"échoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -27103,7 +26888,6 @@
         {
           "id": "fr/échoir/feminine",
           "infinitive": "échoir",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"échoir","gender":"feminine"},"participle":{"infinitive":"échoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -27229,7 +27013,6 @@
         {
           "id": "fr/échoir/second",
           "infinitive": "échoir",
-          "context": {"gender":"masculine","pattern":"second"},
           "queries": {"default":{"infinitive":"échoir","gender":"masculine"},"participle":{"infinitive":"échoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -27355,7 +27138,6 @@
         {
           "id": "fr/échoir/second/feminine",
           "infinitive": "échoir",
-          "context": {"gender":"feminine","pattern":"second"},
           "queries": {"default":{"infinitive":"échoir","gender":"feminine"},"participle":{"infinitive":"échoir","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","absent":true},
@@ -27481,7 +27263,6 @@
         {
           "id": "fr/écrire",
           "infinitive": "écrire",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"écrire","gender":"masculine"},"participle":{"infinitive":"écrire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'écris"]},
@@ -27607,7 +27388,6 @@
         {
           "id": "fr/écrire/feminine",
           "infinitive": "écrire",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"écrire","gender":"feminine"},"participle":{"infinitive":"écrire","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["j'écris"]},
@@ -27733,7 +27513,6 @@
         {
           "id": "fr/être",
           "infinitive": "être",
-          "context": {"gender":"masculine"},
           "queries": {"default":{"infinitive":"être","gender":"masculine"},"participle":{"infinitive":"être","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je suis"]},
@@ -27859,7 +27638,6 @@
         {
           "id": "fr/être/feminine",
           "infinitive": "être",
-          "context": {"gender":"feminine"},
           "queries": {"default":{"infinitive":"être","gender":"feminine"},"participle":{"infinitive":"être","mood":"participle","tense":"past"}},
           "cells": [
 {"mood":"indicative","tense":"present","person":1,"number":"singular","forms":["je suis"]},

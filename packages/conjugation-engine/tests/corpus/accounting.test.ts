@@ -80,6 +80,12 @@ describe('the reference data', () => {
     }
   });
 
+  it('gives every Italian Wiktionary table the auxiliaries the engine must give', () => {
+    const tables = dataset('it', 'wiktionary')?.tables ?? [];
+    expect(tables).toHaveLength(63);
+    expect(tables.filter(table => table.auxiliaries === undefined).map(table => table.id)).toEqual([]);
+  });
+
   it('has no source in the reference datasets, and no page in their tables', () => {
     for (const language of corpusLanguages) {
       const reference = dataset(language, 'reference');
