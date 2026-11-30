@@ -1,4 +1,4 @@
-import { conjugate, renderParts } from 'conjugation-engine';
+import { conjugate, renderParts } from './engine';
 import type { ConjugationPart, FrenchConjugationOptions } from 'conjugation-engine';
 import { formAt } from './forms';
 import type { FrForm, VerbForms } from './forms';
