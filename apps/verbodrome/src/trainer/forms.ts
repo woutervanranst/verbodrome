@@ -1,8 +1,17 @@
-import { conjugate } from './engine';
+import { conjugate, renderParts } from './engine';
 import type { ConjugatedForm, ConjugationResult, ResolvedTarget } from 'conjugation-engine';
 import type { Lang } from '../config/languages';
 import { tensesOf } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
+
+/** Languages where the subject pronoun is normally left out in speech and writing. */
+export const PRO_DROP: ReadonlySet<Lang> = new Set(['es', 'it']);
+
+/** Render a form without its subject pronoun, for pro-drop languages; null when the form has no subject. */
+export function withoutSubject(language: Lang, form: ConjugatedForm): string | null {
+  if (!PRO_DROP.has(language) || !form.parts.some(part => part.role === 'subject')) return null;
+  return renderParts(language, form.parts.filter(part => part.role !== 'subject'));
+}
 
 /** One askable form: the preferred phrase for a tense and grammatical slot. */
 export interface Form {
@@ -102,10 +111,16 @@ export function verbForms(verb: { readonly language: Lang; readonly lemma: strin
       if (!variants?.length) continue;
       const preferred = variants.find(variant => variant.preferred) ?? variants[0]!;
       const others = OPEN_GENDER.has(slot) ? twins.get(`${tense.id}|${slot}`) ?? [] : [];
+      const accepted = new Set<string>();
+      for (const form of [...variants, ...others]) {
+        accepted.add(display(language, form));
+        const bare = withoutSubject(language, form);
+        if (bare) accepted.add(bare);
+      }
       forms.push({
         tense, slot,
         text: display(language, preferred),
-        accepted: [...new Set([...variants, ...others].map(form => display(language, form)))],
+        accepted: [...accepted],
         subject: preferred.parts.find(part => part.role === 'subject')?.text ?? null,
         form: preferred,
       });

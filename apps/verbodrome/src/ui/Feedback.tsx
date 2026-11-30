@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { APP } from '../config/app';
 import { diff, subjectLength } from '../trainer/diff';
 import { explainForm } from '../trainer/explain';
-import { formAt, verbForms } from '../trainer/forms';
+import { formAt, PRO_DROP, verbForms, withoutSubject } from '../trainer/forms';
 import type { Form } from '../trainer/forms';
 import type { Recall } from '../trainer/coach';
 import { feedbackNotes, mistakeLine } from '../trainer/notes';
@@ -42,16 +42,29 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
   const { language } = question.verb;
   // The kind of mistake, named exactly as in the results report, and whose form it is.
   const mistake = mistakeLine(picked);
-  // Only where a phrase starts with its subject can the highlight skip it: French, as before.
-  const hasSubject = language === 'fr' && question.slot !== '-' && question.tense.mood !== 'imperative';
-  const correctParts = diff(question.correct, wrong ? picked.text : null, subjectLength(question.correct, hasSubject));
-  const pickedParts = diff(picked.text, question.correct, subjectLength(picked.text, hasSubject));
+  const target = useMemo(() => formAt(verbForms(question.verb), question.tense.id, question.slot), [question]);
+  const bareCorrect = target ? withoutSubject(language, target.form) : null;
+  const pickedHasSubject = useMemo(() => {
+    if (!PRO_DROP.has(language)) return false;
+    const low = picked.text.toLowerCase();
+    return verbForms(question.verb).all.some(form => form.subject && low.startsWith(`${form.subject.toLowerCase()} `));
+  }, [language, picked.text, question.verb]);
+  // Only where a phrase starts with its subject can the highlight skip it.
+  const hasSubject = (language === 'fr' || (PRO_DROP.has(language) && pickedHasSubject))
+    && question.slot !== '-' && question.tense.mood !== 'imperative';
+  const droppedSubjectPrefix = wrong && PRO_DROP.has(language) && !pickedHasSubject && bareCorrect
+    && question.correct.endsWith(bareCorrect)
+    ? question.correct.slice(0, question.correct.length - bareCorrect.length)
+    : null;
+  const correctParts: [string, string, string] = droppedSubjectPrefix && bareCorrect
+    ? (([a, b, c]) => [droppedSubjectPrefix + a, b, c])(diff(bareCorrect, picked.text, 0))
+    : diff(question.correct, wrong ? picked.text : null, subjectLength(question.correct, hasSubject));
+  const pickedParts = droppedSubjectPrefix && bareCorrect
+    ? diff(picked.text, bareCorrect, 0)
+    : diff(picked.text, question.correct, subjectLength(picked.text, hasSubject));
   // How the right form is built, as a rule sentence and step by step: only worth reading after a miss.
   const explanation = useMemo(() => wrong ? rule(question.verb, question.tense, question.slot) : '', [question, wrong]);
-  const blocks = useMemo(() => {
-    const target = wrong ? formAt(verbForms(question.verb), question.tense.id, question.slot) : undefined;
-    return target ? explainForm(language, target.form) : [];
-  }, [question, wrong, language]);
+  const blocks = useMemo(() => (wrong && target ? explainForm(language, target.form) : []), [target, wrong, language]);
   // Why the tense was named with the question, what the engine notes about the asked tense, and about the tense answered instead.
   const notes = useMemo(() => wrong ? feedbackNotes(question, picked) : NO_NOTES, [question, picked, wrong]);
   const rows = useMemo(

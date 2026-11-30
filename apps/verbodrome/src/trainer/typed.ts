@@ -1,5 +1,5 @@
 import { comparisonKey } from './engine';
-import { formAt, verbForms } from './forms';
+import { formAt, PRO_DROP, verbForms } from './forms';
 import { mistakeName } from './kinds';
 import type { MistakeKind } from './kinds';
 import { wrongAnswers } from './question';
@@ -59,11 +59,30 @@ export function classify(question: Question, typed: string, tenses: readonly str
     ({ text: displayText, correct: false, label: mistakeName(kind), nl: null, person: null, kind });
   const pool = target ? wrongAnswers(question.verb, target, new Set(tenses)) : [];
 
-  const exact = pool.find(option => same(option.text) === text);
-  if (exact) return exact;
+  // In pro-drop languages (Spanish, Italian), a wrong answer typed without a subject pronoun still matches its trap.
+  const subjects = PRO_DROP.has(language)
+    ? [...new Set(verbForms(question.verb).all.map(form => form.subject).filter((subject): subject is string => !!subject))]
+    : [];
+  const dropSubject = (value: string): string | null => {
+    for (const subject of subjects) {
+      const prefix = `${same(subject)} `;
+      if (value.startsWith(prefix)) return value.slice(prefix.length);
+      const afterQue = `que ${prefix}`;
+      if (value.startsWith(afterQue)) return `que ${value.slice(afterQue.length)}`;
+    }
+    return null;
+  };
+  const keysOf = (option: Option): string[] => {
+    const full = same(option.text);
+    const bareSubject = subjects.length ? dropSubject(full) : null;
+    return bareSubject ? [full, bareSubject] : [full];
+  };
+
+  const exact = pool.find(option => keysOf(option).includes(text));
+  if (exact) return same(exact.text) === text ? exact : { ...exact, text: clean };
   const right = accepted.find(variant => bare(variant) === bare(text));
   if (right !== undefined) return mistake(onlyLeftOut(text, right) ? FORGOTTEN_ACCENT : WRONG_ACCENT);
-  const near = pool.find(option => bare(same(option.text)) === bare(text));
-  if (near) return { ...near, text: shown };
+  const near = pool.find(option => keysOf(option).some(key => bare(key) === bare(text)));
+  if (near) return { ...near, text: same(near.text) === text || !subjects.length ? shown : clean };
   return mistake(SPELLING, clean);
 }
