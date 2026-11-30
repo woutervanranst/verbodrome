@@ -7,7 +7,7 @@ export function Rich({ text, lang }: { readonly text: Marked; readonly lang: str
   return (
     <>
       {pieces(text).map((piece, at) => piece.form
-        ? <span key={at} className="form" lang={lang}>{piece.text}</span>
+        ? <span key={at} className={piece.asked ? 'form is-asked' : 'form'} lang={lang}>{piece.text}</span>
         : <Fragment key={at}>{piece.text}</Fragment>)}
     </>
   );

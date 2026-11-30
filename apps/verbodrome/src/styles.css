@@ -238,6 +238,8 @@ button.glass:hover { background: var(--glass-hover); }
 .compare__row--right .compare__form { font-size: clamp(34px, 4.4vw, 46px); }
 /* A piece of the practised language inside a Dutch sentence (a form, a stem, an ending), in the face of that language. */
 .form { font-family: var(--serif); font-size: 1.25em; line-height: 1; white-space: nowrap; }
+/* The piece the question was about, like the right answer above it. */
+.form.is-asked { padding: 0 5px; border-radius: 6px; background: var(--good-soft); color: var(--good-deep); }
 mark { color: inherit; }
 .mark--good { background: var(--good-soft); border-radius: 6px; padding: 0 4px; }
 .mark--bad { background: var(--bad-soft); border-radius: 4px; padding: 0 3px; }

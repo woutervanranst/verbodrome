@@ -47,7 +47,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
   const correctParts = diff(question.correct, wrong ? picked.text : null, subjectLength(question.correct, hasSubject));
   const pickedParts = diff(picked.text, question.correct, subjectLength(picked.text, hasSubject));
   // How the right form is built, as a rule sentence and step by step: only worth reading after a miss.
-  const explanation = useMemo(() => wrong ? rule(question.verb, question.tense) : '', [question, wrong]);
+  const explanation = useMemo(() => wrong ? rule(question.verb, question.tense, question.slot) : '', [question, wrong]);
   const blocks = useMemo(() => {
     const target = wrong ? formAt(verbForms(question.verb), question.tense.id, question.slot) : undefined;
     return target ? explainForm(language, target.form) : [];

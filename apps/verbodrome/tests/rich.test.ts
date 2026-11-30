@@ -5,7 +5,7 @@ import { verbBy } from '../src/config/verbs';
 import { recall } from '../src/trainer/coach';
 import { explainForm } from '../src/trainer/explain';
 import { formAt, verbForms } from '../src/trainer/forms';
-import { mark, pieces, plain } from '../src/trainer/rich';
+import { ask, mark, pieces, plain } from '../src/trainer/rich';
 import { rule } from '../src/trainer/rules';
 
 /** The pieces of a sentence that are set as forms of the language. */
@@ -17,12 +17,11 @@ const steps = (language: Lang, lemma: string, tense: string, slot: string): stri
 describe('the pieces of the language inside a Dutch sentence', () => {
   it('splits a sentence into Dutch and marked forms, in order', () => {
     const text = `Het voltooid deelwoord van ${mark('aller')} is ${mark('allé')}.`;
-    expect(pieces(text)).toEqual([
-      { text: 'Het voltooid deelwoord van ', form: false }, { text: 'aller', form: true }, { text: ' is ', form: false },
-      { text: 'allé', form: true }, { text: '.', form: false },
+    expect(pieces(text).map(piece => [piece.text, piece.form])).toEqual([
+      ['Het voltooid deelwoord van ', false], ['aller', true], [' is ', false], ['allé', true], ['.', false],
     ]);
     expect(plain(text)).toBe('Het voltooid deelwoord van aller is allé.');
-    expect(pieces('Opnieuw juist.')).toEqual([{ text: 'Opnieuw juist.', form: false }]);
+    expect(pieces('Opnieuw juist.')).toEqual([{ text: 'Opnieuw juist.', form: false, asked: false }]);
     expect(mark('')).toBe('');
     expect(mark(null)).toBe('');
   });
@@ -49,6 +48,22 @@ describe('what the feedback sets as forms', () => {
     expect(forms(sentence('fr', 'boire', 'indicative.imperfect'))).toEqual(['nous buvons', '-ons', 'buv-', '-ais', '-ais', '-ait', '-ions', '-iez', '-aient']);
     expect(forms(sentence('fr', 'parler', 'indicative.near_future'))).toEqual(['aller', 'parler']);
     expect(forms(sentence('de', 'machen', 'indicative.perfect'))).toEqual(['haben', 'gemacht']);
+  });
+
+  it('marks the ending of the asked person in a row of endings as what was asked', () => {
+    const asked = (text: string): string[] => pieces(text).filter(piece => piece.asked).map(piece => piece.text);
+    const said = (language: Lang, lemma: string, tense: string, slot: string): string => rule(verbBy(language, lemma)!, tenseById(language, tense)!, slot);
+    expect(pieces(`stam ${mark('cort')}- + -o, ${ask('-an')}.`).map(piece => [piece.text, piece.form, piece.asked]))
+      .toEqual([['stam ', false, false], ['cort-', true, false], [' + ', false, false], ['-o', true, false], [', ', false, false], ['-an', true, true], ['.', false, false]]);
+    expect(asked(said('es', 'cortar', 'indicative.present', '3p'))).toEqual(['-an']);
+    expect(asked(said('es', 'cortar', 'indicative.present', '1s'))).toEqual(['-o']);
+    expect(asked(said('fr', 'parler', 'indicative.present', '1p'))).toEqual(['-ons']);
+    expect(asked(said('fr', 'boire', 'indicative.imperfect', '2p'))).toEqual(['-iez']);
+    expect(asked(said('fr', 'être', 'indicative.future', '3s'))).toEqual(['-a']);
+    // Marking what was asked changes nothing of what the sentence says, and a sentence without a row of endings marks nothing.
+    expect(plain(said('es', 'cortar', 'indicative.present', '3p'))).toBe(plain(sentence('es', 'cortar', 'indicative.present')));
+    expect(asked(said('fr', 'aller', 'indicative.perfect', '1s'))).toEqual([]);
+    expect(asked(sentence('es', 'cortar', 'indicative.present'))).toEqual([]);
   });
 
   it('marks what the engine filled into a step: the verb, the stem, the ending', () => {

@@ -3,12 +3,12 @@ import type { TenseDef } from '../config/tenses';
 import type { VerbDef } from '../config/verbs';
 import { formAt, verbForms } from './forms';
 import type { VerbForms } from './forms';
-import { mark } from './rich';
+import { ask, mark } from './rich';
 import type { Marked } from './rich';
 
-const IMPERFECT = '-ais, -ais, -ait, -ions, -iez, -aient';
-const FUTURE = '-ai, -as, -a, -ons, -ez, -ont';
-const SUBJUNCTIVE = '-e, -es, -e, -ions, -iez, -ent';
+const IMPERFECT_ENDINGS = '-ais, -ais, -ait, -ions, -iez, -aient';
+const FUTURE_ENDINGS = '-ai, -as, -a, -ons, -ez, -ont';
+const SUBJUNCTIVE_ENDINGS = '-e, -es, -e, -ions, -iez, -ent';
 /** Present endings of the regular classes, keyed by infinitive ending. */
 const PRESENT: Readonly<Record<string, string>> = {
   er: '-e, -es, -e, -ons, -ez, -ent',
@@ -31,6 +31,15 @@ function word(forms: VerbForms, tenseId: string, slot: string): string | null {
 const cut = (text: string | null, ending: string): string | null =>
   text && text.endsWith(ending) ? text.slice(0, -ending.length) : null;
 
+/** The persons a row of six endings runs through. */
+const PERSONS = ['1s', '2s', '3s', '1p', '2p', '3p'];
+
+/** A row of endings ("-e, -es, -e, …") with the one of the asked person marked as what was asked. */
+function endingsFor(row: string, slot: string | undefined): Marked {
+  const at = slot ? PERSONS.indexOf(slot.slice(0, 2)) : -1;
+  return at < 0 ? row : row.split(', ').map((ending, index) => index === at ? ask(ending) : ending).join(', ');
+}
+
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** What the main verb of a compound tense is, in Dutch. */
@@ -40,7 +49,7 @@ const PIECE: Readonly<Record<string, string>> = { pastParticiple: 'voltooid deel
  * The rule for a language without hand-written ones, read from the engine's forms: how a compound
  * tense is put together, the stem and endings of a regular verb, or that the row is to be learnt.
  */
-function general(verb: VerbDef, tense: TenseDef): Marked {
+function general(verb: VerbDef, tense: TenseDef, slot: string | undefined): Marked {
   const forms = verbForms(verb);
   const row = forms.byTense.get(tense.id) ?? [];
   const first = row[0];
@@ -59,11 +68,15 @@ function general(verb: VerbDef, tense: TenseDef): Marked {
       + (agrees ? ' Het deelwoord past zich aan het onderwerp aan.' : '');
   }
   if (!tense.finite) return `${name} van ${mark(verb.lemma)}: ${mark(first.text)}.`;
-  const words = row.map(form => form.form.parts.findLast(part => part.role === 'lexicalVerb')?.text).filter((word): word is string => !!word);
-  if (forms.analysis.classificationSource === 'regularRule' && words.length >= 3) {
-    let stem = words[0]!;
-    for (const word of words) while (!word.startsWith(stem)) stem = stem.slice(0, -1);
-    if (stem.length >= 2) return `Regelmatig werkwoord: stam ${stem}- + ${words.map(word => word.length > stem.length ? `-${word.slice(stem.length)}` : '–').join(', ')}.`;
+  const listed = row.flatMap(form => {
+    const word = form.form.parts.findLast(part => part.role === 'lexicalVerb')?.text;
+    return word ? [{ word, asked: form.slot === slot }] : [];
+  });
+  if (forms.analysis.classificationSource === 'regularRule' && listed.length >= 3) {
+    let stem = listed[0]!.word;
+    for (const { word } of listed) while (!word.startsWith(stem)) stem = stem.slice(0, -1);
+    const ending = (word: string): string => word.length > stem.length ? `-${word.slice(stem.length)}` : '–';
+    if (stem.length >= 2) return `Regelmatig werkwoord: stam ${stem}- + ${listed.map(({ word, asked }) => asked ? ask(ending(word)) : ending(word)).join(', ')}.`;
   }
   return `${name} van ${mark(verb.lemma)}. Een onregelmatig werkwoord: deze rij leer je best uit het hoofd.`;
 }
@@ -71,10 +84,12 @@ function general(verb: VerbDef, tense: TenseDef): Marked {
 /**
  * A one- or two-sentence Dutch explanation of how a tense is formed for this
  * verb. Stems, participles and auxiliaries are read from the engine's forms,
- * and every form in the sentence is marked as a piece of the language.
+ * and every form in the sentence is marked as a piece of the language. With
+ * the asked person, its ending in a row of endings is marked as what was asked.
  */
-export function rule(verb: VerbDef, tense: TenseDef): Marked {
-  if (verb.language !== 'fr') return general(verb, tense);
+export function rule(verb: VerbDef, tense: TenseDef, slot?: string): Marked {
+  if (verb.language !== 'fr') return general(verb, tense, slot);
+  const IMPERFECT = endingsFor(IMPERFECT_ENDINGS, slot), FUTURE = endingsFor(FUTURE_ENDINGS, slot), SUBJUNCTIVE = endingsFor(SUBJUNCTIVE_ENDINGS, slot);
   const forms = verbForms(verb);
   const lemma = forms.analysis.lemma;
   const inf = mark(lemma);
@@ -98,7 +113,7 @@ export function rule(verb: VerbDef, tense: TenseDef): Marked {
       const endings = regularClass ? PRESENT[regularClass] : undefined;
       if (endings) {
         const stem = lemma.slice(0, -2);
-        return `Regelmatig werkwoord op -${lemma.slice(-2)}: stam ${stem}- + ${endings}. Let op de schrijfwijze van de stam.`;
+        return `Regelmatig werkwoord op -${lemma.slice(-2)}: stam ${stem}- + ${endingsFor(endings, slot)}. Let op de schrijfwijze van de stam.`;
       }
       return `Présent van ${inf}. Een onregelmatig werkwoord: deze rij leer je best uit het hoofd.`;
     }
@@ -124,7 +139,7 @@ export function rule(verb: VerbDef, tense: TenseDef): Marked {
       const first = word(forms, 'indicative.simple_past', '1s');
       const match = first ? SIMPLE_PAST.find(([ending]) => first.endsWith(ending)) : undefined;
       return match && first
-        ? `Passé simple, een tijd uit de schrijftaal: stam ${first.slice(0, -match[0].length)}- + ${match[1]}.`
+        ? `Passé simple, een tijd uit de schrijftaal: stam ${first.slice(0, -match[0].length)}- + ${endingsFor(match[1], slot)}.`
         : 'Passé simple, een tijd uit de schrijftaal. Je moet hem vooral kunnen herkennen bij het lezen.';
     }
     case 'indicative.future':

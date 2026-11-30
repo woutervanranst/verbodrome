@@ -8,18 +8,23 @@
 export type Marked = string;
 
 /** Private-use characters: they cannot occur in a form or in a sentence. */
-const OPEN = '\uE000', CLOSE = '\uE001';
+const OPEN = '\uE000', CLOSE = '\uE001', ASKED = '\uE002';
 
 /** Marks a form, a stem or an ending inside a sentence. Nothing for an empty one. */
 export const mark = (form: string | null | undefined): Marked => form ? `${OPEN}${form}${CLOSE}` : '';
 
+/** Marks the piece that is the answer to the question asked: the ending of the asked person in a row of endings. */
+export const ask = (form: string | null | undefined): Marked => form ? `${ASKED}${form}${CLOSE}` : '';
+
 /** The sentence as plain text, for a comparison or a place that cannot set type. */
-export const plain = (text: Marked): string => text.replace(/[\uE000\uE001]/gu, '');
+export const plain = (text: Marked): string => text.replace(/[\uE000-\uE002]/gu, '');
 
 export interface Piece {
   readonly text: string;
   /** A piece of the practised language (a form, a stem, an ending) and not Dutch. */
   readonly form: boolean;
+  /** The piece the question was about. */
+  readonly asked: boolean;
 }
 
 /** An ending or a stem written with its hyphen (-ons, parl-, -duj-), which no Dutch word of these sentences is. */
@@ -30,11 +35,11 @@ function affixes(text: string): Piece[] {
   const out: Piece[] = [];
   let from = 0;
   for (const match of text.matchAll(AFFIX)) {
-    if (match.index > from) out.push({ text: text.slice(from, match.index), form: false });
-    out.push({ text: match[0], form: true });
+    if (match.index > from) out.push({ text: text.slice(from, match.index), form: false, asked: false });
+    out.push({ text: match[0], form: true, asked: false });
     from = match.index + match[0].length;
   }
-  if (from < text.length) out.push({ text: text.slice(from), form: false });
+  if (from < text.length) out.push({ text: text.slice(from), form: false, asked: false });
   return out;
 }
 
@@ -46,7 +51,9 @@ function affixes(text: string): Piece[] {
 export function pieces(text: Marked): Piece[] {
   const joined = text
     .replace(/\uE001-(?![\p{L}\p{N}])/gu, `-${CLOSE}`)
-    .replace(/(?<![\p{L}\p{N}\uE001-])-\uE000/gu, `${OPEN}-`);
-  return joined.split(/\uE000([^\uE001]*)\uE001/u)
-    .flatMap((part, at) => at % 2 ? (part ? [{ text: part, form: true }] : []) : affixes(part));
+    .replace(/(?<![\p{L}\p{N}\uE001-])-([\uE000\uE002])/gu, '$1-');
+  // In turn: Dutch, the kind of mark, what it marks.
+  const parts = joined.split(/([\uE000\uE002])([^\uE001]*)\uE001/u);
+  return parts.flatMap((part, at) => at % 3 === 0 ? affixes(part)
+    : at % 3 === 2 && part ? [{ text: part, form: true, asked: parts[at - 1] === ASKED }] : []);
 }
