@@ -6,6 +6,7 @@ import { listedVerbs, verbBy } from '../src/config/verbs';
 import { mistakes } from '../src/trainer/distractors';
 import { conjugate } from '../src/trainer/engine';
 import { formAt, verbForms } from '../src/trainer/forms';
+import { feedbackNotes } from '../src/trainer/notes';
 import { canPrompt, dutchPrompt, tenseNote } from '../src/trainer/prompt';
 import { askable, makeQuestion, personOf, questionFor } from '../src/trainer/question';
 import type { Question } from '../src/trainer/question';
@@ -153,6 +154,25 @@ describe('Dutch prompts in the other languages', () => {
     expect(simple.twins).toEqual([{ label: 'present continuous', text: 'they are seeing', note: expect.stringMatching(/continuous/) }]);
     const future = questionFor(selection, { verb: 'see', tense: 'indicative.future', slot: '3p' })!;
     expect([future.showTense, future.twins]).toEqual([false, []]);
+  });
+
+  it('explains an ambiguous sentence in the feedback, whatever the wrong answer was', () => {
+    const selection = { language: 'en' as const, verbs: ['see'], tenses: ['indicative.present', 'indicative.present_progressive', 'indicative.future', 'indicative.past'] };
+    const simple = questionFor(selection, { verb: 'see', tense: 'indicative.present', slot: '3p' })!;
+    const pick = (text: string) => simple.options.find(option => option.text === text) ?? { text, correct: false, label: 'spelfout', nl: null, kind: 'spelling' };
+    const ambiguity = ['„zij zien” is ook de vertaling van de present continuous (they are seeing). Daarom staat de tijd bij de vraag.', expect.stringMatching(/^De Engelse continuous-vorm/)];
+    // Answered with a tense that has nothing to do with the ambiguity: it is explained all the same.
+    expect(feedbackNotes(simple, pick('they will see'))).toEqual({ ambiguity, other: [] });
+    expect(feedbackNotes(simple, pick('they seee'))).toEqual({ ambiguity, other: [] });
+    // The note about the continuous is said once, also when that is the tense that was answered.
+    expect(feedbackNotes(simple, { text: 'they are seeing', correct: false, label: '', nl: null, kind: 'tense:indicative.present_progressive' })).toEqual({ ambiguity, other: [] });
+    // What the engine notes about the tense answered instead comes apart from the ambiguity.
+    expect(feedbackNotes(simple, { text: 'they saw', correct: false, label: '', nl: null, kind: 'tense:indicative.past' }))
+      .toEqual({ ambiguity, other: [expect.stringMatching(/^De Engelse simple past/)] });
+    // A clear sentence has no ambiguity to explain.
+    const future = questionFor(selection, { verb: 'see', tense: 'indicative.future', slot: '3p' })!;
+    expect(feedbackNotes(future, { text: 'they saw', correct: false, label: '', nl: null, kind: 'tense:indicative.past' }))
+      .toEqual({ ambiguity: [], other: [expect.stringMatching(/^De Engelse simple past/)] });
   });
 });
 

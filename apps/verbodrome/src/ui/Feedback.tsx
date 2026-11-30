@@ -2,13 +2,12 @@ import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { APP } from '../config/app';
 import { diff, subjectLength } from '../trainer/diff';
-import { tenseById } from '../config/tenses';
 import { explainForm } from '../trainer/explain';
 import { formAt, verbForms } from '../trainer/forms';
 import type { Form } from '../trainer/forms';
 import type { Recall } from '../trainer/coach';
-import { TENSE } from '../trainer/kinds';
-import { tenseNote } from '../trainer/prompt';
+import { feedbackNotes } from '../trainer/notes';
+import type { FeedbackNotes } from '../trainer/notes';
 import { categoryOf } from '../trainer/question';
 import type { Option, Question } from '../trainer/question';
 import { rule } from '../trainer/rules';
@@ -28,6 +27,8 @@ interface FeedbackProps {
 function Marked({ parts, className }: { parts: [string, string, string]; className: string }) {
   return <>{parts[0]}{parts[1] && <mark className={className}>{parts[1]}</mark>}{parts[2]}</>;
 }
+
+const NO_NOTES: FeedbackNotes = { ambiguity: [], other: [] };
 
 /** The tense laid out like a classic table: singular left, plural right. */
 function tableRows(forms: readonly Form[]): (Form | null)[][] {
@@ -51,15 +52,8 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
     const target = wrong ? formAt(verbForms(question.verb), question.tense.id, question.slot) : undefined;
     return target ? explainForm(language, target.form) : [];
   }, [question, wrong, language]);
-  // What makes this tense what it is: which other tense shares the Dutch sentence, and what the engine
-  // notes about the asked tense, those twins and the tense that was answered instead.
-  const notes = useMemo(() => {
-    if (!wrong) return [];
-    const answered = picked.kind.startsWith(TENSE) ? tenseById(language, picked.kind.slice(TENSE.length)) : undefined;
-    const shared = question.twins.map(twin => `„${question.prompt}” is ook de vertaling van de ${twin.label} (${twin.text}). Daarom staat de tijd bij de vraag.`);
-    return [...new Set([...shared, question.note, ...question.twins.map(twin => twin.note), answered ? tenseNote(answered) : null]
-      .filter((note): note is string => !!note))];
-  }, [question, picked, wrong, language]);
+  // Why the tense was named with the question, and what else the engine notes about the tenses involved.
+  const notes = useMemo(() => wrong ? feedbackNotes(question, picked) : NO_NOTES, [question, picked, wrong]);
   const rows = useMemo(
     () => tableRows(verbForms(question.verb).byTense.get(question.tense.id) ?? []),
     [question],
@@ -98,6 +92,12 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
           </div>
         </div>
 
+        {notes.ambiguity.length > 0 && (
+          <div className="how">
+            <p className="how__title">Dubbelzinnige vertaling</p>
+            {notes.ambiguity.map(note => <p className="how__text" key={note}>{note}</p>)}
+          </div>
+        )}
         {blocks.length > 0 && (
           <div className="how">
             <p className="how__title">Zo kom je eraan</p>
@@ -120,7 +120,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
             ))}
           </div>
         )}
-        {notes.map(note => <p className="sheet__note" key={note}>{note}</p>)}
+        {notes.other.map(note => <p className="sheet__note" key={note}>{note}</p>)}
 
         <p className="sheet__rule">{explanation}</p>
 
