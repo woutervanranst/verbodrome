@@ -1,9 +1,10 @@
 import { LEVELS } from '../config/levels';
 import { tenseById } from '../config/tenses';
-import { verbByFr } from '../config/verbs';
+import { verbBy } from '../config/verbs';
 import type { VerbDef } from '../config/verbs';
-import type { FrForm } from './forms';
-import { askable, kindLabel, questionFor } from './question';
+import type { Form } from './forms';
+import type { Lang } from '../config/languages';
+import { askable, kindLabel as labelOf, questionFor } from './question';
 import type { Option, Question, Random, Selection } from './question';
 import { SPELLING } from './typed';
 
@@ -123,7 +124,7 @@ export interface Asked {
 const sameItem = (a: { verb: string; tense: string; slot: string }, b: { verb: string; tense: string; slot: string }): boolean =>
   a.verb === b.verb && a.tense === b.tense && a.slot === b.slot;
 
-const itemOf = (question: Question) => ({ verb: question.verb.fr, tense: question.tense.id, slot: question.slot });
+const itemOf = (question: Question) => ({ verb: question.verb.lemma, tense: question.tense.id, slot: question.slot });
 
 /** Are easy questions due? True after N misses in a row, until `easyCount` easy ones have been served. */
 export function wantsEasy(answers: readonly Answer[]): boolean {
@@ -147,17 +148,16 @@ function weighted<T>(items: readonly T[], weight: (item: T) => number, random: R
 }
 
 const LEVEL_ORDER = LEVELS.map(level => level.id);
-const levelRank = (tenseId: string): number => LEVEL_ORDER.indexOf(tenseById(tenseId)?.level ?? 'extra');
-const indexes = new WeakMap<Selection, Map<VerbDef, FrForm[]>>();
+const indexes = new WeakMap<Selection, Map<VerbDef, Form[]>>();
 
 /** Everything that can be asked within a selection, per verb. */
-function askIndex(selection: Selection): Map<VerbDef, FrForm[]> {
+function askIndex(selection: Selection): Map<VerbDef, Form[]> {
   let index = indexes.get(selection);
   if (!index) {
     index = new Map();
     const tenses = new Set(selection.tenses);
-    for (const fr of selection.verbs) {
-      const verb = verbByFr(fr);
+    for (const lemma of selection.verbs) {
+      const verb = verbBy(selection.language, lemma);
       const forms = verb ? askable(verb, tenses) : [];
       if (verb && forms.length) index.set(verb, forms);
     }
@@ -179,17 +179,18 @@ export function nextQuestion(
   const index = askIndex(selection);
   if (!index.size) return null;
   const known = skills(history.answers);
+  const levelRank = (tenseId: string): number => LEVEL_ORDER.indexOf(tenseById(selection.language, tenseId)?.level ?? 'extra');
   const tenseSkill = (id: string): Skill => known.tenses.get(id) ?? UNKNOWN;
-  const verbSkill = (fr: string): Skill => known.verbs.get(fr) ?? UNKNOWN;
+  const verbSkill = (lemma: string): Skill => known.verbs.get(lemma) ?? UNKNOWN;
   const last = previous && itemOf(previous);
   const fresh = (item: { verb: string; tense: string; slot: string }): boolean => !last || !sameItem(item, last);
-  const ask = (verb: VerbDef, form: FrForm): Question | null =>
-    questionFor(selection, { verb: verb.fr, tense: form.tense.id, slot: form.slot }, random, optionCount);
+  const ask = (verb: VerbDef, form: Form): Question | null =>
+    questionFor(selection, { verb: verb.lemma, tense: form.tense.id, slot: form.slot }, random, optionCount);
   const tenseIds = [...new Set([...index.values()].flatMap(forms => forms.map(form => form.tense.id)))];
   const verbsWith = (tenseId: string): VerbDef[] => [...index.keys()].filter(verb => index.get(verb)!.some(form => form.tense.id === tenseId));
-  const formOf = (verb: VerbDef, tenseId: string): FrForm => {
+  const formOf = (verb: VerbDef, tenseId: string): Form => {
     const forms = index.get(verb)!.filter(form => form.tense.id === tenseId);
-    const unseen = forms.filter(form => fresh({ verb: verb.fr, tense: tenseId, slot: form.slot }));
+    const unseen = forms.filter(form => fresh({ verb: verb.lemma, tense: tenseId, slot: form.slot }));
     const pool = unseen.length ? unseen : forms;
     return pool[Math.floor(random() * pool.length)]!;
   };
@@ -200,7 +201,7 @@ export function nextQuestion(
       ? tried.reduce((best, id) => tenseSkill(id).level > tenseSkill(best).level ? id : best)
       : [...tenseIds].sort((a, b) => levelRank(a) - levelRank(b))[0]!;
     const verbs = verbsWith(tenseId)
-      .sort((a, b) => verbSkill(b.fr).level - verbSkill(a.fr).level || LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))
+      .sort((a, b) => verbSkill(b.lemma).level - verbSkill(a.lemma).level || LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))
       .slice(0, 3);
     const verb = verbs[Math.floor(random() * verbs.length)]!;
     const question = ask(verb, formOf(verb, tenseId));
@@ -222,7 +223,7 @@ export function nextQuestion(
 
   const need = (skill: Skill): number => COACH.baseWeight + (1 - skill.level);
   const tenseId = weighted(tenseIds, id => need(tenseSkill(id)) + (tenseSkill(id).asked < COACH.probeUntil ? COACH.probeBonus : 0), random);
-  const verb = weighted(verbsWith(tenseId), candidate => need(verbSkill(candidate.fr)), random);
+  const verb = weighted(verbsWith(tenseId), candidate => need(verbSkill(candidate.lemma)), random);
   const question = ask(verb, formOf(verb, tenseId));
   return question ? { question, review: null, easy: false } : null;
 }
@@ -263,8 +264,9 @@ export interface Recall {
 const quote = (text: string): string => `„${text}”`;
 
 /** Compare this answer with the earlier attempt(s) at the same question. Null when it is not a repeat. */
-export function recall(review: Review | null, option: Option): Recall | null {
+export function recall(language: Lang, review: Review | null, option: Option): Recall | null {
   if (!review) return null;
+  const kindLabel = (kind: string): string => labelOf(language, kind);
   if (option.correct) {
     return review.stage === 0
       ? { tone: 'good', text: `Vorige keer koos je hier ${quote(review.pick)}. Nu heb je hem juist.` }

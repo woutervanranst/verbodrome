@@ -5,7 +5,7 @@ import { WRONG_TENSE, categoryOf, questionFor } from '../src/trainer/question';
 import type { Option } from '../src/trainer/question';
 import { buildReport } from '../src/trainer/report';
 import { selectionForLevel } from '../src/trainer/selection';
-import { KEYS, createStore, parseHistory, parseSettings } from '../src/storage/store';
+import { DEFAULT_SETTINGS, KEYS, createStore, parseHistory, parseSettings } from '../src/storage/store';
 import type { KeyValue } from '../src/storage/local';
 
 function seeded(seed: number): () => number {
@@ -16,7 +16,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-const selection = selectionForLevel('g1');
+const selection = selectionForLevel('fr', 'g1');
 const right = (asked: Asked): Option => asked.question.options.find(option => option.correct)!;
 const wrong = (asked: Asked, at = 0): Option => asked.question.options.filter(option => !option.correct)[at]!;
 const answer = (ok: boolean, extra: Partial<Answer> = {}): Answer =>
@@ -111,15 +111,15 @@ describe('repeating missed questions', () => {
     const asked = boire();
     const [first, second] = [wrong(asked, 0), wrong(asked, 1)];
     const review = record(EMPTY_HISTORY, asked, first, seeded(3)).reviews[0]!;
-    expect(recall(null, first)).toBeNull();
-    expect(recall(review, right(asked))).toMatchObject({ tone: 'good' });
-    expect(recall(review, right(asked))!.text).toContain(first.text);
-    expect(recall(review, first)!.text).toMatch(/^Exact dezelfde fout als vorige keer/);
-    expect(recall(review, { ...second, kind: first.kind })!.text).toMatch(/^Dezelfde soort fout als vorige keer/);
-    expect(recall(review, { ...second, kind: 'iets anders' })!.text).toMatch(/^Een andere fout dan vorige keer/);
-    expect(recall({ ...review, stage: 1 }, first)!.text).toMatch(/^Vorige keer had je deze juist, nu niet\. Exact dezelfde fout als eerder/);
-    expect(recall({ ...review, stage: 1 }, right(asked))!.text).toMatch(/komt niet meer terug/);
-    expect(recall({ ...review, misses: 2 }, first)!.text).toMatch(/3e keer fout/);
+    expect(recall('fr', null, first)).toBeNull();
+    expect(recall('fr', review, right(asked))).toMatchObject({ tone: 'good' });
+    expect(recall('fr', review, right(asked))!.text).toContain(first.text);
+    expect(recall('fr', review, first)!.text).toMatch(/^Exact dezelfde fout als vorige keer/);
+    expect(recall('fr', review, { ...second, kind: first.kind })!.text).toMatch(/^Dezelfde soort fout als vorige keer/);
+    expect(recall('fr', review, { ...second, kind: 'iets anders' })!.text).toMatch(/^Een andere fout dan vorige keer/);
+    expect(recall('fr', { ...review, stage: 1 }, first)!.text).toMatch(/^Vorige keer had je deze juist, nu niet\. Exact dezelfde fout als eerder/);
+    expect(recall('fr', { ...review, stage: 1 }, right(asked))!.text).toMatch(/komt niet meer terug/);
+    expect(recall('fr', { ...review, misses: 2 }, first)!.text).toMatch(/3e keer fout/);
   });
 });
 
@@ -162,23 +162,23 @@ describe('choosing what to ask', () => {
     const easy = nextQuestion(warmUp, selection, null, seeded(8))!;
     expect(easy.easy).toBe(true);
     expect(easy.question.tense.id).toBe('indicative.present');
-    expect(easy.question.verb.fr).toBe('parler');
+    expect(easy.question.verb.lemma).toBe('parler');
   });
 
   it('never repeats the question it just asked and stays inside the selection', () => {
     const { log } = play(300, (_, history) => history.count % 3 !== 0, 13);
     for (let at = 1; at < log.length; at++) {
       const [a, b] = [log[at - 1]!.question, log[at]!.question];
-      expect(`${b.verb.fr}|${b.tense.id}|${b.slot}`).not.toBe(`${a.verb.fr}|${a.tense.id}|${a.slot}`);
+      expect(`${b.verb.lemma}|${b.tense.id}|${b.slot}`).not.toBe(`${a.verb.lemma}|${a.tense.id}|${a.slot}`);
       expect(selection.tenses).toContain(b.tense.id);
-      expect(selection.verbs).toContain(b.verb.fr);
+      expect(selection.verbs).toContain(b.verb.lemma);
     }
   });
 
   it('leaves repeats outside the current selection waiting', () => {
     const asked = boire();
     const missed = { ...record(EMPTY_HISTORY, asked, wrong(asked), seeded(2)), count: 50 };
-    const lager = selectionForLevel('lager');
+    const lager = selectionForLevel('fr', 'lager');
     for (let seed = 0; seed < 20; seed++) expect(nextQuestion(missed, lager, null, seeded(seed))!.review).toBeNull();
     expect(nextQuestion(missed, selection, null, seeded(1))!.review).not.toBeNull();
   });
@@ -217,17 +217,18 @@ describe('storage', () => {
     const storage = memory();
     const store = createStore(storage);
     const { history } = play(12, (_, state) => state.count % 2 === 0);
-    store.saveSettings({ selection, welcomed: true, mode: 'typing' });
-    store.saveProgress({ xp: 120, best: 7 });
-    store.saveHistory(history);
-    expect([...storage.data.keys()].sort()).toEqual([KEYS.history, KEYS.progress, KEYS.settings]);
+    const settings = { ...DEFAULT_SETTINGS, selections: { fr: selection }, welcomed: true, mode: 'typing' as const };
+    store.saveSettings(settings);
+    store.saveProgress('fr', { xp: 120, best: 7 });
+    store.saveHistory('fr', history);
+    expect([...storage.data.keys()].sort()).toEqual([KEYS.history('fr'), KEYS.progress, KEYS.settings]);
     const again = createStore(storage);
-    expect(again.loadSettings()).toEqual({ selection, welcomed: true, mode: 'typing' });
-    expect(again.loadProgress()).toEqual({ xp: 120, best: 7 });
-    expect(again.loadHistory()).toEqual(history);
-    again.clearResults();
-    expect(again.loadHistory()).toEqual(EMPTY_HISTORY);
-    expect(again.loadProgress()).toEqual({ xp: 0, best: 0 });
+    expect(again.loadSettings()).toEqual(settings);
+    expect(again.loadProgress('fr')).toEqual({ xp: 120, best: 7 });
+    expect(again.loadHistory('fr')).toEqual(history);
+    again.clearResults('fr');
+    expect(again.loadHistory('fr')).toEqual(EMPTY_HISTORY);
+    expect(again.loadProgress('fr')).toEqual({ xp: 0, best: 0 });
     expect(again.loadSettings().welcomed).toBe(true);
   });
 
@@ -238,9 +239,58 @@ describe('storage', () => {
       'verbodrome-welkom-v1': 'true',
     });
     const store = createStore(storage);
-    expect(store.loadSettings()).toEqual({ selection, welcomed: true, mode: 'cards' });
-    expect(store.loadProgress()).toEqual({ xp: 50, best: 3 });
+    expect(store.loadSettings()).toEqual({ ...DEFAULT_SETTINGS, selections: { fr: selection }, welcomed: true });
+    expect(store.loadProgress('fr')).toEqual({ xp: 50, best: 3 });
     expect(storage.data.has('fr-conj-v1')).toBe(false);
+  });
+
+  it('moves what the French-only version kept under French, once', () => {
+    const { history } = play(6, () => true);
+    const storage = memory({
+      'verbodrome:v2:settings': JSON.stringify({ selection: { verbs: selection.verbs, tenses: selection.tenses }, welcomed: true, mode: 'typing' }),
+      'verbodrome:v2:progress': '{"xp":310,"best":12}',
+      'verbodrome:v2:history': JSON.stringify(history),
+    });
+    const store = createStore(storage);
+    expect(store.loadSettings()).toEqual({ ...DEFAULT_SETTINGS, selections: { fr: selection }, welcomed: true, mode: 'typing' });
+    expect(store.loadProgress('fr')).toEqual({ xp: 310, best: 12 });
+    expect(store.loadHistory('fr')).toEqual(history);
+    expect([...storage.data.keys()].filter(key => key.includes(':v2:'))).toEqual([]);
+    // A second start finds nothing left to move and leaves the new documents alone.
+    store.saveProgress('fr', { xp: 320, best: 12 });
+    expect(createStore(storage).loadProgress('fr')).toEqual({ xp: 320, best: 12 });
+  });
+
+  it('keeps results apart per language', () => {
+    const store = createStore(memory());
+    store.saveProgress('fr', { xp: 100, best: 5 });
+    store.saveProgress('es', { xp: 40, best: 2 });
+    store.saveHistory('es', play(3, () => true).history);
+    expect(store.loadProgress('fr')).toEqual({ xp: 100, best: 5 });
+    expect(store.loadProgress('de')).toEqual({ xp: 0, best: 0 });
+    store.clearResults('fr');
+    expect(store.loadProgress('fr')).toEqual({ xp: 0, best: 0 });
+    expect(store.loadProgress('es')).toEqual({ xp: 40, best: 2 });
+    expect(store.loadHistory('es').count).toBe(3);
+  });
+
+  it('keeps the language, the theme and the learner\'s own verbs, and drops what it does not know', () => {
+    const own = { lemma: 'danser', nl: { infinitive: 'dansen' } };
+    const parsed = parseSettings({
+      language: 'es', theme: 'dark', welcomed: true,
+      own: { fr: [own, { lemma: 'x' }, 'nonsense'], xx: [own] },
+      selections: { fr: { verbs: ['danser', 'être', 'nope'], tenses: ['indicative.present', 'x.y'] }, es: 'garbage' },
+      lastBackground: { fr: 'paris-dusk', de: 7 },
+    });
+    expect(parsed).toEqual({
+      language: 'es', theme: 'dark', welcomed: true, mode: 'cards',
+      own: { fr: [own] },
+      selections: { fr: { language: 'fr', verbs: ['être', 'danser'], tenses: ['indicative.present'] } },
+      lastBackground: { fr: 'paris-dusk' },
+    });
+    expect(parseSettings({ language: 'nl', theme: 'pink' })).toMatchObject({ language: 'fr', theme: 'system' });
+    // Left as found for the tests that follow.
+    parseSettings(null);
   });
 
   it('remembers how the learner answers, multiple choice unless typing was chosen', () => {
@@ -258,11 +308,12 @@ describe('storage', () => {
     expect(parseHistory('nonsense')).toEqual(EMPTY_HISTORY);
     expect(parseHistory({ count: 1, answers: [{ verb: 'parler' }, answer(true)], reviews: [{}] }))
       .toEqual({ count: 1, answers: [answer(true)], reviews: [] });
-    const broken = createStore(memory({ [KEYS.history]: '{not json', [KEYS.settings]: '[]' }));
-    expect(broken.loadHistory()).toEqual(EMPTY_HISTORY);
-    expect(broken.loadSettings()).toEqual({ selection: null, welcomed: false, mode: 'cards' });
+    const broken = createStore(memory({ [KEYS.history('fr')]: '{not json', [KEYS.settings]: '[]', [KEYS.progress]: '"x"' }));
+    expect(broken.loadHistory('fr')).toEqual(EMPTY_HISTORY);
+    expect(broken.loadProgress('fr')).toEqual({ xp: 0, best: 0 });
+    expect(broken.loadSettings()).toEqual(DEFAULT_SETTINGS);
     const none = createStore(null);
-    none.saveProgress({ xp: 1, best: 1 });
-    expect(none.loadProgress()).toEqual({ xp: 0, best: 0 });
+    none.saveProgress('fr', { xp: 1, best: 1 });
+    expect(none.loadProgress('fr')).toEqual({ xp: 0, best: 0 });
   });
 });

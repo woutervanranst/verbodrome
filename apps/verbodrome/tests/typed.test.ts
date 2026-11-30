@@ -4,6 +4,7 @@ import type { Question } from '../src/trainer/question';
 import { classify } from '../src/trainer/typed';
 
 const selection = {
+  language: 'fr' as const,
   verbs: ['écrire', 'aller', 'partir', 'payer', 'céder'],
   tenses: ['indicative.present', 'indicative.perfect', 'indicative.imperfect', 'indicative.future', 'imperative.present'],
 };
@@ -73,7 +74,7 @@ describe('typed answers', () => {
 });
 
 describe('typed feminine answers', () => {
-  const gendered = { verbs: ['aller', 'venir', 'se méfier', 'manger'], tenses: ['indicative.perfect'] };
+  const gendered = { language: 'fr' as const, verbs: ['aller', 'venir', 'se méfier', 'manger'], tenses: ['indicative.perfect'] };
   const perfect = (verb: string, slot: string): Question => questionFor(gendered, { verb, tense: 'indicative.perfect', slot })!;
   const typed = (verb: string, slot: string, answer: string): boolean => classify(perfect(verb, slot), answer, gendered.tenses).correct;
 

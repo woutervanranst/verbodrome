@@ -1,23 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LEVELS, QUICK_LEVELS, levelDef } from '../config/levels';
+import type { CSSProperties } from 'react';
+import { LANGS, languageDef } from '../config/languages';
+import type { Lang } from '../config/languages';
+import { LEVELS, levelDef } from '../config/levels';
 import type { Level } from '../config/levels';
-import { APP } from '../config/app';
-import { ERAS, TENSES } from '../config/tenses';
-import type { Era, TenseDef } from '../config/tenses';
-import { GROUP_LABELS, VERBS } from '../config/verbs';
-import type { VerbGroup } from '../config/verbs';
-import { exampleOf } from '../trainer/forms';
-import { dutchPrompt } from '../trainer/prompt';
+import { ERAS, tensesOf } from '../config/tenses';
+import { listedVerbs, verbBy, verbsOf } from '../config/verbs';
+import type { DutchCounterpart, VerbDef } from '../config/verbs';
+import { exampleForm } from '../trainer/forms';
+import { canPrompt, dutchPrompt } from '../trainer/prompt';
 import { askable } from '../trainer/question';
 import type { Selection } from '../trainer/question';
-import { matchingLevel, tensesForLevel, toggle, verbsForLevel } from '../trainer/selection';
+import { levelsOf, matchingLevel, tensesForLevel, toggle, verbsForLevel } from '../trainer/selection';
 import type { AnswerMode } from '../storage/store';
+import { Flag } from './Flag';
 
 interface PickerProps {
   readonly initial: Selection;
   readonly initialMode: AnswerMode;
   /** First visit: there is nothing to go back to, so no close button. */
   readonly canCancel: boolean;
+  /** What a language starts from when the learner switches to it here. */
+  readonly selectionOf: (language: Lang) => Selection;
+  /** XP per language, shown with its flag. */
+  readonly progressOf: (language: Lang) => { readonly xp: number };
   readonly onConfirm: (selection: Selection, mode: AnswerMode) => void;
   readonly onCancel: () => void;
 }
@@ -42,39 +48,25 @@ function ModeSwitch({ mode, onChange }: { mode: AnswerMode; onChange: (mode: Ans
   );
 }
 
-const GROUP_ORDER: readonly VerbGroup[] = ['er', 'ir', 're', 'onregelmatig', 'zeldzaam'];
+const gloss = (nl: DutchCounterpart): string =>
+  [nl.complement, nl.reflexive ? 'zich' : '', nl.infinitive, nl.tail].filter(Boolean).join(' ');
 
-const gloss = (nl: { infinitive: string; complement?: string; tail?: string }): string =>
-  [nl.complement, nl.infinitive, nl.tail].filter(Boolean).join(' ');
-
-/** Every tense illustrated with the example verb: French form and its Dutch meaning. */
-function tenseExamples(): Map<string, { fr: string; nl: string | null }> {
-  const verb = VERBS.find(candidate => candidate.fr === APP.exampleVerb);
-  const examples = new Map<string, { fr: string; nl: string | null }>();
-  if (!verb) return examples;
-  for (const tense of TENSES) {
-    const fr = exampleOf(verb.fr, tense.id);
-    if (!fr) continue;
-    const slot = tense.finite ? (tense.mood === 'imperative' ? '2s' : '1s') : '-';
-    examples.set(tense.id, { fr, nl: dutchPrompt(verb, tense, slot) });
+/** Every tense illustrated with the language's example verb: the form and its Dutch meaning. */
+function tenseExamples(language: Lang): Map<string, { text: string; nl: string | null }> {
+  const lemma = languageDef(language).exampleVerb;
+  const verb = verbBy(language, lemma);
+  const examples = new Map<string, { text: string; nl: string | null }>();
+  for (const tense of tensesOf(language)) {
+    const form = exampleForm(language, lemma, tense.id);
+    if (form) examples.set(tense.id, { text: form.text, nl: verb ? dutchPrompt(verb, tense, form.slot) : null });
   }
   return examples;
 }
 
-const LEVEL_ORDER: readonly Level[] = LEVELS.map(level => level.id);
-
-/** Tenses per era of the time axis; within an era the ones taught first come first. */
-function tensesByEra(): Map<Era, TenseDef[]> {
-  const out = new Map<Era, TenseDef[]>();
-  for (const tense of TENSES) out.set(tense.era, [...(out.get(tense.era) ?? []), tense]);
-  for (const list of out.values()) list.sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level));
-  return out;
-}
-
-function LevelChips({ label, active, onPick }: { label: string; active: Level | null; onPick: (level: Level) => void }) {
+function LevelChips({ language, label, active, onPick }: { language: Lang; label: string; active: Level | null; onPick: (level: Level) => void }) {
   return (
     <div className="levels" role="group" aria-label={label}>
-      {QUICK_LEVELS.map(id => {
+      {levelsOf(language).map(id => {
         const level = levelDef(id);
         return (
           <button key={id} type="button" className={`chip${active === id ? ' is-active' : ''}`}
@@ -87,12 +79,21 @@ function LevelChips({ label, active, onPick }: { label: string; active: Level | 
   );
 }
 
-/** Pick what to practise: tenses on a time axis, verbs as a list; both with quick-picks per school level. */
-export function Picker({ initial, initialMode, canCancel, onConfirm, onCancel }: PickerProps) {
+type Draft = Pick<Selection, 'verbs' | 'tenses'>;
+
+/**
+ * Pick what to practise: the language, how to answer, tenses on a time axis and verbs per school
+ * level, both with quick-picks.
+ */
+export function Picker({ initial, initialMode, canCancel, selectionOf, progressOf, onConfirm, onCancel }: PickerProps) {
   const [mode, setMode] = useState<AnswerMode>(initialMode);
-  const [tenses, setTenses] = useState<readonly string[]>(initial.tenses);
-  const [verbs, setVerbs] = useState<readonly string[]>(initial.verbs);
+  const [language, setLanguage] = useState<Lang>(initial.language);
+  // What was chosen per language while the picker is open, so looking at another language loses nothing.
+  const [drafts, setDrafts] = useState<Partial<Record<Lang, Draft>>>({ [initial.language]: initial });
   const [search, setSearch] = useState('');
+  const { tenses, verbs } = drafts[language] ?? selectionOf(language);
+  const setTenses = (next: readonly string[]) => setDrafts({ ...drafts, [language]: { verbs, tenses: next } });
+  const setVerbs = (next: readonly string[]) => setDrafts({ ...drafts, [language]: { tenses, verbs: next } });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && canCancel) onCancel(); };
@@ -100,27 +101,59 @@ export function Picker({ initial, initialMode, canCancel, onConfirm, onCancel }:
     return () => window.removeEventListener('keydown', onKey);
   }, [canCancel, onCancel]);
 
-  const examples = useMemo(tenseExamples, []);
-  const byEra = useMemo(tensesByEra, []);
-  const tenseLevel = matchingLevel(tenses, tensesForLevel);
-  const verbLevel = matchingLevel(verbs, verbsForLevel);
+  const all = tensesOf(language);
+  const examples = useMemo(() => tenseExamples(language), [language]);
+  const eras = ERAS.filter(era => all.some(tense => tense.era === era.id));
+  const levelOrder = LEVELS.map(level => level.id);
+  const listed = listedVerbs(language);
+  const listedIds = new Set(listed.map(verb => verb.lemma));
+  const tenseLevel = matchingLevel(language, tenses, tensesForLevel);
+  const verbLevel = matchingLevel(language, verbs.filter(lemma => listedIds.has(lemma)), verbsForLevel);
 
   const needle = search.trim().toLowerCase();
-  const visible = useMemo(() => VERBS.filter(verb => !needle
-    || verb.fr.toLowerCase().includes(needle) || gloss(verb.nl).toLowerCase().includes(needle)), [needle]);
+  const matches = (verb: VerbDef): boolean =>
+    !needle || verb.lemma.toLowerCase().includes(needle) || gloss(verb.nl).toLowerCase().includes(needle);
+  const anyMatch = verbsOf(language).some(matches);
 
   // The selection must yield at least one question before the learner can leave.
   const playable = useMemo(() => {
     const set = new Set(tenses);
-    return VERBS.some(verb => verbs.includes(verb.fr) && askable(verb, set).length > 0);
-  }, [tenses, verbs]);
+    return verbsOf(language).some(verb => verbs.includes(verb.lemma) && askable(verb, set).length > 0);
+  }, [language, tenses, verbs]);
   const problem = !verbs.length ? 'Kies minstens één werkwoord.'
     : !tenses.length ? 'Kies minstens één tijd.'
     : !playable ? 'Deze werkwoorden hebben geen vormen in de gekozen tijden.' : null;
 
-  const setGroup = (group: VerbGroup, on: boolean) => {
-    const members = VERBS.filter(verb => verb.group === group).map(verb => verb.fr);
-    setVerbs(on ? [...new Set([...verbs, ...members])] : verbs.filter(fr => !members.includes(fr)));
+  const setMany = (lemmas: readonly string[], on: boolean) =>
+    setVerbs(on ? [...new Set([...verbs, ...lemmas])] : verbs.filter(lemma => !lemmas.includes(lemma)));
+
+  const group = (key: string, title: string, members: readonly VerbDef[]) => {
+    const shown = members.filter(matches);
+    if (!shown.length) return null;
+    const allOn = members.every(verb => verbs.includes(verb.lemma));
+    return (
+      <div className="verbs__group" key={key}>
+        <div className="verbs__group-head">
+          <h4>{title}</h4>
+          <span>{members.length}</span>
+          <button type="button" className="btn btn--tiny" onClick={() => setMany(members.map(verb => verb.lemma), !allOn)}>
+            {allOn ? 'geen' : 'alle'}
+          </button>
+        </div>
+        <div className="verbs">
+          {shown.map(verb => {
+            const on = verbs.includes(verb.lemma);
+            return (
+              <button key={verb.lemma} type="button" className={`verb${on ? ' is-on' : ''}`} aria-pressed={on}
+                onClick={() => setVerbs(toggle(verbs, verb.lemma))}>
+                <span className="verb__lemma" lang={language}>{verb.lemma}</span>
+                <span className="verb__nl">{gloss(verb.nl)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -134,6 +167,28 @@ export function Picker({ initial, initialMode, canCancel, onConfirm, onCancel }:
         </header>
 
         <div className="picker__body">
+          <section className="picker__section" aria-labelledby="picker-language">
+            <div className="picker__section-head">
+              <h3 id="picker-language">Taal</h3>
+              <p>Elke taal heeft haar eigen tijden, werkwoorden en score.</p>
+            </div>
+            <div className="tiles" role="group" aria-labelledby="picker-language">
+              {LANGS.map(id => {
+                const xp = progressOf(id).xp;
+                return (
+                  <button key={id} type="button" className={`tile${id === language ? ' is-current' : ''}`} aria-pressed={id === language}
+                    onClick={() => { setLanguage(id); setSearch(''); }}>
+                    <Flag language={id} width={48} />
+                    <span className="tile__text">
+                      <span className="tile__name">{languageDef(id).name}</span>
+                      <span className="tile__stat">{xp ? `${xp} XP` : 'nieuw'}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           <section className="picker__section" aria-labelledby="picker-answers">
             <div className="picker__section-head">
               <h3 id="picker-answers">Antwoorden</h3>
@@ -147,10 +202,14 @@ export function Picker({ initial, initialMode, canCancel, onConfirm, onCancel }:
               <h3 id="picker-tenses">Tijden</h3>
               <p>Kies een graad om alles tot en met die graad te nemen, of zet tijden apart aan en uit op de tijdlijn.</p>
             </div>
-            <LevelChips label="Tijden per graad" active={tenseLevel} onPick={id => setTenses(tensesForLevel(id))} />
-            <div className="timeline">
-              {ERAS.map(era => {
-                const members = byEra.get(era.id) ?? [];
+            <LevelChips language={language} label="Tijden per graad" active={tenseLevel} onPick={id => setTenses(tensesForLevel(language, id))} />
+            <div className="timeline" style={{ '--eras': eras.length } as CSSProperties}>
+              {eras.map(era => {
+                // Within an era the tenses taught first come first.
+                const members = all.filter(tense => tense.era === era.id)
+                  .map((tense, at) => ({ tense, at }))
+                  .sort((a, b) => levelOrder.indexOf(a.tense.level) - levelOrder.indexOf(b.tense.level) || a.at - b.at)
+                  .map(item => item.tense);
                 return (
                   <section className={`era${era.id === 'nu' ? ' is-now' : ''}`} key={era.id} aria-label={era.label}>
                     <h4 className="era__head"><span className="era__dot" aria-hidden="true" />{era.label}</h4>
@@ -158,16 +217,17 @@ export function Picker({ initial, initialMode, canCancel, onConfirm, onCancel }:
                       {members.map(tense => {
                         const on = tenses.includes(tense.id);
                         const example = examples.get(tense.id);
+                        const askable = canPrompt(tense);
                         return (
                           <li key={tense.id}>
-                            <button type="button" className={`tense${on ? ' is-on' : ''}`} aria-pressed={on}
+                            <button type="button" className={`tense${on ? ' is-on' : ''}`} aria-pressed={on} disabled={!askable}
                               title={levelDef(tense.level).name}
                               onClick={() => setTenses(toggle(tenses, tense.id))}>
                               <span className="tense__check" aria-hidden="true" />
                               <span className="tense__text">
-                                <span className="tense__name" lang="fr">{tense.label}</span>
-                                {example && <span className="tense__example" lang="fr">{example.fr}</span>}
-                                {example?.nl && <span className="tense__nl">{example.nl}</span>}
+                                <span className="tense__name" lang={language}>{tense.label}</span>
+                                {example && <span className="tense__example" lang={language}>{example.text}</span>}
+                                <span className="tense__nl">{askable ? example?.nl : 'geen Nederlandse zin: wordt niet gevraagd'}</span>
                               </span>
                             </button>
                           </li>
@@ -186,40 +246,14 @@ export function Picker({ initial, initialMode, canCancel, onConfirm, onCancel }:
               <p>Neem de werkwoorden van een graad of stel zelf een lijst samen.</p>
             </div>
             <div className="verbs__tools">
-              <LevelChips label="Werkwoorden per graad" active={verbLevel} onPick={id => setVerbs(verbsForLevel(id))} />
-              <input className="verbs__search" type="search" value={search} placeholder="Zoek een werkwoord…"
+              <LevelChips language={language} label="Werkwoorden per graad" active={verbLevel}
+                onPick={id => setVerbs([...verbsForLevel(language, id), ...verbs.filter(lemma => !listedIds.has(lemma))])} />
+              <input className="field verbs__search" type="search" value={search} placeholder="Zoek een werkwoord…"
                 aria-label="Zoek een werkwoord" onChange={event => setSearch(event.target.value)} />
             </div>
 
-            {GROUP_ORDER.map(group => {
-              const members = visible.filter(verb => verb.group === group);
-              if (!members.length) return null;
-              const all = VERBS.filter(verb => verb.group === group);
-              const allOn = all.every(verb => verbs.includes(verb.fr));
-              return (
-                <div className="verbs__group" key={group}>
-                  <div className="verbs__group-head">
-                    <h4>{GROUP_LABELS[group]}</h4>
-                    <button type="button" className="btn btn--tiny" onClick={() => setGroup(group, !allOn)}>
-                      {allOn ? 'geen' : 'alle'}
-                    </button>
-                  </div>
-                  <div className="verbs">
-                    {members.map(verb => {
-                      const on = verbs.includes(verb.fr);
-                      return (
-                        <button key={verb.fr} type="button" className={`verb${on ? ' is-on' : ''}`} aria-pressed={on}
-                          onClick={() => setVerbs(toggle(verbs, verb.fr))}>
-                          <span className="verb__fr" lang="fr">{verb.fr}</span>
-                          <span className="verb__nl">{gloss(verb.nl)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-            {!visible.length && <p className="verbs__empty">Geen werkwoord gevonden voor „{search}”.</p>}
+            {LEVELS.map(level => group(level.id, level.name, listed.filter(verb => verb.level === level.id)))}
+            {needle && !anyMatch && <p className="verbs__empty">Geen werkwoord gevonden voor „{search}”.</p>}
           </section>
         </div>
 
@@ -228,7 +262,7 @@ export function Picker({ initial, initialMode, canCancel, onConfirm, onCancel }:
             {problem ?? <><strong>{verbs.length}</strong> {verbs.length === 1 ? 'werkwoord' : 'werkwoorden'} · <strong>{tenses.length}</strong> {tenses.length === 1 ? 'tijd' : 'tijden'}</>}
           </p>
           <button type="button" className="btn btn--go btn--big" disabled={problem !== null}
-            onClick={() => onConfirm({ verbs, tenses }, mode)}>
+            onClick={() => onConfirm({ language, verbs, tenses }, mode)}>
             Start
           </button>
         </footer>

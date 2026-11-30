@@ -1,17 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { TENSES, tenseById } from '../src/config/tenses';
-import { VERBS, verbByFr } from '../src/config/verbs';
+import type { Level } from '../src/config/levels';
+import { tenseById as tenseIn, tensesOf } from '../src/config/tenses';
+import { verbBy, verbsOf } from '../src/config/verbs';
 import { diff, subjectLength } from '../src/trainer/diff';
 import { mistakes } from '../src/trainer/distractors';
-import { exampleOf, formAt, verbForms } from '../src/trainer/forms';
+import * as forms from '../src/trainer/forms';
+import { formAt } from '../src/trainer/forms';
 import { dutchPrompt } from '../src/trainer/prompt';
-import { askable, inPerson, makeQuestion, questionFor } from '../src/trainer/question';
-import type { Question } from '../src/trainer/question';
+import * as questions from '../src/trainer/question';
+import { askable, inPerson } from '../src/trainer/question';
+import type { Question, Random } from '../src/trainer/question';
 import { rule } from '../src/trainer/rules';
 import { applyAnswer } from '../src/trainer/score';
-import { matchingLevel, sanitize, selectionForLevel, tensesForLevel, verbsForLevel } from '../src/trainer/selection';
+import * as selections from '../src/trainer/selection';
 
-const verb = (fr: string) => verbByFr(fr)!;
+// These tests are about French: the same calls as the trainer makes, with the language filled in.
+const TENSES = tensesOf('fr');
+const VERBS = verbsOf('fr');
+const tenseById = (id: string) => tenseIn('fr', id);
+const verbForms = (lemma: string) => forms.verbForms({ language: 'fr', lemma });
+const exampleOf = (lemma: string, id: string) => forms.exampleOf('fr', lemma, id);
+const tensesForLevel = (level: Level) => selections.tensesForLevel('fr', level);
+const verbsForLevel = (level: Level) => selections.verbsForLevel('fr', level);
+const selectionForLevel = (level: Level) => selections.selectionForLevel('fr', level);
+const matchingLevel = (ids: readonly string[], forLevel: (level: Level) => string[]) => selections.matchingLevel('fr', ids, (_language, level) => forLevel(level));
+const sanitize = (value: unknown) => selections.sanitize('fr', value);
+type Choice = { readonly verbs: readonly string[]; readonly tenses: readonly string[] };
+const makeQuestion = (selection: Choice, previous: Question | null = null, random?: Random) =>
+  questions.makeQuestion({ language: 'fr', ...selection }, previous, random);
+const questionFor = (selection: Choice, item: { verb: string; tense: string; slot: string }, random?: Random) =>
+  questions.questionFor({ language: 'fr', ...selection }, item, random);
+
+const verb = (fr: string) => verbBy('fr', fr)!;
 const tense = (id: string) => tenseById(id)!;
 const prompt = (fr: string, id: string, slot: string) => dutchPrompt(verb(fr), tense(id), slot);
 
@@ -27,7 +47,7 @@ function seeded(seed: number): () => number {
 describe('configuration', () => {
   it('covers every engine tense and has no duplicate verbs', () => {
     expect(TENSES).toHaveLength(25);
-    expect(new Set(VERBS.map(v => v.fr)).size).toBe(VERBS.length);
+    expect(new Set(VERBS.map(v => v.lemma)).size).toBe(VERBS.length);
     expect(VERBS.length).toBeGreaterThanOrEqual(84);
   });
 
@@ -75,7 +95,7 @@ describe('configuration', () => {
 
   it('drops unknown ids from a stored selection', () => {
     expect(sanitize({ verbs: ['être', 'nope'], tenses: ['indicative.present', 'x.y'] }))
-      .toEqual({ verbs: ['être'], tenses: ['indicative.present'] });
+      .toEqual({ language: 'fr', verbs: ['être'], tenses: ['indicative.present'] });
     expect(sanitize({ verbs: [], tenses: ['indicative.present'] })).toBeNull();
     expect(sanitize('garbage')).toBeNull();
   });
@@ -85,10 +105,10 @@ describe('forms come from conjugation-engine', () => {
   it('conjugates every configured verb and gives each askable form a Dutch prompt', () => {
     const withoutPrompt: string[] = [];
     for (const v of VERBS) {
-      const forms = verbForms(v.fr);
-      expect(forms.all.length, v.fr).toBeGreaterThan(0);
+      const forms = verbForms(v.lemma);
+      expect(forms.all.length, v.lemma).toBeGreaterThan(0);
       for (const form of forms.all) {
-        if (dutchPrompt(v, form.tense, form.slot) === null) withoutPrompt.push(`${v.fr} ${form.tense.id} ${form.slot}`);
+        if (dutchPrompt(v, form.tense, form.slot) === null) withoutPrompt.push(`${v.lemma} ${form.tense.id} ${form.slot}`);
       }
     }
     // Dutch "moeten" has no imperative, so "dois !" / "devez !" cannot be prompted and are never asked.
@@ -188,9 +208,9 @@ describe('wrong answers', () => {
 
   it('never proposes an accepted spelling as a mistake', () => {
     for (const v of VERBS) {
-      const forms = verbForms(v.fr);
+      const forms = verbForms(v.lemma);
       for (const form of forms.all) {
-        for (const mistake of mistakes(forms, form)) expect(form.accepted, `${v.fr} ${form.text}`).not.toContain(mistake.text);
+        for (const mistake of mistakes(forms, form)) expect(form.accepted, `${v.lemma} ${form.text}`).not.toContain(mistake.text);
       }
     }
   });
@@ -206,14 +226,14 @@ describe('questions', () => {
         const question: Question = makeQuestion(selection, previous, random)!;
         expect(question).not.toBeNull();
         expect(selection.tenses).toContain(question.tense.id);
-        expect(selection.verbs).toContain(question.verb.fr);
+        expect(selection.verbs).toContain(question.verb.lemma);
         const texts = question.options.map(option => option.text);
         expect(new Set(texts).size, question.correct).toBe(texts.length);
         expect(question.options.filter(option => option.correct).map(option => option.text)).toEqual([question.correct]);
-        expect(texts.length, `${question.verb.fr} ${question.tense.id}`).toBe(10);
+        expect(texts.length, `${question.verb.lemma} ${question.tense.id}`).toBe(10);
         if (previous) {
-          expect(`${question.verb.fr}|${question.tense.id}|${question.slot}`)
-            .not.toBe(`${previous.verb.fr}|${previous.tense.id}|${previous.slot}`);
+          expect(`${question.verb.lemma}|${question.tense.id}|${question.slot}`)
+            .not.toBe(`${previous.verb.lemma}|${previous.tense.id}|${previous.slot}`);
         }
         previous = question;
       }
@@ -225,8 +245,8 @@ describe('questions', () => {
     for (const v of VERBS) {
       for (const t of TENSES) {
         if (!askable(v, new Set([t.id])).length) continue;
-        const question = makeQuestion({ verbs: [v.fr], tenses: [t.id] }, null, random)!;
-        expect(question.options.length, `${v.fr} ${t.id}`).toBeGreaterThanOrEqual(4);
+        const question = makeQuestion({ verbs: [v.lemma], tenses: [t.id] }, null, random)!;
+        expect(question.options.length, `${v.lemma} ${t.id}`).toBeGreaterThanOrEqual(4);
         expect(question.options.every(option => option.text.length > 0)).toBe(true);
       }
     }
@@ -309,7 +329,7 @@ describe('questions', () => {
     const random = seeded(21);
     for (let i = 0; i < 200; i++) {
       const question = makeQuestion({ verbs: ['aller', 'naître'], tenses: tensesForLevel('g2') }, null, random)!;
-      expect(`${question.verb.fr} ${question.tense.id}`).not.toMatch(/aller indicative\.near_future|naître indicative\.perfect/);
+      expect(`${question.verb.lemma} ${question.tense.id}`).not.toMatch(/aller indicative\.near_future|naître indicative\.perfect/);
     }
   });
 
@@ -341,7 +361,7 @@ describe('feedback helpers', () => {
     expect(rule(verb('être'), tense('indicative.imperfect'))).toContain('Uitzondering: stam ét-');
     expect(rule(verb('aller'), tense('indicative.perfect'))).toBe('Hulpwerkwoord être in de présent + voltooid deelwoord allé. Met être past het deelwoord zich aan het onderwerp aan.');
     expect(rule(verb('parler'), tense('indicative.present'))).toContain('stam parl-');
-    for (const v of VERBS) for (const t of TENSES) expect(rule(v, t).length, `${v.fr} ${t.id}`).toBeGreaterThan(10);
+    for (const v of VERBS) for (const t of TENSES) expect(rule(v, t).length, `${v.lemma} ${t.id}`).toBeGreaterThan(10);
   });
 
   it('scores streaks like the design: 10 XP plus 2 per streak step, capped', () => {

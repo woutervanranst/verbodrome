@@ -1,7 +1,7 @@
 import { conjugate, renderParts } from './engine';
-import type { ConjugationPart, FrenchConjugationOptions } from 'conjugation-engine';
+import type { ConjugationPart } from 'conjugation-engine';
 import { formAt } from './forms';
-import type { FrForm, VerbForms } from './forms';
+import type { Form, VerbForms } from './forms';
 
 /** A deliberately wrong answer and the Dutch name of the mistake it represents. */
 export interface Mistake {
@@ -25,9 +25,10 @@ const isAuxiliary = (part: ConjugationPart): boolean =>
   part.role === 'auxiliary' && (part.lemma === 'avoir' || part.lemma === 'être');
 
 /** Re-render recombined engine parts the way a card shows them. */
-function render(target: FrForm, parts: readonly ConjugationPart[], bare = false): string {
-  const text = renderParts('fr', parts, { bare });
-  return target.tense.mood === 'imperative' ? `${text} !` : text;
+function render(target: Form, parts: readonly ConjugationPart[], bare = false): string {
+  const { language } = target.tense;
+  const text = renderParts(language, parts, { bare });
+  return language === 'fr' && target.tense.mood === 'imperative' ? `${text} !` : text;
 }
 
 /** Replace one part's text, recomputing its onset so elision ("j'", "qu'") follows the new word. */
@@ -41,11 +42,10 @@ function otherAuxiliary(auxiliary: ConjugationPart): ConjugationPart | null {
   const { mood, tense, person, number } = auxiliary.features;
   if (!mood || !tense) return null;
   try {
-    const query = {
+    const forms = conjugate({
       language: 'fr', infinitive: auxiliary.lemma === 'avoir' ? 'être' : 'avoir', mood, tense,
       ...(person && number ? { person, number, gender: 'masculine' } : {}),
-    } as FrenchConjugationOptions;
-    const forms = conjugate(query).forms;
+    }).forms;
     const verb = (forms.find(form => form.preferred) ?? forms[0])?.parts.find(isLexical);
     return verb ? { ...verb, role: 'auxiliary' } : null;
   } catch {
@@ -59,7 +59,14 @@ function otherAuxiliary(auxiliary: ConjugationPart): ConjugationPart | null {
  * natural ("j'ai allé", "que je suis"). conjugation-engine itself never emits
  * wrong forms; that is this module's job.
  */
-export function mistakes(forms: VerbForms, target: FrForm): Mistake[] {
+export function mistakes(forms: VerbForms, target: Form): Mistake[] {
+  // Only French has typical mistakes of its own so far; the other languages are asked with real forms.
+  const made = forms.language === 'fr' ? french(forms, target) : [];
+  const seen = new Set<string>(target.accepted);
+  return made.filter(mistake => !seen.has(mistake.text) && !!seen.add(mistake.text));
+}
+
+function french(forms: VerbForms, target: Form): Mistake[] {
   const out: Mistake[] = [];
   const parts = target.form.parts;
   const id = target.tense.id;
@@ -123,5 +130,5 @@ export function mistakes(forms: VerbForms, target: FrForm): Mistake[] {
     }
   }
 
-  return out.filter(mistake => !target.accepted.includes(mistake.text));
+  return out;
 }

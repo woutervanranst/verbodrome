@@ -33,7 +33,9 @@ const cut = (text: string | null, ending: string): string | null =>
  * verb. Stems, participles and auxiliaries are read from the engine's forms.
  */
 export function rule(verb: VerbDef, tense: TenseDef): string {
-  const forms = verbForms(verb.fr);
+  // The rule sentences are written for French; another language names the tense and the verb.
+  if (verb.language !== 'fr') return `${tense.label} van ${verb.lemma}.`;
+  const forms = verbForms(verb);
   const inf = forms.analysis.lemma;
   const regular = forms.analysis.classificationSource === 'regularRule';
   // A regular verb's class follows from its infinitive (-er, -ir/-ïr, -re).

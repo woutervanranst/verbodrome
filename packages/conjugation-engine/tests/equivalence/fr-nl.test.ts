@@ -1,11 +1,9 @@
 /**
- * The acceptance test: French to Dutch reproduces the trainer's tables. The app maps ten French tenses to a Dutch tense
- * directly (`DIRECT`), shows the four subjunctives as a Dutch `dat` clause in an indicative tense (`SUBJUNCTIVE`) and
- * composes the other eleven by hand; this file reads the two tables out of the app's source (a drift guard: a change
- * there fails here first) and pins the eleven others. When the app switches to `equivalentTenses`, the tables and this
- * guard go.
+ * The acceptance test: French to Dutch gives the tenses the trainer prompts in. The trainer asks ten French tenses in a
+ * Dutch tense directly (`direct`), shows the four subjunctives as a Dutch `dat` clause in an indicative tense
+ * (`subjunctive`) and composes the other eleven by hand from the tense given here. The tables were the trainer's own
+ * until it switched to `equivalentTenses`; they stay here as what it relies on.
  */
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getCatalogue } from '../../src/catalogue.js';
 import type { NoteKey } from '../../src/equivalence/concepts.js';
@@ -13,25 +11,24 @@ import type { MatchType } from '../../src/equivalence/derive.js';
 import { equivalentTenses } from '../../src/equivalence/index.js';
 import type { TenseRef } from '../../src/equivalence/index.js';
 
-const source = readFileSync(new URL('../../../../apps/verbodrome/src/trainer/prompt.ts', import.meta.url), 'utf8');
-
-/** The lines of the object literal that starts at `const <name>`. */
-function table(name: string): string[] {
-  const start = source.indexOf(`const ${name}`);
-  expect(start, name).toBeGreaterThanOrEqual(0);
-  return source.slice(start, source.indexOf('};', start)).split('\n').slice(1).filter(line => line.trim() !== '');
-}
-
-const direct = table('DIRECT').map(line => {
-  const found = /^\s*'(\w+\.\w+)': \['(\w+)', '(\w+)'\],$/u.exec(line);
-  if (!found) throw new Error(`unexpected DIRECT line: ${line}`);
-  return [found[1]!, `${found[2]!}.${found[3]!}`] as const;
-});
-const subjunctive = table('SUBJUNCTIVE').map(line => {
-  const found = /^\s*'(subjunctive\.\w+)': '(\w+)',$/u.exec(line);
-  if (!found) throw new Error(`unexpected SUBJUNCTIVE line: ${line}`);
-  return [found[1]!, `indicative.${found[2]!}`] as const;
-});
+const direct: readonly (readonly [french: string, dutch: string])[] = [
+  ['indicative.present', 'indicative.present'],
+  ['indicative.perfect', 'indicative.perfect'],
+  ['indicative.imperfect', 'indicative.past'],
+  ['indicative.pluperfect', 'indicative.pluperfect'],
+  ['indicative.simple_past', 'indicative.past'],
+  ['indicative.past_anterior', 'indicative.pluperfect'],
+  ['indicative.future', 'indicative.future'],
+  ['indicative.future_perfect', 'indicative.future_perfect'],
+  ['conditional.present', 'conditional.present'],
+  ['conditional.past', 'conditional.past'],
+];
+const subjunctive: readonly (readonly [french: string, dutch: string])[] = [
+  ['subjunctive.present', 'indicative.present'],
+  ['subjunctive.past', 'indicative.perfect'],
+  ['subjunctive.imperfect', 'indicative.past'],
+  ['subjunctive.pluperfect', 'indicative.pluperfect'],
+];
 
 /** The French tenses the app composes by hand, with the top Dutch tense, its score, match type and notes. */
 const composed: readonly (readonly [french: string, dutch: string, score: number, match: MatchType, notes: readonly NoteKey[]])[] = [
@@ -63,18 +60,13 @@ const top = (french: string) => equivalentTenses('fr', 'nl', ref(french)).matche
 const keyOf = (tense: { readonly mood: string; readonly tense: string } | undefined) => tense && `${tense.mood}.${tense.tense}`;
 
 describe('French to Dutch reproduces the trainer', () => {
-  it('reads the trainer tables (drift guard)', () => {
-    expect(direct).toHaveLength(10);
-    expect(subjunctive).toHaveLength(4);
-  });
-
   it('accounts for every French tense in exactly one table', () => {
     const tables = [...direct.map(([french]) => french), ...subjunctive.map(([french]) => french), ...composed.map(([french]) => french)];
     expect(tables).toHaveLength(25);
     expect([...tables].sort()).toEqual(getCatalogue('fr').map(entry => `${entry.mood}.${entry.tense}`).sort());
   });
 
-  it.each(direct)('%s: the Dutch %s first, as the DIRECT table', (french, dutch) => {
+  it.each(direct)('%s: the Dutch %s first, asked as it is', (french, dutch) => {
     const entry = top(french);
     expect(keyOf(entry?.tense)).toBe(dutch);
     expect(entry?.score).toBe(directScores[french]);
@@ -85,7 +77,7 @@ describe('French to Dutch reproduces the trainer', () => {
     }
   });
 
-  it.each(subjunctive)('%s: the Dutch %s first, as the SUBJUNCTIVE table', (french, dutch) => {
+  it.each(subjunctive)('%s: the Dutch %s first, shown as a dat clause', (french, dutch) => {
     const entry = top(french);
     expect(keyOf(entry?.tense)).toBe(dutch);
     expect([entry?.score, entry?.match, entry?.relaxed]).toEqual([1, 'approximate', ['mood']]);

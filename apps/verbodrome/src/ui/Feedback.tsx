@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { APP } from '../config/app';
 import { diff, subjectLength } from '../trainer/diff';
 import { verbForms } from '../trainer/forms';
-import type { FrForm } from '../trainer/forms';
+import type { Form } from '../trainer/forms';
 import type { Recall } from '../trainer/coach';
 import { categoryOf } from '../trainer/question';
 import type { Option, Question } from '../trainer/question';
@@ -26,22 +26,24 @@ function Marked({ parts, className }: { parts: [string, string, string]; classNa
 }
 
 /** The tense laid out like a classic table: singular left, plural right. */
-function tableRows(forms: readonly FrForm[]): (FrForm | null)[][] {
-  const at = (slot: string) => forms.find(form => form.slot === slot) ?? null;
-  const rows = ['1', '2', '3'].map(person => [at(`${person}s`), at(`${person}p`)]).filter(row => row[0] || row[1]);
+function tableRows(forms: readonly Form[]): (Form | null)[][] {
+  const singular = forms.filter(form => form.slot[1] === 's'), plural = forms.filter(form => form.slot[1] === 'p');
+  const rows = Array.from({ length: Math.max(singular.length, plural.length) }, (_, at) => [singular[at] ?? null, plural[at] ?? null]);
   return rows.length ? rows : forms.map(form => [form]);
 }
 
 export function Feedback({ question, picked, recall, cheer, tableOpen, advancing, onToggleTable, onNext }: FeedbackProps) {
   const wrong = !picked.correct;
+  const { language } = question.verb;
   // Named exactly as in the results report.
   const category = categoryOf(picked.kind);
-  const hasSubject = question.slot !== '-' && question.tense.mood !== 'imperative';
+  // Only where a phrase starts with its subject can the highlight skip it: French, as before.
+  const hasSubject = language === 'fr' && question.slot !== '-' && question.tense.mood !== 'imperative';
   const correctParts = diff(question.correct, wrong ? picked.text : null, subjectLength(question.correct, hasSubject));
   const pickedParts = diff(picked.text, question.correct, subjectLength(picked.text, hasSubject));
   const explanation = useMemo(() => rule(question.verb, question.tense), [question]);
   const rows = useMemo(
-    () => tableRows(verbForms(question.verb.fr).byTense.get(question.tense.id) ?? []),
+    () => tableRows(verbForms(question.verb).byTense.get(question.tense.id) ?? []),
     [question],
   );
 
@@ -65,15 +67,15 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
           {wrong && (
             <div className="compare__row compare__row--you">
               <span className="compare__tag">Jij</span>
-              <span className="compare__form" lang="fr"><Marked parts={pickedParts} className="mark--bad" /></span>
+              <span className="compare__form" lang={language}><Marked parts={pickedParts} className="mark--bad" /></span>
               <span className="compare__meta">{picked.nl ? `= ${picked.nl} · ` : ''}{picked.label}{category !== picked.label && <> · <strong>{category}</strong></>}</span>
             </div>
           )}
           <div className="compare__row compare__row--right">
             <span className="compare__tag">Juist</span>
-            <span className="compare__form" lang="fr"><Marked parts={correctParts} className="mark--good" /></span>
+            <span className="compare__form" lang={language}><Marked parts={correctParts} className="mark--good" /></span>
             <span className="compare__meta">
-              = {question.prompt} · <span lang="fr">{question.verb.fr}</span>{wrong && <> · <span lang="fr">{question.tense.label}</span></>}
+              = {question.prompt} · <span lang={language}>{question.verb.lemma}</span>{wrong && <> · <span lang={language}>{question.tense.label}</span></>}
             </span>
           </div>
         </div>
@@ -84,8 +86,8 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
           {tableOpen ? 'Verberg vervoeging' : 'Toon alle vormen'}
         </button>
         {tableOpen && (
-          <div className="table" lang="fr">
-            <div className="table__title">{question.verb.fr} · {question.tense.label}</div>
+          <div className="table" lang={language}>
+            <div className="table__title">{question.verb.lemma} · {question.tense.label}</div>
             {rows.map((row, index) => (
               <div className="table__row" key={index}>
                 {row.map((cell, column) => (

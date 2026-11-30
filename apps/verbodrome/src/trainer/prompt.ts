@@ -1,16 +1,22 @@
-import { conjugate, renderParts } from './engine';
-import type { ConjugatedForm, ConjugationPart, DutchConjugationOptions, DutchTenses, GrammaticalNumber, Person } from 'conjugation-engine';
+import { conceptOf, conjugate, dutchTarget, renderParts } from './engine';
+import type { ConjugatedForm, ConjugationPart, GrammaticalNumber, Person } from 'conjugation-engine';
+import { languageDef } from '../config/languages';
 import type { TenseDef } from '../config/tenses';
+import { verbBy } from '../config/verbs';
 import type { DutchCounterpart, VerbDef } from '../config/verbs';
-import { verbForms } from './forms';
+import { exampleForm, verbForms } from './forms';
 
-type NlMood = keyof DutchTenses;
-
-interface Subject { readonly person: Person; readonly number: GrammaticalNumber }
+interface Subject {
+  readonly person: Person;
+  readonly number: GrammaticalNumber;
+  /** A Dutch subject slot other than the default of this person: "zij" for a feminine third person. */
+  readonly slot?: string;
+}
 
 function subjectOf(slot: string): Subject | null {
   if (slot === '-') return null;
-  return { person: Number(slot[0]) as Person, number: slot[1] === 's' ? 'singular' : 'plural' };
+  const subject = { person: Number(slot[0]) as Person, number: slot[1] === 's' ? 'singular' as const : 'plural' as const };
+  return slot === '3s.f' ? { ...subject, slot: '3sg.zij' } : subject;
 }
 
 /** A free-standing word we weave into engine parts ("net", "geboren"). */
@@ -22,20 +28,20 @@ function word(text: string): ConjugationPart {
   };
 }
 
-function hints(nl: DutchCounterpart): Partial<DutchConjugationOptions> {
+function hints(nl: DutchCounterpart): Record<string, unknown> {
   const { infinitive: _infinitive, complement: _complement, tail: _tail, ...rest } = nl;
   return rest;
 }
 
 /** Preferred Dutch form for one target, or null when the engine has none. */
-function dutch(nl: DutchCounterpart, mood: NlMood, tense: string, subject: Subject | null, impersonal: boolean): ConjugatedForm | null {
-  const query = {
-    language: 'nl', infinitive: nl.infinitive, ...hints(nl), mood, tense,
-    ...(subject ? { person: subject.person, number: subject.number } : {}),
-    ...(impersonal && subject?.person === 3 && subject.number === 'singular' ? { pronoun: 'het' } : {}),
-  } as DutchConjugationOptions;
+function dutch(nl: DutchCounterpart, mood: string, tense: string, subject: Subject | null, impersonal: boolean): ConjugatedForm | null {
   try {
-    const forms = conjugate(query).forms;
+    const forms = conjugate({
+      language: 'nl', infinitive: nl.infinitive, ...hints(nl), mood, tense,
+      ...(subject ? { person: subject.person, number: subject.number } : {}),
+      ...(subject?.slot ? { subject: subject.slot } : {}),
+      ...(impersonal && subject?.person === 3 && subject.number === 'singular' ? { pronoun: 'het' } : {}),
+    }).forms;
     return forms.find(form => form.preferred) ?? forms[0] ?? null;
   } catch {
     return null;
@@ -53,7 +59,7 @@ function mainClause(parts: readonly ConjugationPart[], extra: readonly string[])
 }
 
 /** Subordinate word order: "…dat ik teruggeef", "…dat ik gegeten heb". */
-function subordinate(parts: readonly ConjugationPart[], complement: string | undefined): string {
+function subordinate(parts: readonly ConjugationPart[], extra: readonly string[]): string {
   const finite = parts.find(isFinite);
   if (!finite) return renderParts('nl', parts);
   const prefix = finite.role === 'lexicalVerb'
@@ -62,10 +68,7 @@ function subordinate(parts: readonly ConjugationPart[], complement: string | und
   const before = parts.filter(part => part.role === 'subject' || part.role === 'reflexivePronoun');
   const rest = parts.filter(part => part !== finite && !before.includes(part)
     && !(prefix && part.role === 'particle'));
-  const ordered = [
-    ...before, ...(complement ? [word(complement)] : []), ...rest,
-    { ...finite, text: prefix + finite.text },
-  ];
+  const ordered = [...before, ...extra.map(word), ...rest, { ...finite, text: prefix + finite.text }];
   return `…dat ${renderParts('nl', ordered)}`;
 }
 
@@ -80,44 +83,39 @@ function perfectPieces(nl: DutchCounterpart, impersonal: boolean): { participle:
   return { participle: participle.text, auxiliary: auxiliary.lemma ?? perfect?.variant.auxiliary ?? 'hebben' };
 }
 
-const join = (...words: (string | undefined)[]): string => words.filter(Boolean).join(' ');
-
-/** French tense → Dutch tense the engine can produce directly. */
-const DIRECT: Readonly<Record<string, readonly [NlMood, string]>> = {
-  'indicative.present': ['indicative', 'present'],
-  'indicative.perfect': ['indicative', 'perfect'],
-  'indicative.imperfect': ['indicative', 'past'],
-  'indicative.pluperfect': ['indicative', 'pluperfect'],
-  'indicative.simple_past': ['indicative', 'past'],
-  'indicative.past_anterior': ['indicative', 'pluperfect'],
-  'indicative.future': ['indicative', 'future'],
-  'indicative.future_perfect': ['indicative', 'future_perfect'],
-  'conditional.present': ['conditional', 'present'],
-  'conditional.past': ['conditional', 'past'],
-};
-
-/** French subjunctives are shown as a Dutch "dat" clause in the matching tense. */
-const SUBJUNCTIVE: Readonly<Record<string, string>> = {
-  'subjunctive.present': 'present',
-  'subjunctive.past': 'perfect',
-  'subjunctive.imperfect': 'past',
-  'subjunctive.pluperfect': 'pluperfect',
-};
+const join = (...words: (string | undefined | null)[]): string => words.filter(Boolean).join(' ');
 
 const cache = new Map<string, string | null>();
 
 /**
- * The Dutch prompt for a French verb form. All Dutch verb forms come from
- * conjugation-engine; this only arranges them where Dutch has no one-to-one
- * tense (futur proche, passé récent, subjonctif, impératif, non-finite forms).
+ * The Dutch prompt for a form of the practised language. The Dutch tense is the engine's
+ * equivalent of the form's tense and every Dutch verb form comes from the engine; this only
+ * arranges them where Dutch has no one-to-one form (a near future, a recent past, a
+ * subjunctive, an imperative, a passive, the non-finite forms).
  */
 export function dutchPrompt(verb: VerbDef, tense: TenseDef, slot: string): string | null {
-  const key = `${verb.fr}|${tense.id}|${slot}`;
+  const key = `${verb.language}|${verb.lemma}|${JSON.stringify(verb.nl)}|${tense.id}|${slot}`;
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
   const value = withTail(compose(verb, tense, slot), verb.nl.tail);
   cache.set(key, value);
   return value;
+}
+
+const promptable = new Map<string, boolean>();
+
+/** Can this tense be asked at all? Not when Dutch has nothing to prompt it with (a Latin gerundive or supine). */
+export function canPrompt(tense: TenseDef): boolean {
+  const key = `${tense.language}|${tense.id}`;
+  let known = promptable.get(key);
+  if (known === undefined) {
+    const lemma = languageDef(tense.language).exampleVerb;
+    const verb = verbBy(tense.language, lemma);
+    const form = exampleForm(tense.language, lemma, tense.id);
+    known = !!verb && !!form && dutchPrompt(verb, tense, form.slot) !== null;
+    promptable.set(key, known);
+  }
+  return known;
 }
 
 /** "houden van": the fixed word closes the phrase, before any exclamation mark. */
@@ -127,67 +125,101 @@ function withTail(prompt: string | null, tail: string | undefined): string | nul
   return bang < 0 ? `${prompt} ${tail}` : `${prompt.slice(0, bang)} ${tail}${prompt.slice(bang)}`;
 }
 
+/** The passive: Dutch says it with "worden", and with "zijn" in the perfect tenses ("ik word bemind", "ik ben bemind"). */
+function passive(nl: DutchCounterpart, tense: TenseDef, subject: Subject | null, who: string | null): string | null {
+  const target = dutchTarget(tense.language, tense.mood, tense.tense, 'passive').tense;
+  const participle = perfectPieces(nl, false)?.participle;
+  if (!target || !participle) return null;
+  const id = `${target.tense.mood}.${target.tense.tense}`;
+  const worden = { infinitive: 'worden' }, zijn = { infinitive: 'zijn' }, zullen = { infinitive: 'zullen' };
+  if (!subject) {
+    if (id === 'infinitive.present') return join(nl.complement, participle, 'worden');
+    return id === 'participle.past' ? join(nl.complement, participle) : null;
+  }
+  if (tense.mood === 'imperative') return who ? `word ${join(nl.complement, participle)}! (${who})` : null;
+  const complement = [nl.complement, participle].filter((part): part is string => !!part);
+  const clause = (auxiliary: ConjugatedForm | null, last?: string): string | null => {
+    if (!auxiliary) return null;
+    if (tense.mood === 'subjunctive') return subordinate(auxiliary.parts, last ? [...complement, last] : complement);
+    return join(auxiliary.text, ...complement, last);
+  };
+  switch (id) {
+    case 'indicative.perfect': return clause(dutch(zijn, 'indicative', 'present', subject, false));
+    case 'indicative.pluperfect': return clause(dutch(zijn, 'indicative', 'past', subject, false));
+    case 'indicative.future': return clause(dutch(zullen, 'indicative', 'present', subject, false), 'worden');
+    case 'indicative.future_perfect': return clause(dutch(zullen, 'indicative', 'present', subject, false), 'zijn');
+  }
+  return clause(dutch(worden, target.tense.mood, target.tense.tense, subject, false));
+}
+
 function compose(verb: VerbDef, tense: TenseDef, slot: string): string | null {
   const nl = verb.nl;
-  const impersonal = verbForms(verb.fr).impersonal;
+  const impersonal = verbForms(verb).impersonal;
   const subject = subjectOf(slot);
   const complement = nl.complement ? [nl.complement] : [];
   const infinitive = text(dutch(nl, 'infinitive', 'present', null, false));
   if (!infinitive) return null;
+  const concept = conceptOf(tense.language, tense.mood, tense.tense) ?? '';
+  // Who a command is said to; a third-person command has no Dutch form.
+  const who = slot === '2s' ? 'jij' : slot === '2p' ? 'jullie' : null;
+  const hortative = slot === '1p';
+
+  if (tense.voice === 'passive') return passive(nl, tense, subject, who);
 
   if (subject) {
-    const direct = DIRECT[tense.id];
-    if (direct) {
-      const form = dutch(nl, direct[0], direct[1], subject, impersonal);
-      return form ? mainClause(form.parts, complement) : null;
-    }
-    const sub = SUBJUNCTIVE[tense.id];
-    if (sub) {
-      const form = dutch(nl, 'indicative', sub, subject, impersonal);
-      return form ? subordinate(form.parts, nl.complement) : null;
-    }
-    if (tense.id === 'indicative.near_future') {
-      const going = dutch({ infinitive: 'gaan' }, 'indicative', 'present', subject, impersonal);
-      return going ? join(going.text, nl.complement, infinitive) : null;
-    }
-    if (tense.id === 'indicative.recent_past') {
-      const form = dutch(nl, 'indicative', 'perfect', subject, impersonal);
-      return form ? mainClause(form.parts, ['net', ...complement]) : null;
-    }
-    if (tense.mood === 'imperative') {
-      const who = slot === '2s' ? 'jij' : slot === '2p' ? 'jullie' : null;
-      if (tense.tense === 'present') {
-        if (!who) return `laten we ${join(nl.complement, infinitive)}!`;
-        const form = dutch(nl, 'imperative', 'present', { person: 2, number: 'singular' }, false);
-        return form ? `${join(form.text, nl.complement)}! (${who})` : null;
+    switch (concept) {
+      case 'NEAR_FUTURE': {
+        const going = dutch({ infinitive: 'gaan' }, 'indicative', 'present', subject, impersonal);
+        return going ? join(going.text, nl.complement, infinitive) : null;
       }
-      const pieces = perfectPieces(nl, impersonal);
-      if (!pieces) return null;
-      if (!who) return `laten we ${join(nl.complement, pieces.participle, pieces.auxiliary)}!`;
-      const command = dutch({ infinitive: pieces.auxiliary }, 'imperative', 'present', { person: 2, number: 'singular' }, false);
-      return command ? `${join(command.text, nl.complement, pieces.participle)}! (${who})` : null;
+      case 'RECENT_PAST': {
+        const form = dutch(nl, 'indicative', 'perfect', subject, impersonal);
+        return form ? mainClause(form.parts, ['net', ...complement]) : null;
+      }
+      case 'IMP_PRESENT': case 'IMP_FUTURE': case 'IMP_NEGATIVE': {
+        const not = concept === 'IMP_NEGATIVE' ? 'niet' : undefined;
+        if (hortative) return `laten we ${join(not, nl.complement, infinitive)}!`;
+        if (!who) return null;
+        const form = dutch(nl, 'imperative', 'present', { person: 2, number: 'singular' }, false);
+        return form ? `${join(form.text, nl.complement, not)}! (${who})` : null;
+      }
+      case 'IMP_PERFECT': {
+        const pieces = perfectPieces(nl, impersonal);
+        if (!pieces) return null;
+        if (hortative) return `laten we ${join(nl.complement, pieces.participle, pieces.auxiliary)}!`;
+        if (!who) return null;
+        const command = dutch({ infinitive: pieces.auxiliary }, 'imperative', 'present', { person: 2, number: 'singular' }, false);
+        return command ? `${join(command.text, nl.complement, pieces.participle)}! (${who})` : null;
+      }
     }
-    return null;
+    const target = dutchTarget(tense.language, tense.mood, tense.tense, null).tense;
+    if (!target) return null;
+    const form = dutch(nl, target.tense.mood, target.tense.tense, subject, impersonal);
+    if (!form) return null;
+    // A subjunctive is shown as a Dutch "dat" clause, unless Dutch answers it with its conditional ("ik zou maken").
+    return concept.startsWith('SUBJ') && target.tense.mood === 'indicative'
+      ? subordinate(form.parts, complement)
+      : mainClause(form.parts, complement);
   }
 
-  switch (tense.id) {
-    case 'infinitive.present': return join(nl.complement, infinitive);
-    case 'participle.present': return join(nl.complement, text(dutch(nl, 'participle', 'present', null, false)) ?? undefined);
-    case 'gerund.present': {
+  switch (concept) {
+    case 'INF_PRESENT': return join(nl.complement, infinitive);
+    case 'PART_PRESENT': return join(nl.complement, text(dutch(nl, 'participle', 'present', null, false))) || null;
+    case 'GERUND': {
       const participle = text(dutch(nl, 'participle', 'present', null, false));
       return participle ? join('al', nl.complement, participle) : null;
     }
   }
   const pieces = perfectPieces(nl, impersonal);
   if (!pieces) return null;
-  switch (tense.id) {
-    case 'participle.past': return join(nl.complement, pieces.participle);
-    case 'infinitive.past': return join(nl.complement, pieces.participle, pieces.auxiliary);
-    case 'participle.perfect': {
+  switch (concept) {
+    case 'PART_PAST': return join(nl.complement, pieces.participle);
+    case 'INF_PERFECT': return join(nl.complement, pieces.participle, pieces.auxiliary);
+    case 'PART_PERFECT': {
       const having = text(dutch({ infinitive: pieces.auxiliary }, 'participle', 'present', null, false));
       return having ? join(nl.complement, pieces.participle, having) : null;
     }
-    case 'gerund.past': return join('na', nl.complement, pieces.participle, 'te', pieces.auxiliary);
+    case 'GERUND_PERFECT': return join('na', nl.complement, pieces.participle, 'te', pieces.auxiliary);
   }
   return null;
 }

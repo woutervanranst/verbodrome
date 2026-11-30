@@ -1,15 +1,18 @@
+import type { Lang } from '../config/languages';
 import { tenseById } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
 import type { VerbDef } from '../config/verbs';
-import { verbByFr } from '../config/verbs';
-import { renderParts } from './engine';
+import { verbBy } from '../config/verbs';
+import { getSubjects, renderParts } from './engine';
 import { mistakes } from './distractors';
 import { formAt, verbForms } from './forms';
-import type { FrForm, VerbForms } from './forms';
+import type { Form, VerbForms } from './forms';
 import { dutchPrompt } from './prompt';
 
 export interface Selection {
-  /** French infinitives. */
+  /** The language that is practised; verbs and tenses are its ids. */
+  readonly language: Lang;
+  /** Infinitives. */
   readonly verbs: readonly string[];
   /** Tense ids (`mood.tense`). */
   readonly tenses: readonly string[];
@@ -47,9 +50,9 @@ export function categoryOf(kind: string): string {
 }
 
 /** The mistake in detail, naming the tense it was confused with: "verward met imparfait", "vorm van een andere persoon". */
-export function kindLabel(kind: string): string {
+export function kindLabel(language: Lang, kind: string): string {
   if (kind === 'persoon') return 'vorm van een andere persoon';
-  if (kind.startsWith('tijd:')) return `verward met ${tenseById(kind.slice(5))?.label ?? 'een andere tijd'}`;
+  if (kind.startsWith('tijd:')) return `verward met ${tenseById(language, kind.slice(5))?.label ?? 'een andere tijd'}`;
   return kind;
 }
 
@@ -78,18 +81,30 @@ export function shuffle<T>(items: readonly T[], random: Random): T[] {
   return out;
 }
 
-const IMPERATIVE_PERSON: Readonly<Record<string, string>> = { '2s': 'tu', '1p': 'nous', '2p': 'vous' };
+const PERSON_NAMES: Readonly<Record<string, string>> = {
+  '1s': '1e persoon enkelvoud', '2s': '2e persoon enkelvoud', '3s': '3e persoon enkelvoud',
+  '1p': '1e persoon meervoud', '2p': '2e persoon meervoud', '3p': '3e persoon meervoud',
+};
 
-/** "imparfait · vous", "impératif présent · tu", "participe passé". */
-export function describe(form: FrForm): string {
-  const who = form.subject ?? IMPERATIVE_PERSON[form.slot];
+/** Who a slot is, for a form that does not say it itself: the pronoun ("tu" for an imperative), or the person where the language has none (Latin). */
+export function personOf(language: Lang, slot: string): string | null {
+  if (slot === '-') return null;
+  const person = Number(slot[0]), number = slot[1] === 's' ? 'singular' : 'plural';
+  const subjects = getSubjects(language).filter(subject => subject.default && subject.person === person && subject.number === number);
+  const subject = subjects.find(candidate => /\.f$/.test(candidate.id) === slot.endsWith('.f')) ?? subjects[0];
+  return subject?.pronoun ?? PERSON_NAMES[slot.slice(0, 2)] ?? null;
+}
+
+/** "imparfait · vous", "impératif présent · tu", "participe passé", "imperfectum · 3e persoon meervoud". */
+export function describe(form: Form): string {
+  const who = form.subject ?? personOf(form.tense.language, form.slot);
   return who ? `${form.tense.label} · ${who}` : form.tense.label;
 }
 
 /** Forms of one verb that can be asked: in a selected tense, not excluded for the verb, and with a Dutch prompt. */
-export function askable(verb: VerbDef, tenses: ReadonlySet<string>): FrForm[] {
+export function askable(verb: VerbDef, tenses: ReadonlySet<string>): Form[] {
   let forms: VerbForms;
-  try { forms = verbForms(verb.fr); } catch { return []; }
+  try { forms = verbForms(verb); } catch { return []; }
   return forms.all.filter(form => tenses.has(form.tense.id)
     && !verb.exclude?.includes(form.tense.id)
     && dutchPrompt(verb, form.tense, form.slot) !== null);
@@ -99,7 +114,7 @@ export function askable(verb: VerbDef, tenses: ReadonlySet<string>): FrForm[] {
  * Does another selected tense of this verb produce the same Dutch prompt?
  * ("ik was" is both imparfait and passé simple.)
  */
-export function isAmbiguous(verb: VerbDef, target: FrForm, candidates: readonly FrForm[]): boolean {
+export function isAmbiguous(verb: VerbDef, target: Form, candidates: readonly Form[]): boolean {
   const prompt = dutchPrompt(verb, target.tense, target.slot);
   return candidates.some(other => other.tense.id !== target.tense.id
     && other.text !== target.text
@@ -113,7 +128,7 @@ const PERSONAL = new Set(['subject', 'reflexivePronoun']);
  * The subject would otherwise give the answer away; the verb after it is the real trap.
  * Null when the form has no subject to replace or the result cannot be built.
  */
-export function inPerson(forms: VerbForms, source: FrForm, slot: string): string | null {
+export function inPerson(forms: VerbForms, source: Form, slot: string): string | null {
   if (source.slot === slot) return source.text;
   if (source.subject === null) return null;
   const own = formAt(forms, source.tense.id, slot)?.form.parts.filter(part => PERSONAL.has(part.role));
@@ -121,7 +136,7 @@ export function inPerson(forms: VerbForms, source: FrForm, slot: string): string
   let used = 0;
   const parts = source.form.parts.map(part => PERSONAL.has(part.role) ? own[used++] : part);
   if (used !== own.length || parts.some(part => part === undefined)) return null;
-  return renderParts('fr', parts as FrForm['form']['parts']);
+  return renderParts(forms.language, parts as Form['form']['parts']);
 }
 
 export const DEFAULT_OPTION_COUNT = 10;
@@ -137,7 +152,7 @@ export function makeQuestion(
   optionCount = DEFAULT_OPTION_COUNT,
 ): Question | null {
   const tenses = new Set(selection.tenses);
-  const verbs = shuffle(selection.verbs.map(verbByFr).filter((verb): verb is VerbDef => verb !== undefined), random);
+  const verbs = shuffle(selection.verbs.map(lemma => verbBy(selection.language, lemma)).filter((verb): verb is VerbDef => verb !== undefined), random);
 
   for (let attempt = 0; attempt < 2; attempt++) {
     for (const verb of verbs) {
@@ -145,7 +160,7 @@ export function makeQuestion(
       if (!candidates.length) continue;
       const tenseId = pickOne([...new Set(candidates.map(form => form.tense.id))], random);
       const target = pickOne(candidates.filter(form => form.tense.id === tenseId), random);
-      const repeat = previous && previous.verb.fr === verb.fr && previous.tense.id === tenseId && previous.slot === target.slot;
+      const repeat = previous && previous.verb.lemma === verb.lemma && previous.tense.id === tenseId && previous.slot === target.slot;
       // First pass avoids repeating the previous question; a one-question selection may repeat.
       if (repeat && attempt === 0) continue;
       return build(verb, target, candidates, tenses, random, optionCount);
@@ -159,7 +174,7 @@ export function questionFor(
   selection: Selection, item: { readonly verb: string; readonly tense: string; readonly slot: string },
   random: Random = Math.random, optionCount = DEFAULT_OPTION_COUNT, earlier: Earlier | null = null,
 ): Question | null {
-  const verb = verbByFr(item.verb);
+  const verb = verbBy(selection.language, item.verb);
   if (!verb || !selection.verbs.includes(item.verb)) return null;
   const tenses = new Set(selection.tenses);
   const candidates = askable(verb, tenses);
@@ -176,12 +191,12 @@ interface Candidate {
   readonly kind?: string;
 }
 
-const asCandidate = (form: FrForm): Candidate => ({ text: form.text, label: describe(form) });
+const asCandidate = (form: Form): Candidate => ({ text: form.text, label: describe(form) });
 
 /** Every real form of the verb by its text. "je finis" is both présent and passé simple: it is named after the tense the learner knows best. */
-function realForms(forms: VerbForms, selected: ReadonlySet<string>): Map<string, FrForm> {
-  const familiarity = (form: FrForm): number => (selected.has(form.tense.id) ? 0 : 10) + LEVEL_RANK.indexOf(form.tense.level);
-  const real = new Map<string, FrForm>();
+function realForms(forms: VerbForms, selected: ReadonlySet<string>): Map<string, Form> {
+  const familiarity = (form: Form): number => (selected.has(form.tense.id) ? 0 : 10) + LEVEL_RANK.indexOf(form.tense.level);
+  const real = new Map<string, Form>();
   for (const form of [...forms.all].sort((x, y) => familiarity(x) - familiarity(y))) {
     if (!real.has(form.text)) real.set(form.text, form);
   }
@@ -189,7 +204,7 @@ function realForms(forms: VerbForms, selected: ReadonlySet<string>): Map<string,
 }
 
 /** Forms of other persons, said with the asked subject when it has one: only the verb may differ ("je partons"). */
-function recast(forms: VerbForms, target: FrForm, pool: readonly FrForm[]): Candidate[] {
+function recast(forms: VerbForms, target: Form, pool: readonly Form[]): Candidate[] {
   if (target.subject === null) return pool.map(asCandidate);
   return pool.flatMap(form => {
     if (form.subject === null || form.slot === target.slot) return [asCandidate(form)];
@@ -200,7 +215,7 @@ function recast(forms: VerbForms, target: FrForm, pool: readonly FrForm[]): Cand
 }
 
 /** A wrong answer as an option: a real form is named after its tense and person, anything else after its mistake. */
-function toOption(verb: VerbDef, target: FrForm, real: ReadonlyMap<string, FrForm>, candidate: Candidate): Option {
+function toOption(verb: VerbDef, target: Form, real: ReadonlyMap<string, Form>, candidate: Candidate): Option {
   const match = real.get(candidate.text);
   return {
     text: candidate.text,
@@ -216,8 +231,8 @@ function toOption(verb: VerbDef, target: FrForm, real: ReadonlyMap<string, FrFor
  * all real forms of the verb (other persons with their own subject included), other persons said
  * with the asked subject, and the made-up mistakes. Used to recognise a typed answer.
  */
-export function wrongAnswers(verb: VerbDef, target: FrForm, selected: ReadonlySet<string>): Option[] {
-  const forms = verbForms(verb.fr);
+export function wrongAnswers(verb: VerbDef, target: Form, selected: ReadonlySet<string>): Option[] {
+  const forms = verbForms(verb);
   const real = realForms(forms, selected);
   const others = forms.all.filter(form => form !== target);
   const seen = new Set(target.accepted);
@@ -231,10 +246,10 @@ export function wrongAnswers(verb: VerbDef, target: FrForm, selected: ReadonlySe
 }
 
 function build(
-  verb: VerbDef, target: FrForm, candidates: readonly FrForm[],
+  verb: VerbDef, target: Form, candidates: readonly Form[],
   selected: ReadonlySet<string>, random: Random, optionCount: number, earlier: Earlier | null = null,
 ): Question {
-  const forms = verbForms(verb.fr);
+  const forms = verbForms(verb);
   const prompt = dutchPrompt(verb, target.tense, target.slot)!;
   const showTense = isAmbiguous(verb, target, candidates);
   const real = realForms(forms, selected);
@@ -263,7 +278,7 @@ function build(
     }
   };
 
-  if (earlier) take([{ text: earlier.text, label: kindLabel(earlier.kind), kind: earlier.kind }], 1);
+  if (earlier) take([{ text: earlier.text, label: kindLabel(verb.language, earlier.kind), kind: earlier.kind }], 1);
   // A balanced first draw from what the learner is practising, then the rest of it.
   if (imperative) { take(errors, 5); take(otherPersons, 2); take(otherTenses, 2); }
   else { take(otherTenses, 4); take(otherPersons, 3); take(errors, 2); }

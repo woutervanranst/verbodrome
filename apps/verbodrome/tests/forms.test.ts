@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { formAt, verbForms } from '../src/trainer/forms';
+import * as forms from '../src/trainer/forms';
+import { formAt } from '../src/trainer/forms';
+
+const verbForms = (lemma: string) => forms.verbForms({ language: 'fr', lemma });
 
 describe('feminine answers in the accepted forms', () => {
   it('keeps the card masculine and accepts the feminine twin where the prompt leaves gender open', () => {

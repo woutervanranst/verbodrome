@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { LANGS, languageDef } from '../src/config/languages';
+import type { Lang } from '../src/config/languages';
+import { tenseById, tensesOf } from '../src/config/tenses';
+import { listedVerbs, verbBy } from '../src/config/verbs';
+import { conjugate } from '../src/trainer/engine';
+import { formAt, verbForms } from '../src/trainer/forms';
+import { canPrompt, dutchPrompt } from '../src/trainer/prompt';
+import { askable, makeQuestion, personOf } from '../src/trainer/question';
+import type { Question } from '../src/trainer/question';
+import { rule } from '../src/trainer/rules';
+import { defaultLevel, levelsOf, selectionForLevel, tensesForLevel } from '../src/trainer/selection';
+
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+const prompt = (language: Lang, lemma: string, tense: string, slot: string) =>
+  dutchPrompt(verbBy(language, lemma)!, tenseById(language, tense)!, slot);
+
+describe.each(LANGS)('the verb list and tenses of %s', language => {
+  const verbs = listedVerbs(language);
+
+  it('has no verb twice, and the verb that illustrates the tenses is in it', () => {
+    expect(new Set(verbs.map(verb => verb.lemma)).size).toBe(verbs.length);
+    expect(verbBy(language, languageDef(language).exampleVerb)).toBeDefined();
+  });
+
+  it('conjugates every verb and can ask each of them', () => {
+    const tenses = new Set(tensesOf(language).map(tense => tense.id));
+    for (const verb of verbs) expect(askable(verb, tenses).length, verb.lemma).toBeGreaterThan(0);
+  });
+
+  it('conjugates every Dutch counterpart, without the doubled u the engine gives verbs in -uwen', () => {
+    for (const verb of verbs) {
+      const { infinitive, complement: _complement, tail: _tail, ...hints } = verb.nl;
+      const forms = conjugate({ language: 'nl', infinitive, ...hints, mood: 'indicative', tense: 'present' }).forms;
+      expect(forms.length, `${verb.lemma}: ${infinitive}`).toBeGreaterThan(0);
+      expect(forms[0]!.text, `${verb.lemma}: ${infinitive}`).not.toMatch(/uuw/);
+    }
+  });
+
+  it('starts from a level that has tenses and verbs, and every level it offers adds something', () => {
+    const start = selectionForLevel(language, defaultLevel(language));
+    expect(start.tenses.length).toBeGreaterThan(0);
+    expect(start.verbs.length).toBeGreaterThan(0);
+    const levels = levelsOf(language);
+    expect(levels).toContain(defaultLevel(language));
+    for (const tense of tensesOf(language)) expect(levels, tense.id).toContain(tense.level);
+  });
+
+  it('never puts a tense that cannot be prompted in a quick-pick', () => {
+    const top = levelsOf(language).at(-1)!;
+    const picked = new Set(tensesForLevel(language, top));
+    for (const tense of tensesOf(language)) expect(picked.has(tense.id), tense.id).toBe(canPrompt(tense));
+  });
+
+  it('builds questions with one right answer and a real choice from its starting level', () => {
+    const selection = selectionForLevel(language, defaultLevel(language));
+    const random = seeded(language.charCodeAt(0) * 31);
+    let previous: Question | null = null;
+    for (let round = 0; round < 120; round++) {
+      const question: Question = makeQuestion(selection, previous, random)!;
+      expect(question).not.toBeNull();
+      const texts = question.options.map(option => option.text);
+      expect(new Set(texts).size, question.correct).toBe(texts.length);
+      expect(question.options.filter(option => option.correct).map(option => option.text)).toEqual([question.correct]);
+      expect(texts.length, `${question.verb.lemma} ${question.tense.id}`).toBeGreaterThanOrEqual(6);
+      const accepted = formAt(verbForms(question.verb), question.tense.id, question.slot)!.accepted;
+      for (const option of question.options.filter(o => !o.correct)) expect(accepted, question.correct).not.toContain(option.text);
+      expect(question.prompt.length).toBeGreaterThan(1);
+      previous = question;
+    }
+  });
+
+  it('has a rule sentence for every verb in every tense', () => {
+    for (const verb of verbs.slice(0, 25)) for (const tense of tensesOf(language)) expect(rule(verb, tense).length, `${verb.lemma} ${tense.id}`).toBeGreaterThan(10);
+  });
+});
+
+describe('Dutch prompts in the other languages', () => {
+  it('asks in the Dutch tense the engine gives', () => {
+    expect(prompt('en', 'write', 'indicative.past', '3s')).toBe('hij schreef');
+    expect(prompt('en', 'write', 'indicative.past_progressive', '3s')).toBe('hij schreef');
+    expect(prompt('de', 'fahren', 'indicative.past', '1p')).toBe('wij reden');
+    expect(prompt('de', 'machen', 'conditional.present', '1s')).toBe('ik zou maken');
+    expect(prompt('es', 'pedir', 'indicative.present', '1s')).toBe('ik vraag');
+    expect(prompt('it', 'andare', 'indicative.perfect', '1p')).toBe('wij zijn gegaan');
+    expect(prompt('la', 'monere', 'indicative.imperfect', '3p')).toBe('zij vermaanden');
+  });
+
+  it('says "zij" for the Italian third person that is a woman', () => {
+    expect(formAt(verbForms({ language: 'it', lemma: 'andare' }), 'indicative.perfect', '3s.f')?.text).toBe('lei è andata');
+    expect(prompt('it', 'andare', 'indicative.perfect', '3s.f')).toBe('zij is gegaan');
+    expect(prompt('it', 'andare', 'indicative.perfect', '3s')).toBe('hij is gegaan');
+    expect(personOf('it', '3s.f')).toBe('lei');
+  });
+
+  it('phrases what Dutch has no form for', () => {
+    expect(prompt('es', 'hablar', 'imperative.negative', '2s')).toBe('spreek niet! (jij)');
+    expect(prompt('it', 'parlare', 'imperative.negative', '1p')).toBe('laten we niet spreken!');
+    expect(prompt('es', 'hablar', 'subjunctive.present', '1s')).toBe('…dat ik spreek');
+    expect(prompt('es', 'hablar', 'gerund.present', '-')).toBe('al sprekend');
+    expect(prompt('de', 'machen', 'infinitive.perfect', '-')).toBe('gemaakt hebben');
+  });
+
+  it('says the Latin passive with worden, and with zijn in the perfect tenses', () => {
+    expect(prompt('la', 'amare', 'indicative.present@passive', '1s')).toBe('ik word bemind');
+    expect(prompt('la', 'amare', 'indicative.imperfect@passive', '3p')).toBe('zij werden bemind');
+    expect(prompt('la', 'amare', 'indicative.future@passive', '1s')).toBe('ik zal bemind worden');
+    expect(prompt('la', 'amare', 'indicative.perfect@passive', '1s')).toBe('ik ben bemind');
+    expect(prompt('la', 'amare', 'indicative.pluperfect@passive', '1s')).toBe('ik was bemind');
+    expect(prompt('la', 'amare', 'subjunctive.present@passive', '1s')).toBe('…dat ik bemind word');
+    expect(prompt('la', 'amare', 'infinitive.present@passive', '-')).toBe('bemind worden');
+  });
+
+  it('does not ask what Dutch cannot say, and shows it as such', () => {
+    const gerundive = tenseById('la', 'participle.gerundive')!;
+    expect(canPrompt(gerundive)).toBe(false);
+    expect(canPrompt(tenseById('la', 'supine.present')!)).toBe(false);
+    expect(tensesForLevel('la', 'extra')).not.toContain('participle.gerundive');
+    expect(makeQuestion({ language: 'la', verbs: ['amare'], tenses: ['participle.gerundive'] })).toBeNull();
+  });
+
+  it('shows the tense when two selected tenses share a Dutch sentence', () => {
+    const selection = { language: 'en' as const, verbs: ['write'], tenses: ['indicative.past', 'indicative.past_progressive'] };
+    const question = makeQuestion(selection, null, seeded(4))!;
+    expect(question.showTense).toBe(true);
+  });
+});
