@@ -13,9 +13,9 @@ export interface FeedbackNotes {
   /** What the engine notes about the asked tense, when its sentence was clear; with an ambiguous one it is part of that. */
   readonly tense: readonly string[];
   /**
-   * What the engine notes about the tense the learner answered instead, for the row with their
-   * answer. Null when the answer was no form of another tense, when the engine notes nothing, or
-   * when the note is already given with the ambiguity.
+   * For the row with the learner's answer, whenever it was a form of another tense: which tense that
+   * is and which one was asked, then what the engine notes about that tense, unless that is already
+   * given with the ambiguity. Null when the answer was no form of another tense.
    */
   readonly answered: string | null;
 }
@@ -25,9 +25,13 @@ const unique = (notes: readonly (string | null)[]): string[] => [...new Set(note
 export function feedbackNotes(question: Question, picked: Option): FeedbackNotes {
   const instead = picked.kind.startsWith(TENSE) ? tenseById(question.verb.language, picked.kind.slice(TENSE.length)) : undefined;
   const note = instead ? tenseNote(instead) : null;
-  if (!question.twins.length) return { ambiguity: [], tense: unique([question.note]), answered: note };
+  const answered = (alreadySaid: readonly string[]): string | null => instead
+    ? [`Je gaf de vorm van een andere tijd: ${instead.label} in plaats van ${question.tense.label}.`, note && !alreadySaid.includes(note) ? note : null]
+      .filter(Boolean).join(' ')
+    : null;
+  if (!question.twins.length) return { ambiguity: [], tense: unique([question.note]), answered: answered([]) };
   const shared = question.twins.map(twin =>
     `„${question.prompt}” is ook de vertaling van de ${twin.label} (${twin.text}). Daarom staat de tijd bij de vraag.`);
   const ambiguity = unique([...shared, question.note, ...question.twins.map(twin => twin.note)]);
-  return { ambiguity, tense: [], answered: note && !ambiguity.includes(note) ? note : null };
+  return { ambiguity, tense: [], answered: answered(ambiguity) };
 }
