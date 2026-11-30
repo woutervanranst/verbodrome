@@ -41,8 +41,8 @@ const v = (
  * the French infinitive, its Dutch counterpart, a group for the picker and the
  * level at which it is introduced. No conjugation tables live in this app.
  *
- * The list is the VerbodromeX French corpus plus a few school staples it lacks
- * (parler, venir, partir, sortir, attendre, comprendre). The Dutch counterparts
+ * The list is the French verbs of the engine's reference data plus a few school
+ * staples it lacks (parler, venir, partir, sortir, attendre, comprendre). The Dutch counterparts
  * are a first pass and deserve a review by a teacher.
  */
 export const VERBS: readonly VerbDef[] = [
