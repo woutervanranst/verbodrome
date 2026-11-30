@@ -1025,6 +1025,23 @@ is registered). Then:
 The files are validated on load (`tests/corpus/load.ts`): shape, hash, canonical order, and every mood, tense, subject
 slot, voice, agreement and query against the engine.
 
+### When a reference cell fails
+
+A change that makes `tests/corpus/reference.test.ts` fail names each failing cell: the dataset, the table id, the
+target, what is wrong (an expected form not generated, a form for an absent cell, an untagged extra form) and the forms
+the engine generated.
+
+1. Read the failing cell's label and the generated forms.
+2. Check the grammar authority the pack cites for the rule that made the form: `explain` (or the CLI's `--explain`)
+   shows each step with its citation, and the language's grammar page lists the sources.
+3. If the engine is wrong, fix the engine.
+4. If the engine is right, open an issue with the table id, the target and the authority (work and section, or URL)
+   that supports the engine's form. The reference data is maintained outside this repository and cannot be regenerated
+   from it; it is corrected there, and the corrected file arrives as a reviewed change.
+
+Never edit `tests/corpus/data/*.json` by hand: each file carries the hash of its own bytes, which the loader checks, so
+a hand edit fails the tests.
+
 ## 11. Tense equivalence
 
 `equivalentTenses(from, to, tense)` answers a trainer's question: a learner of `to` is shown a tense of `from`; which tense of `to` should the question ask for? It does not compare two languages directly. Each language maps every one of its catalogue tenses to weighted links to a closed inventory of 41 language-neutral concepts (`src/equivalence/concepts.ts`), and the derivation (`src/equivalence/derive.ts`) compares the two maps through those concepts. A pack is not involved: the maps read only the types of the registry, so the `./equivalence` subpath loads without the packs.

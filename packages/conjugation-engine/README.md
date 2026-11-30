@@ -68,7 +68,9 @@ npm run corpus:check     # the engine against the reference data (tests/corpus)
 
 The tests use checked-in data and make no network requests. The reference data, goldens and tooling are
 development-only and are not in the npm package. The reference data is maintained outside this repository and cannot be
-regenerated from it; [docs/grammar.md](docs/grammar.md#reference-data) describes it.
+regenerated from it; [docs/grammar.md](docs/grammar.md#reference-data) describes it, and
+[docs/pack-authoring.md](docs/pack-authoring.md#when-a-reference-cell-fails) says what to do when a change makes a
+reference cell fail.
 
 ## Known limits
 
@@ -129,6 +131,10 @@ The grammar page of each language lists its limits in full. In short:
 
 ## Sources and licences
 
+The repository is licensed CC BY-NC 4.0 (the `LICENSE` file at its root), except the `wiktionary` datasets inside
+`tests/corpus/data/es.json`, `it.json` and `la.json`: they are adapted from English Wiktionary tables, are licensed
+CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), and are not under the repository licence.
+
 The rules cite the grammars and dictionaries they come from; each pack's `sources.ts` and its grammar page list them:
 
 - French: the Dictionnaire de l'Académie française (9th edition), the 1990 *Rectifications de l'orthographe*, the OQLF's
@@ -156,7 +162,7 @@ Third-party material in the repository:
   Nederlandse Taal, © Nederlandse Taalunie (woordenlijst.org)".
 - **Wiktionary.** The reference data of Spanish, Italian and Latin (`tests/corpus/data/es.json`, `it.json`, `la.json`)
   includes a `wiktionary` dataset adapted from English Wiktionary conjugation tables, CC BY-SA 4.0
-  (https://creativecommons.org/licenses/by-sa/4.0/). Attribution: English Wiktionary contributors; adapted (parsed into
+  (https://creativecommons.org/licenses/by-sa/4.0/), not the repository's CC BY-NC 4.0. Attribution: English Wiktionary contributors; adapted (parsed into
   cells, and cells corrected where the grammars and dictionaries the engine cites differ). Each dataset records the
   licence, the attribution, the retrieval date, the module revisions and the title and revision of every page. It is
   test data and is not in the npm package.

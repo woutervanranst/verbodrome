@@ -16,7 +16,8 @@ compared through a macron-insensitive key.
   contributors; adapted: the Latin conjugation tables were parsed into cells; 565 cells were then corrected where the
   grammars and dictionaries the engine cites differ. The tables of 63 pages at pinned revisions are the `wiktionary`
   dataset of `tests/corpus/data/la.json`, which records each page's title, revision, URL and history URL. Wiktionary is
-  data, never a rule's citation or a correction's authority.
+  data, never a rule's citation or a correction's authority. The `wiktionary` dataset of `tests/corpus/data/la.json` is adapted English Wiktionary material under
+  CC BY-SA 4.0 and is not under the repository licence (CC BY-NC 4.0, the `LICENSE` file at the repository root).
 - **The reference tables** (18 verbs) are maintained outside this repository and published as final lists (see
   "Reference data").
 
@@ -124,7 +125,8 @@ only the attested cells (`la.avail.not-attested`).
 ## Reference data
 
 - **Reference tables:** 18 tables, 3,330 cells (3,312 compared, 18 unmodelled gerund rows that repeat the infinitive),
-  compared at two levels: without vowel length (the engine's comparison key) and exactly. 254 cells were corrected
+  compared exactly; a failing cell also reports whether it fails without vowel length (the engine's comparison key).
+  254 cells were corrected
   before publication, against A&G, Bennett or Lewis and Short: 107 in their forms or availability, 147 in vowel length
   only, among them the perfect subjunctive's -erīs, -erīmus, -erītis, where A&G prints -eris (p. 93), Bennett §101
   -erīs, and the engine follows Bennett. Extra forms must carry a variant tag.
