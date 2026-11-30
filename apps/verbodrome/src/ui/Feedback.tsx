@@ -28,7 +28,7 @@ function Marked({ parts, className }: { parts: [string, string, string]; classNa
   return <>{parts[0]}{parts[1] && <mark className={className}>{parts[1]}</mark>}{parts[2]}</>;
 }
 
-const NO_NOTES: FeedbackNotes = { ambiguity: [], other: [] };
+const NO_NOTES: FeedbackNotes = { ambiguity: [], tense: [] };
 
 /** The tense laid out like a classic table: singular left, plural right. */
 function tableRows(forms: readonly Form[]): (Form | null)[][] {
@@ -52,8 +52,8 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
     const target = wrong ? formAt(verbForms(question.verb), question.tense.id, question.slot) : undefined;
     return target ? explainForm(language, target.form) : [];
   }, [question, wrong, language]);
-  // Why the tense was named with the question, and what else the engine notes about the tenses involved.
-  const notes = useMemo(() => wrong ? feedbackNotes(question, picked) : NO_NOTES, [question, picked, wrong]);
+  // Why the tense was named with the question, or what the engine notes about the asked tense.
+  const notes = useMemo(() => wrong ? feedbackNotes(question) : NO_NOTES, [question, wrong]);
   const rows = useMemo(
     () => tableRows(verbForms(question.verb).byTense.get(question.tense.id) ?? []),
     [question],
@@ -122,7 +122,12 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
             ))}
           </div>
         )}
-        {notes.other.map(note => <p className="sheet__note" key={note}>{note}</p>)}
+        {notes.tense.length > 0 && (
+          <div className="how">
+            <p className="how__title">Over de <span lang={language}>{question.tense.label}</span></p>
+            {notes.tense.map(note => <p className="how__text" key={note}>{note}</p>)}
+          </div>
+        )}
 
         <button type="button" className="btn btn--link" onClick={onToggleTable} aria-expanded={tableOpen}>
           {tableOpen ? 'Verberg vervoeging' : 'Toon alle vormen'}

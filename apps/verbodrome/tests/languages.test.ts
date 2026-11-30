@@ -181,21 +181,17 @@ describe('Dutch prompts in the other languages', () => {
     expect([future.showTense, future.twins]).toEqual([false, []]);
   });
 
-  it('explains an ambiguous sentence in the feedback, whatever the wrong answer was', () => {
+  it('explains an ambiguous sentence in the feedback, and else says what the engine notes about the asked tense', () => {
     const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
-    const answer = (text: string, kind: string) => ({ text, correct: false, label: '', nl: null, kind });
-    const ambiguity = ['„ik sprak” is ook de vertaling van de passato remoto (io parlai). Daarom staat de tijd bij de vraag.', remoto];
-    // Answered with something that has nothing to do with the ambiguity: it is explained all the same.
-    expect(feedbackNotes(imperfect, answer('io parlavvo', 'spelling'))).toEqual({ ambiguity, other: [] });
-    // The note about the passato remoto is said once, also when that is the tense that was answered.
-    expect(feedbackNotes(imperfect, answer('io parlai', 'tense:indicative.simple_past'))).toEqual({ ambiguity, other: [] });
-    // What the engine notes about the tense answered instead comes apart from the ambiguity.
-    expect(feedbackNotes(imperfect, answer('io ho parlato', 'tense:indicative.perfect')))
-      .toEqual({ ambiguity, other: [expect.stringMatching(/^In Noord-Italië/)] });
-    // A clear sentence has no ambiguity to explain.
+    expect(feedbackNotes(imperfect)).toEqual({
+      ambiguity: ['„ik sprak” is ook de vertaling van de passato remoto (io parlai). Daarom staat de tijd bij de vraag.', remoto],
+      tense: [],
+    });
+    // A clear sentence has no ambiguity to explain: only the note about the tense itself, if there is one.
     const future = questionFor(italian, { verb: 'parlare', tense: 'indicative.future', slot: '1s' })!;
-    expect(feedbackNotes(future, answer('io ho parlato', 'tense:indicative.perfect')))
-      .toEqual({ ambiguity: [], other: [expect.stringMatching(/^De toekomende tijd/), expect.stringMatching(/^In Noord-Italië/)] });
+    expect(feedbackNotes(future)).toEqual({ ambiguity: [], tense: ['De toekomende tijd drukt ook een vermoeden uit (sarà vero).'] });
+    const present = questionFor({ ...italian, tenses: ['indicative.present'] }, { verb: 'parlare', tense: 'indicative.present', slot: '1s' })!;
+    expect(feedbackNotes(present)).toEqual({ ambiguity: [], tense: [] });
   });
 });
 
