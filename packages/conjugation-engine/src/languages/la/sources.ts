@@ -4,7 +4,7 @@ import { latinEntries } from './lexicon.js';
 import type { latinRules } from './rules.js';
 import { agScanUrl, agTextUrl, bennettUrl, lsUrl } from './urls.js';
 
-/** The works Latin rules cite (GD §1.1). Wiktionary and the scraped corpus are data, never cited for a rule. */
+/** The works Latin rules cite (GD §1.1). Wiktionary and the reference data are data, never cited for a rule. */
 export const latinWorks = {
   ag: {
     id: 'ag', title: 'New Latin Grammar (ed. M. Ayer, Dickinson College Commentaries, 2014)',

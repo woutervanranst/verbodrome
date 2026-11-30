@@ -1,7 +1,7 @@
 /**
  * The Latin lexicon's data and the types it is written in (GD §5). Principal parts are transcribed from the 1903 print
  * of Allen & Greenough (page scans on DCC), checked against Lewis & Short via Logeion where A&G is silent; every entry
- * records how it was checked in `checked`. Nothing is copied from the scraped corpus or from Wiktionary.
+ * records how it was checked in `checked`. Nothing is copied from the reference data or from Wiktionary.
  *
  * Normalisations of the print (reported, not silent): breves are not written (ĕs → es, cecĭdī → cecidī, fīdĕre →
  * fīdere); a final -o / -i of a first principal part that the print left without its macron is written long (lūdō,

@@ -9,7 +9,7 @@ const compared = comparedCells('en', reference);
 const participle = (infinitive: string) => compared.find(({ table, cell }) => table.infinitive === infinitive && cell.mood === 'participle' && cell.tense === 'past')!;
 
 describe('English reference guards', () => {
-  it('pins the cells of each target the source blocks name wrongly, and the cells compared by region', () => {
+  it('pins the cells of the subjunctive perfect and past and the present participle, and the cells compared by region', () => {
     const counts = cellsPerTarget(reference.tables);
     expect([counts.get('subjunctive.perfect'), counts.get('subjunctive.past'), counts.get('participle.present')]).toEqual([870, 870, 145]);
     expect(compared.filter(({ cell }) => cell.byRegion)).toHaveLength(172);

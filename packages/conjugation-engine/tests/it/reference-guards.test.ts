@@ -1,4 +1,4 @@
-/** Guards over the Italian reference data: its final forms where the source differs, and tagged extra forms. */
+/** Guards over the Italian reference data: its final forms where the grammars differ, and tagged extra forms. */
 import { describe, expect, it } from 'vitest';
 import { resolvedTargetKey } from '../../src/catalogue.js';
 import type { ConjugatedForm } from '../../src/types.js';

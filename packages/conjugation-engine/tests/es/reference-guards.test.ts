@@ -27,7 +27,7 @@ describe('Spanish reference guards', () => {
     expect(getCatalogue('es').map(entry => `${entry.mood}.${entry.tense}`).filter(id => !covered.has(id))).toEqual([]);
   });
 
-  it('has the cells of each target the source columns name wrongly: six per verb, one for the gerunds', () => {
+  it('has the cells of the compound tenses and the gerunds: six per verb, one for each gerund', () => {
     const counts = cellsPerTarget(reference.tables);
     expect(['indicative.past_anterior', 'indicative.future_perfect', 'subjunctive.past', 'subjunctive.future_perfect', 'gerund.present', 'gerund.past']
       .map(target => counts.get(target))).toEqual([534, 534, 534, 534, 89, 89]);

@@ -11,7 +11,7 @@ export interface DatasetSettings {
   readonly requireTaggedExtras: boolean;
   /** The engine must declare every absent cell's target unavailable. */
   readonly declaredUnavailable: boolean;
-  /** Every table has this many cells (reference data, one page layout per language). */
+  /** Every table has this many cells (reference data, one table layout per language). */
   readonly cellsPerTable?: number;
   /** The untagged extras reviewed one by one for this language. */
   acceptsUntagged?(form: ConjugatedForm, table: Table): boolean;

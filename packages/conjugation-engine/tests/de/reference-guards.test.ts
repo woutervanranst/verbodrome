@@ -83,7 +83,7 @@ describe('German reference guards', () => {
     expect(new Set(cells.flatMap(cell => cell.subject ?? []))).toEqual(new Set(['1sg', '2sg', '3sg', '1pl', '2pl', '3pl', '2.formal']));
   });
 
-  it('has 834 cells (six per verb) of each Konjunktiv target the page headings name wrongly', () => {
+  it('has 834 cells (six per verb) of each compound Konjunktiv and würde target', () => {
     const counts = cellsPerTarget(reference.tables);
     for (const target of ['subjunctive.past', 'conditional.present', 'subjunctive.perfect', 'subjunctive.pluperfect', 'conditional.past']) {
       expect(counts.get(target), target).toBe(834);

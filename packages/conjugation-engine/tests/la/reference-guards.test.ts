@@ -18,7 +18,7 @@ describe('Latin reference guards', () => {
   it('compares at two levels: without vowel length (the engine\'s comparison key), then exactly', () => {
     expect(settings.la.reference?.looseKey?.('amāverīs')).toBe(normalizeForComparison('la', 'amāverīs'));
     expect(settings.la.reference?.looseKey?.('amāverīs')).toBe('amaveris');
-    // The ledger that changes vowel length only, and the one that changes forms.
+    // The corrections that changed vowel length only, and those that changed forms.
     expect(dataset('la', 'reference')?.counts.correctedByKind).toEqual({ form: 107, vowelLength: 147 });
     const compared = comparedCells('la', reference).filter(({ cell }) => !cell.absent);
     const key = (text: string) => normalizeForComparison('la', text);
