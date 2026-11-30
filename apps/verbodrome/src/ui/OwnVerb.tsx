@@ -77,7 +77,7 @@ export function OwnVerb({ language, query, onAdd }: OwnVerbProps) {
       {check?.status === 'ok' && (
         <div className={`result ${check.source === 'lexicon' ? 'result--ok' : 'result--guess'}`}>
           <p className="result__head">
-            {check.source === 'lexicon' ? 'Onregelmatig werkwoord uit de woordenlijst. Zo wordt het vervoegd:' : 'Vervoegd als een regelmatig werkwoord.'}
+            {check.source === 'lexicon' ? 'Bekend werkwoord uit de woordenlijst. Zo wordt het vervoegd:' : 'Vervoegd als een regelmatig werkwoord.'}
           </p>
           {check.source === 'regular' && <p>Kijk de vormen na: een onregelmatig werkwoord dat niet in de woordenlijst staat, wordt niet herkend.</p>}
           <div className="preview">
