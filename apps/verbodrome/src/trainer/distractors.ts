@@ -1,6 +1,8 @@
 import { conjugate, renderParts } from './engine';
 import type { ConjugationPart } from 'conjugation-engine';
-import { formAt } from './forms';
+import { languageDef } from '../config/languages';
+import type { Lang } from '../config/languages';
+import { formAt, verbForms } from './forms';
 import type { Form, VerbForms } from './forms';
 
 /** A deliberately wrong answer and the Dutch name of the mistake it represents. */
@@ -60,10 +62,117 @@ function otherAuxiliary(auxiliary: ConjugationPart): ConjugationPart | null {
  * wrong forms; that is this module's job.
  */
 export function mistakes(forms: VerbForms, target: Form): Mistake[] {
-  // Only French has typical mistakes of its own so far; the other languages are asked with real forms.
-  const made = forms.language === 'fr' ? french(forms, target) : [];
+  const made = forms.language === 'fr' ? french(forms, target) : general(forms, target);
   const seen = new Set<string>(target.accepted);
   return made.filter(mistake => !seen.has(mistake.text) && !!seen.add(mistake.text));
+}
+
+/** The infinitive ending a regular class is recognised by, longest first. */
+const ENDINGS: Readonly<Partial<Record<Lang, readonly string[]>>> = {
+  es: ['ar', 'er', 'ir'], it: ['are', 'ere', 'ire'], de: ['en', 'n'], en: [''], la: ['are', 'ere', 'ire'],
+};
+/** Latin: the conjugation whose endings a learner mixes this one up with. */
+const NEIGHBOUR: Readonly<Record<string, string>> = { first: 'second', second: 'first', third: 'fourth', thirdIo: 'fourth', fourth: 'third' };
+
+const unaccented = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC');
+
+function stemOf(language: Lang, infinitive: string): string | null {
+  const plain = unaccented(infinitive).replace(/se$/, match => language === 'es' ? '' : match);
+  const ending = ENDINGS[language]?.find(candidate => plain.endsWith(candidate));
+  return ending === undefined ? null : plain.slice(0, plain.length - ending.length);
+}
+
+/**
+ * The form a learner makes who conjugates the verb like a regular one: the stem of its infinitive
+ * with what the regular model verb has after its own stem ("wir fahrten", "he writed", "yo pedo").
+ * For Latin the model is that of a neighbouring conjugation ("monābant").
+ */
+function onModel(forms: VerbForms, target: Form, lexical: ConjugationPart): string | null {
+  const { language } = forms;
+  const { models } = languageDef(language);
+  const stem = stemOf(language, forms.infinitive);
+  if (stem === null) return null;
+  const key = language === 'la' ? NEIGHBOUR[forms.analysis.classification]
+    : language === 'de' ? 'n'
+    : ENDINGS[language]?.find(ending => unaccented(forms.infinitive).replace(/se$/, '').endsWith(ending));
+  const model = key === undefined ? undefined : models[key];
+  if (!model || model === forms.infinitive) return null;
+  let pattern: Form | undefined;
+  try { pattern = formAt(verbForms({ language, lemma: model }), target.tense.id, target.slot); } catch { return null; }
+  const word = pattern?.form.parts.findLast(isLexical)?.text;
+  const modelStem = stemOf(language, model);
+  if (!word || modelStem === null) return null;
+  // German builds its participle around the stem: ge-mach-t.
+  const lead = language === 'de' && word.startsWith(`ge${modelStem}`) ? 'ge' : '';
+  if (!unaccented(word).startsWith(lead + modelStem)) return null;
+  let rest = word.slice(lead.length + modelStem.length);
+  // English drops a silent e before an ending that starts with one: write + ed is "writed".
+  if (language === 'en' && stem.endsWith('e') && rest.startsWith('e')) rest = rest.slice(1);
+  const made = lead + stem + rest;
+  return made === lexical.text ? null : made;
+}
+
+/** The same auxiliary slot from the other auxiliary verb of the language (haben for sein, avere for essere). */
+function swappedAuxiliary(language: Lang, auxiliary: ConjugationPart): ConjugationPart | null {
+  const pair = languageDef(language).auxiliaries;
+  if (!pair || !auxiliary.lemma || !pair.includes(auxiliary.lemma)) return null;
+  const other = pair[0] === auxiliary.lemma ? pair[1] : pair[0];
+  const { mood, tense, person, number } = auxiliary.features;
+  if (!mood || !tense) return auxiliary.features.verbForm === 'infinitive' ? { ...auxiliary, text: other, lemma: other } : null;
+  try {
+    const found = conjugate({ language, infinitive: other, mood, tense, ...(person && number ? { person, number } : {}) }).forms;
+    const verb = (found.find(form => form.preferred && form.target.gender !== 'feminine') ?? found[0])?.parts.find(isLexical);
+    return verb ? { ...verb, role: 'auxiliary' } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Typical mistakes that work the same way in every language but French, which has its own below:
+ * the other auxiliary, the infinitive for the participle, the verb conjugated as a regular one,
+ * a mark left off a letter, and for German a prefix that stays attached or a participle without ge-.
+ */
+function general(forms: VerbForms, target: Form): Mistake[] {
+  const { language } = forms;
+  const out: Mistake[] = [];
+  const parts = target.form.parts;
+  const render = (changed: readonly ConjugationPart[]): string => renderParts(language, changed);
+  const lexicalAt = parts.findLastIndex(isLexical);
+  const lexical = parts[lexicalAt];
+  const replace = (index: number, part: ConjugationPart): ConjugationPart[] => parts.map((old, at) => at === index ? part : old);
+
+  const auxiliaryAt = parts.findIndex(part => part.role === 'auxiliary' && !!languageDef(language).auxiliaries?.includes(part.lemma ?? ''));
+  const auxiliary = parts[auxiliaryAt];
+  if (auxiliary && lexical?.features.verbForm === 'pastParticiple') {
+    const other = swappedAuxiliary(language, auxiliary);
+    if (other) out.push({ text: render(replace(auxiliaryAt, other)), label: 'verkeerd hulpwerkwoord' });
+  }
+
+  // A regular verb rebuilt on its own model is itself; Latin borrows the endings of another conjugation instead.
+  if (lexical && (language === 'la' || forms.analysis.classificationSource !== 'regularRule')) {
+    const regular = onModel(forms, target, lexical);
+    if (regular) out.push({ text: render(replace(lexicalAt, { ...lexical, text: regular })), label: language === 'la' ? 'uitgangen van een andere conjugatie' : 'regelmatig vervoegd' });
+  }
+
+  if (language === 'de' && lexical) {
+    const particleAt = parts.findIndex(part => part.role === 'particle');
+    const particle = parts[particleAt];
+    if (particle && lexical.features.verbForm === 'finite') {
+      const joined = parts.filter((_, at) => at !== particleAt).map(part => part === lexical ? { ...lexical, text: particle.text + lexical.text } : part);
+      out.push({ text: render(joined), label: 'voorvoegsel niet gescheiden' });
+    }
+    if (lexical.features.verbForm === 'pastParticiple' && /^ge.{3,}/.test(lexical.text)) {
+      out.push({ text: render(replace(lexicalAt, { ...lexical, text: lexical.text.slice(2) })), label: 'ge- vergeten' });
+    }
+  }
+
+  // Latin length marks never count, so leaving them off is no mistake.
+  if (language !== 'la') {
+    const stripped = unaccented(target.text);
+    if (stripped !== target.text) out.push({ text: stripped, label: language === 'de' ? 'umlaut vergeten' : 'accent vergeten' });
+  }
+  return out;
 }
 
 function french(forms: VerbForms, target: Form): Mistake[] {
