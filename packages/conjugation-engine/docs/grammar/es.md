@@ -148,7 +148,7 @@ dataset of `tests/corpus/data/es.json` (CC BY-SA 4.0, `https://creativecommons.o
 Wiktionary contributors, adapted: parsed into cells with voseo columns omitted, and 56 cells corrected where the RAE's
 works differ: `bendecir` without adjectival `bendito`, `nevar` modelled as impersonal 3sg only; each page's title,
 revision, URL and history URL recorded). They are compared with the extra-forms guard, and an absent cell must be
-declared unavailable. Wiktionary is data, never a rule's citation or a correction's authority. The comparison caught
+declared unavailable. The `wiktionary` dataset of `tests/corpus/data/es.json` is adapted English Wiktionary material under CC BY-SA 4.0 and is not under the repository licence (CC BY-NC 4.0, the `LICENSE` file at the repository root). Wiktionary is data, never a rule's citation or a correction's authority. The comparison caught
 one engine bug: `desovar` was conjugated as `deshuevo`, whereas it is regular (`desovo`).
 
 ## Lexicon verification

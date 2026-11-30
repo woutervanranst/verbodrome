@@ -68,7 +68,9 @@ lui and lei are slots with a gender (`genderedTargets`), which their forms carry
 - **Wiktionary:** English Wiktionary tables for 63 pinned pages, 3,361 cells (6 unmodelled reflexive participles with
   enclitic), in the `wiktionary` dataset of `tests/corpus/data/it.json` (CC BY-SA 4.0, English Wiktionary contributors,
   adapted: parsed into cells and their stress marks removed; 47 cells and 4 auxiliary sets corrected where Treccani
-  differs; each page's title, revision and history URL recorded). The comparison found five engine defects, which were
+  differs; each page's title, revision and history URL recorded). The `wiktionary` dataset of `tests/corpus/data/it.json` is adapted English Wiktionary material under
+  CC BY-SA 4.0 and is not under the repository licence (CC BY-NC 4.0, the `LICENSE` file at the repository root).
+  The comparison found five engine defects, which were
   fixed in the engine with tests:
   - the future of verbs with two unstressed stems (cuocerò);
   - three present participles (udiente, dormiente, offerente);

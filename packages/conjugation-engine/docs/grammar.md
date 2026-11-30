@@ -35,7 +35,8 @@ each cell names a target and exactly one expectation: the forms the engine must 
 form), or `unmodelled` (the engine does not model what the cell shows; it is counted, never compared). Each table also
 names the engine queries that answer its cells. The data is maintained outside this repository and cannot be
 regenerated from it: a new version arrives as new files and is reviewed like code. The Spanish, Italian and Latin files
-also hold a Wiktionary dataset, with its licence and attribution (see the README).
+also hold a Wiktionary dataset, with its licence and attribution ([Sources and licences](../README.md#sources-and-licences)).
+When a change makes a reference cell fail, see [When a reference cell fails](pack-authoring.md#when-a-reference-cell-fails).
 
 The `reference` datasets per language (`tests/docs.test.ts` checks this table against each file's `counts`):
 
@@ -68,7 +69,7 @@ target unavailable. A language with the extra-forms guard also fails any generat
 has no variant tag (a pattern, a region, a usage other than standard, or an orthography other than `both`), unless its
 settings excuse it (German: a form labelled with a condition, and 30 reviewed forms its tests pin); only forms in the
 same resolved target (gender, agreement, voice and subject included) as a form that is expected are looked at, so the
-other gender of a compound form is not an extra. French and Dutch do not opt in. Latin is compared twice: without
-vowel length, then exactly.
+other gender of a compound form is not an extra. French and Dutch do not opt in. Latin is compared exactly; a failing
+Latin cell also reports whether it fails without vowel length.
 
 Ordinary tests and CI use the checked-in reference data and never fetch anything.
