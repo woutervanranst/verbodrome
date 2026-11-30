@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { questionFor } from '../src/trainer/question';
 import type { Question } from '../src/trainer/question';
 import { classify } from '../src/trainer/typed';
+import { mistakeLine } from '../src/trainer/notes';
 
 const selection = {
+  language: 'fr' as const,
   verbs: ['écrire', 'aller', 'partir', 'payer', 'céder'],
   tenses: ['indicative.present', 'indicative.perfect', 'indicative.imperfect', 'indicative.future', 'imperative.present'],
 };
@@ -30,50 +32,95 @@ describe('typed answers', () => {
   it("labels another person's form, said with its own subject or with the asked one", () => {
     const question = ask('partir', 'indicative.present', '1s');
     const own = check(question, 'nous partons');
-    expect(own).toMatchObject({ correct: false, kind: 'persoon', text: 'nous partons' });
+    expect(own).toMatchObject({ correct: false, kind: 'person', text: 'nous partons' });
     expect(own.label).toContain('nous');
     expect(own.nl).not.toBeNull();
-    expect(check(question, 'je partons')).toMatchObject({ correct: false, kind: 'persoon', label: 'vorm van nous' });
+    expect(check(question, 'je partons')).toMatchObject({ correct: false, kind: 'person', label: 'vorm van nous' });
+  });
+
+  it('says once what is wrong with an answer, and whose form it is', () => {
+    const question = ask('partir', 'indicative.present', '1s');
+    // Another person's form, with its own subject or with the asked one: the mistake, then whose form.
+    expect(mistakeLine(check(question, 'nous partons'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van nous' });
+    expect(mistakeLine(check(question, 'je partons'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van nous' });
+    // Another tense of the asked person: only that; the tense itself is named in the line under the answer.
+    expect(check(question, 'je partais')).toMatchObject({ kind: 'tense:indicative.imperfect', person: null });
+    expect(mistakeLine(check(question, 'je partais'))).toEqual({ category: 'verkeerde tijd', detail: null });
+    // Another tense and another person.
+    expect(mistakeLine(check(question, 'nous partions'))).toEqual({ category: 'verkeerde tijd', detail: 'vorm van nous' });
+    // A made-up mistake is its own name.
+    expect(mistakeLine(check(question, 'je parts'))).toMatchObject({ detail: null });
+    expect(check(question, 'je pars').person).toBeNull();
   });
 
   it('labels a form of another tense with that tense', () => {
     expect(check(ask('aller', 'indicative.perfect', '1p'), 'nous allions'))
-      .toMatchObject({ correct: false, kind: 'tijd:indicative.imperfect', text: 'nous allions' });
+      .toMatchObject({ correct: false, kind: 'tense:indicative.imperfect', text: 'nous allions' });
   });
 
   it('recognises the mistakes the cards are made of', () => {
     expect(check(ask('aller', 'indicative.perfect', '1s'), "j'ai allé"))
-      .toMatchObject({ correct: false, kind: 'verkeerd hulpwerkwoord', label: 'verkeerd hulpwerkwoord', nl: null });
+      .toMatchObject({ correct: false, kind: 'auxiliary', label: 'verkeerd hulpwerkwoord', nl: null });
   });
 
   it('counts a missing accent as "accent vergeten", the same category as the card', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), "j'ecris"))
-      .toMatchObject({ correct: false, kind: 'accent vergeten', label: 'accent vergeten', text: "j'ecris" });
+      .toMatchObject({ correct: false, kind: 'accent-missing', label: 'accent vergeten', text: "j'ecris" });
     expect(check(ask('écrire', 'imperative.present', '2s'), 'ecris'))
-      .toMatchObject({ correct: false, kind: 'accent vergeten', text: 'ecris !' });
+      .toMatchObject({ correct: false, kind: 'accent-missing', text: 'ecris !' });
     // One of two accents left out is still a forgotten accent.
     expect(check(ask('céder', 'indicative.perfect', '1s'), "j'ai céde"))
-      .toMatchObject({ correct: false, kind: 'accent vergeten', text: "j'ai céde" });
+      .toMatchObject({ correct: false, kind: 'accent-missing', text: "j'ai céde" });
   });
 
   it('counts a different accent as "verkeerd accent"', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), "j'êcris"))
-      .toMatchObject({ correct: false, kind: 'verkeerd accent', label: 'verkeerd accent', nl: null, text: "j'êcris" });
+      .toMatchObject({ correct: false, kind: 'accent-wrong', label: 'verkeerd accent', nl: null, text: "j'êcris" });
   });
 
   it('names the bigger mistake when a wrong tense also lacks an accent', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), "j'ecrivais"))
-      .toMatchObject({ correct: false, kind: 'tijd:indicative.imperfect', text: "j'ecrivais" });
+      .toMatchObject({ correct: false, kind: 'tense:indicative.imperfect', text: "j'ecrivais" });
   });
 
   it('calls anything else a spelling mistake and keeps what was typed', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), 'Je  écris'))
-      .toEqual({ text: 'je écris', correct: false, label: 'spelfout', nl: null, kind: 'spelfout' });
+      .toEqual({ text: 'je écris', correct: false, label: 'spelfout', nl: null, person: null, kind: 'spelling' });
+    // Spelling mistakes on French imperatives do not get a fake exclamation mark appended.
+    expect(check(ask('écrire', 'imperative.present', '2s'), 'zzz'))
+      .toEqual({ text: 'zzz', correct: false, label: 'spelfout', nl: null, person: null, kind: 'spelling' });
+  });
+});
+
+describe('pro-drop typed answers in Spanish and Italian', () => {
+  it('accepts subjectless answers in Spanish and Italian, including reflexives and subjunctives', () => {
+    const esSel = { language: 'es' as const, verbs: ['estar', 'haber', 'hablar', 'levantarse'], tenses: ['indicative.present', 'indicative.simple_past', 'subjunctive.present'] };
+    const itSel = { language: 'it' as const, verbs: ['stare', 'parlare'], tenses: ['indicative.present', 'indicative.future', 'subjunctive.present'] };
+
+    expect(classify(questionFor(esSel, { verb: 'haber', tense: 'indicative.simple_past', slot: '2p' })!, 'hubisteis', esSel.tenses).correct).toBe(true);
+    expect(classify(questionFor(esSel, { verb: 'hablar', tense: 'subjunctive.present', slot: '1s' })!, 'que hable', esSel.tenses).correct).toBe(true);
+    expect(classify(questionFor(esSel, { verb: 'levantarse', tense: 'indicative.present', slot: '1s' })!, 'me levanto', esSel.tenses).correct).toBe(true);
+    expect(classify(questionFor(itSel, { verb: 'stare', tense: 'indicative.future', slot: '1s' })!, 'starò', itSel.tenses).correct).toBe(true);
+    expect(classify(questionFor(itSel, { verb: 'parlare', tense: 'subjunctive.present', slot: '1s' })!, 'parli', itSel.tenses).correct).toBe(true);
+  });
+
+  it('classifies accent slips, regularisations and wrong-person traps without a subject pronoun', () => {
+    const esSel = { language: 'es' as const, verbs: ['estar', 'hablar'], tenses: ['indicative.present', 'indicative.imperfect'] };
+    const itSel = { language: 'it' as const, verbs: ['stare'], tenses: ['indicative.future'] };
+
+    expect(classify(questionFor(esSel, { verb: 'hablar', tense: 'indicative.present', slot: '2p' })!, 'hablais', esSel.tenses))
+      .toMatchObject({ correct: false, kind: 'accent-missing', text: 'hablais' });
+    expect(classify(questionFor(esSel, { verb: 'estar', tense: 'indicative.present', slot: '3p' })!, 'estan', esSel.tenses))
+      .toMatchObject({ correct: false, kind: 'regularised', text: 'estan' });
+    expect(classify(questionFor(esSel, { verb: 'hablar', tense: 'indicative.present', slot: '2s' })!, 'hablo', esSel.tenses))
+      .toMatchObject({ correct: false, kind: 'person', person: 'yo', text: 'hablo' });
+    expect(classify(questionFor(itSel, { verb: 'stare', tense: 'indicative.future', slot: '1s' })!, 'staro', itSel.tenses))
+      .toMatchObject({ correct: false, kind: 'accent-missing', text: 'staro' });
   });
 });
 
 describe('typed feminine answers', () => {
-  const gendered = { verbs: ['aller', 'venir', 'se méfier', 'manger'], tenses: ['indicative.perfect'] };
+  const gendered = { language: 'fr' as const, verbs: ['aller', 'venir', 'se méfier', 'manger'], tenses: ['indicative.perfect'] };
   const perfect = (verb: string, slot: string): Question => questionFor(gendered, { verb, tense: 'indicative.perfect', slot })!;
   const typed = (verb: string, slot: string, answer: string): boolean => classify(perfect(verb, slot), answer, gendered.tenses).correct;
 

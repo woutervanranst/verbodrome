@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMessage, placeholders } from '../../src/i18n/format.js';
+import { formatMessage, formatToParts, placeholders } from '../../src/i18n/format.js';
 
 describe('formatMessage', () => {
   it.each([
@@ -132,4 +132,30 @@ describe('placeholders', () => {
   });
 
   it('is empty for plain text', () => expect(placeholders('just text').size).toBe(0));
+});
+
+describe('formatToParts', () => {
+  it('tells the value of a placeholder from the words of the message', () => {
+    expect(formatToParts('Drop {ending} from {before}: {after}-.', { ending: '-a', before: 'placa', after: 'plac' }, 'en')).toEqual([
+      { text: 'Drop ', arg: null }, { text: '-a', arg: 'ending' }, { text: ' from ', arg: null }, { text: 'placa', arg: 'before' },
+      { text: ': ', arg: null }, { text: 'plac', arg: 'after' }, { text: '-.', arg: null },
+    ]);
+  });
+
+  it('gives the chosen branch of a select or plural as text, with the placeholders inside it', () => {
+    const source = '{empty, select, yes {{before} has no stem} other {the stem is {after}-}}{n, plural, one { (# form)} other { (# forms)}}';
+    expect(formatToParts(source, { empty: 'no', before: 'ir', after: 'cort', n: 2 }, 'en'))
+      .toEqual([{ text: 'the stem is ', arg: null }, { text: 'cort', arg: 'after' }, { text: '- (2 forms)', arg: null }]);
+    expect(formatToParts(source, { empty: 'yes', before: 'ir', after: '', n: 1 }, 'en'))
+      .toEqual([{ text: 'ir', arg: 'before' }, { text: ' has no stem (1 form)', arg: null }]);
+  });
+
+  it('joins neighbours of the same origin, leaves an empty value out, and adds up to the formatted message', () => {
+    expect(formatToParts("l''{noun}{noun} {gone}'{x}'", { noun: 'arbre', gone: '' }, 'fr'))
+      .toEqual([{ text: "l'", arg: null }, { text: 'arbrearbre', arg: 'noun' }, { text: ' {x}', arg: null }]);
+    expect(formatToParts('', {}, 'en')).toEqual([]);
+    const source = '{n} of {s, select, a {{t}} other {none}}', args = { n: 1234, s: 'a', t: 'x' };
+    expect(formatToParts(source, args, 'nl').map(part => part.text).join('')).toBe(formatMessage(source, args, 'nl'));
+    expect(() => formatToParts('{a}', {}, 'en')).toThrow(RangeError);
+  });
 });

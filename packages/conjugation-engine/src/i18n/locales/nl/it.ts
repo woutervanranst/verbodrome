@@ -37,7 +37,7 @@ export const it = {
   'it.stem.infinitive': 'Haal -{ending} van {before} af: de stam is {after}-.',
   'it.stem.long': 'Deze vorm wordt gemaakt met de lange stam {after}-.',
   'it.stem.isc': 'Zet -isc- achter de stam in de vormen met de klemtoon op de stam: {before} wordt {after}.',
-  'it.stem.lexical': 'De woordenlijst geeft voor deze vorm de stam {after}-.',
+  'it.stem.lexical': 'Deze vorm gebruikt de onregelmatige stam {after}-.',
   'it.stem.subjunctive-from-1sg': 'De aanvoegende wijs wordt gemaakt met de stam van io {base}: {after}-.',
   'it.stem.subjunctive-from-1pl': 'Bij noi en voi wordt de aanvoegende wijs gemaakt met de stam van noi {base}: {after}-.',
   'it.stem.strong-past': 'Sterke passato remoto: io, lui/lei en loro gebruiken de stam {after}-.',

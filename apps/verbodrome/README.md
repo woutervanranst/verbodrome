@@ -1,8 +1,8 @@
 # verbodrome (trainer app)
 
-A static single-page trainer for Dutch-speaking pupils drilling French conjugations. A Dutch prompt is shown large over a Paris backdrop; the learner picks the right French form from ten answer cards (multiple choice) or types it (see [Typing](#typing)), then gets a comparison with their answer, the formation rule and the full conjugation.
+A static single-page trainer for Dutch-speaking pupils drilling the conjugations of the language they are learning, at the pace of their school level. A Dutch prompt is shown large over a picture of where the language is spoken; the learner picks the right form from ten answer cards (multiple choice) or types it (see [Typing](#typing)), then gets a comparison with their answer, how the right form is built, the formation rule and the full conjugation.
 
-All forms come from [`conjugation-engine`](../../packages/conjugation-engine/README.md) at runtime. There is no backend.
+All forms, Dutch and foreign, come from [`conjugation-engine`](../../packages/conjugation-engine/README.md) at runtime, and so do the Dutch tense a form is prompted in and the step-by-step explanation. There is no backend.
 
 ## Configuration
 
@@ -10,43 +10,59 @@ Everything a teacher or maintainer would want to change lives in `src/config/`:
 
 | File | Controls |
 |---|---|
-| `verbs.ts` | The verb list: French infinitive, Dutch counterpart, picker group and school level. Adding a verb is one line. |
-| `tenses.ts` | At which level each tense is introduced. The list of tenses itself comes from the engine's catalogue. |
-| `levels.ts` | The school levels (Lager onderwijs, 1e/2e/3e graad secundair, Extra) and their line colours. Levels are cumulative. |
-| `app.ts` | Number of answer cards, auto-advance, XP bonus for typed answers, the accent buttons under the answer field, optional backdrop photo. |
+| `languages.ts` | The languages a learner can practise: name, the verb that illustrates the tenses, the accent buttons under the answer field, the level a first visit starts from, the level at which each tense is introduced, and the regular model verbs. |
+| `verbs/<language>.ts` | The verb list of a language: infinitive, Dutch counterpart and school level. Adding a verb is one line. |
+| `tenses.ts` | Nothing to edit: the tenses come from the engine's catalogue, and their place on the time axis from their Dutch equivalent (French has its order in `languages.ts`). |
+| `levels.ts` | The school levels (Lager onderwijs, 1e/2e/3e graad secundair, Extra). Levels are cumulative. |
+| `backgrounds.ts` | Nothing to edit: the pictures are the files in `src/backgrounds/` (see below). |
+| `app.ts` | Number of answer cards, auto-advance, XP bonus for typed answers. |
 
-The Dutch counterparts in `verbs.ts` are a first pass and should be reviewed by a teacher. Per verb you can set:
+The Dutch counterparts in the verb lists and the levels of the five languages added after French are a first pass and should be reviewed by a teacher. Per verb you can set:
 
-- engine hints for a Dutch verb the engine cannot classify on its own (`separablePrefix`, `inseparablePrefix`, `stems`, …);
+- engine hints for a Dutch verb the engine cannot classify on its own (`separablePrefix`, `inseparablePrefix`, `auxiliary`, `stems`, …);
 - `complement`: a fixed word before the verb, as in *geboren worden* for `naître`;
 - `tail`: a fixed word after the verb, as in *houden van* for `aimer`;
-- `exclude`: tense ids never asked for that verb, e.g. `{ exclude: ['indicative.near_future'] }` on `aller` to avoid *hij gaat gaan*.
+- `exclude`: tense ids never asked for that verb, e.g. `{ exclude: ['indicative.near_future'] }` on `aller` to avoid *hij gaat gaan*, and the continuous tenses on English verbs that say a state (*be*, *know*, *see*) to avoid *ik ben aan het zijn*.
 
-`tenses.ts` also holds the time axis (nog vroeger → verleden → nu → straks → later) that orders the tenses in the picker. Picking **Extra** selects everything: it sits on top of the 3e graad.
+`tests/languages.test.ts` conjugates every verb of every list and its Dutch counterpart. It cannot tell a wrong translation from a right one, and a Dutch verb the engine does not know is conjugated as a weak verb, so read the Dutch forms of a verb you add (the picker shows them when the verb is added there as an own verb). The engine currently doubles the u of Dutch verbs in *-uwen* (*ik waarschuuw*, [issue 22](https://github.com/woutervanranst/verbodrome/issues/22)); until that is fixed the lists avoid those verbs and the test refuses them.
 
-### Backdrop photo
+A tense id is `mood.tense` in the engine's identifiers, with `@passive` for the Latin passive voice, which is a tense of its own in the picker. Picking **Extra** selects everything that can be asked. A tense Dutch has no sentence for (the Latin gerundive, supine, future participle and future infinitive) is listed but cannot be selected.
 
-`public/assets/paris.jpg` is the photo from the design. Set `backdropPhoto: null` in `src/config/app.ts` to use the dusk sky drawn in CSS/SVG instead.
+### Background pictures
+
+Each language has pictures in `src/backgrounds/<language>/`, one of which is shown at random at each launch (never the one shown last). `src/backgrounds/descriptions.json` holds one Dutch sentence per picture, shown by the (i) button at the bottom of the screen. A test checks that every picture has a description and stays under 600 kB.
+
+To add one (needs [`cwebp`](https://developers.google.com/speed/webp/docs/cwebp)):
+
+```sh
+npm run background -w verbodrome -- ~/Downloads/sevilla.png es seville-cathedral "De kathedraal van Sevilla met de Giralda, gezien vanaf een dakterras."
+```
+
+The Latin flag is `src/assets/flags/la.svg`, with its attribution next to it.
 
 ## How it works
 
-`src/trainer/` is plain TypeScript without UI:
+`src/trainer/` is plain TypeScript without UI. A verb and a tense carry their language and a selection names it, so one set of modules serves every language:
 
-- `forms.ts` — French forms of a verb from one wildcard engine query (preferred variant per slot; all accepted variants are remembered so they are never offered as wrong answers).
-- `prompt.ts` — the Dutch prompt. Dutch verb forms come from the engine; this arranges them where Dutch has no one-to-one tense (futur proche, passé récent, subjonctif as a *dat*-clause, impératif, non-finite forms).
-- `distractors.ts` — plausible wrong answers, made by recombining or editing the engine's grammatical parts (wrong auxiliary, regularised stem, indicative after *que*, …). The engine itself never produces wrong forms.
-- `question.ts` — picks verb, tense and person from the selection and assembles the options. The tense name is shown with the prompt only when another selected tense gives the same Dutch prompt.
+- `engine.ts`: the one engine, with Dutch for the prompts and the Dutch catalog for explanations. The pack of a practised language is fetched when that language is first practised (`loadLanguage`), so a learner of French does not download the Latin lexicon; everything else assumes the language it is asked about was loaded.
+- `forms.ts`: the forms of a verb from one wildcard engine query (preferred variant per slot; all accepted variants are remembered so they are never offered as wrong answers). A slot is the person and number (`1s` … `3p`, `-` for non-finite forms); Italian *lei* is `3s.f` next to *lui*.
+- `prompt.ts`: the Dutch prompt. The Dutch tense is the engine's equivalent of the form's tense (`equivalentTenses`), and the Dutch verb forms come from the engine; this arranges them where Dutch has no one-to-one form (a near future, a recent past, a continuous tense as *aan het … zijn*, a subjunctive as a *dat*-clause, imperatives, the Latin passive with *worden* or *zijn*, non-finite forms). What the engine notes about the correspondence is kept for the feedback.
+- `distractors.ts`: plausible wrong answers, made by recombining or editing the engine's grammatical parts. French has its own (wrong auxiliary, regularised stem, indicative after *que*, ending slips); the other languages get the other auxiliary, the verb conjugated like the regular model verb (*wir fahrten*, *he writed*), a mark left off a letter, for German a prefix left attached or a participle without *ge-*, and for Latin the endings of a neighbouring conjugation. The engine itself never produces wrong forms.
+- `question.ts`: picks verb, tense and person from the selection and assembles the options. The tense name is shown with the prompt only when another selected tense gives the same Dutch prompt (*ik sprak* for the Italian imperfetto and passato remoto); the feedback then says which tense that is.
 - `question.ts` also keeps the subject fixed: wrong answers taken from other persons are said with the asked subject (*je partent*), so the pronoun never gives the answer away.
-- `typed.ts` — checks a typed answer and turns it into the same option a card would be, so the log, repeats, feedback and report treat both ways of answering alike (see [Typing](#typing)).
-- `coach.ts` — decides what to ask next from the answer log, and schedules missed questions to come back. Its `COACH` constant holds the tuning (see below).
-- `report.ts` — the numbers behind "Mijn resultaten".
-- `rules.ts`, `diff.ts`, `score.ts`, `selection.ts` — feedback text, highlight, XP/streak, quick-picks.
+- `typed.ts`: checks a typed answer and turns it into the same option a card would be, so the log, repeats, feedback and report treat both ways of answering alike (see [Typing](#typing)). Latin answers count without their length marks.
+- `own.ts`: checks a verb the learner adds: the infinitive and its Dutch translation (one verb, optionally with fixed words: *houden van*, *geboren worden*, *zich vergissen*). The picker offers it when a search finds nothing, and shows three forms with their Dutch sentence before the verb is added.
+- `explain.ts`: how the right form is built, in the engine's own Dutch steps, shown after a wrong answer.
+- `coach.ts`: decides what to ask next from the answer log, and schedules missed questions to come back. Its `COACH` constant holds the tuning (see below).
+- `report.ts`: the numbers behind "Mijn resultaten", per language.
+- `kinds.ts`: the kinds of mistake, each with a stable id and its Dutch name. The answer log keeps the id (`auxiliary`, `regularised`, `person`, `tense:<tense id>`), so a name can be reworded and results can be counted per kind across verbs, languages and learners.
+- `rules.ts`, `diff.ts`, `score.ts`, `selection.ts`: the rule sentence (hand-written for French, read from the engine's forms for the others), highlight, XP/streak, quick-picks.
 
-`src/ui/` holds the React components; `src/styles.css` the look.
+`src/ui/` holds the React components; `src/styles.css` the look, with every colour as a token that has a light and a dark value. The theme follows the device unless the learner chooses light or dark in the header.
 
 ### Typing
 
-The first section of the picker, **Antwoorden**, switches between *Multiple choice* and *Typen*. In typing mode the learner types the whole phrase (*j'ai parlé*, *que nous soyons*, *parle !*) into one field; buttons under it insert é è ê ë à â î ï ô û ù ç œ at the caret. Enter checks the answer, Enter or Space goes on.
+The first section of the picker, **Antwoorden**, switches between *Multiple choice* and *Typen*. In typing mode the learner types the whole phrase (*j'ai parlé*, *que nous soyons*, *parle !*) into one field; buttons under it insert the letters of the language a Dutch keyboard lacks (é è ç œ for French, ä ö ü ß for German, á é í ó ú ü ñ for Spanish) at the caret. Enter checks the answer, Enter or Space goes on.
 
 A typed answer is checked in this order:
 
@@ -70,11 +86,11 @@ Everything is kept in the browser's `localStorage`, on the learner's own device,
 
 | Key | Contents |
 |---|---|
-| `verbodrome:v2:settings` | chosen verbs and tenses, answer mode (`cards` or `typing`), first-visit flag |
-| `verbodrome:v2:progress` | XP and record streak |
-| `verbodrome:v2:history` | answer log (last 5000 answers, typed ones marked `typed`) and the questions waiting to be repeated |
+| `verbodrome:v3:settings` | the language, the theme, answer mode (`cards` or `typing`), first-visit flag, and per language the chosen verbs and tenses, the learner's own verbs and the picture shown last |
+| `verbodrome:v3:progress` | XP and record streak, per language |
+| `verbodrome:v3:history:<language>` | answer log (last 5000 answers, typed ones marked `typed`, each wrong one with the id of its kind of mistake) and the questions waiting to be repeated, per language |
 
-Each document is validated when read, so damaged or outdated data falls back to defaults. Values from the first version (`fr-conj-v1`, `verbodrome-traject-v1`, `verbodrome-welkom-v1`) are carried over once.
+Each document is validated when read, so damaged or outdated data falls back to defaults. What the French-only versions kept (`verbodrome:v2:*`, and before that `fr-conj-v1`, `verbodrome-traject-v1`, `verbodrome-welkom-v1`) is carried over once, as French.
 
 ## Scripts
 

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { languageDef } from '../config/languages';
+import type { Lang } from '../config/languages';
 import { ERAS } from '../config/tenses';
+import { Flag } from './Flag';
 import type { History, Skill } from '../trainer/coach';
 import type { Selection } from '../trainer/question';
 import { buildReport } from '../trainer/report';
@@ -27,9 +30,9 @@ function verdict(skill: Skill): { word: string; tone: 'good' | 'mid' | 'bad' } {
   return { word: 'extra oefenen', tone: 'bad' };
 }
 
-function Examples({ examples }: { examples: readonly MistakeExample[] }) {
+function Examples({ examples, language }: { examples: readonly MistakeExample[]; language: Lang }) {
   return (
-    <ul className="examples" lang="fr">
+    <ul className="examples" lang={language}>
       {examples.map((example, index) => <li key={index}><s>{example.pick}</s><span aria-hidden="true">→</span><span>{example.want}</span></li>)}
     </ul>
   );
@@ -40,6 +43,8 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
   const [confirming, setConfirming] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const report = useMemo(() => buildReport(history, selection), [history, selection]);
+  const { language } = selection;
+  const eras = ERAS.filter(era => report.tenses.some(score => score.tense.era === era.id));
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
@@ -52,7 +57,7 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
     <div className="picker" role="dialog" aria-modal="true" aria-labelledby="report-title">
       <div className="picker__panel">
         <header className="picker__head">
-          <h2 id="report-title" className="picker__title">Mijn resultaten</h2>
+          <h2 id="report-title" className="picker__title"><Flag language={language} width={42} />Mijn resultaten · {languageDef(language).name}</h2>
           <button type="button" className="picker__close" onClick={onClose} aria-label="Sluiten">×</button>
         </header>
 
@@ -79,8 +84,8 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
                   <h3 id="report-tenses">Per tijd</h3>
                   <p>Hoeveel vragen je per tijd juist had. Het oordeel kijkt vooral naar je laatste antwoorden.</p>
                 </div>
-                <div className="timeline">
-                  {ERAS.map(era => (
+                <div className="timeline" style={{ '--eras': eras.length } as CSSProperties}>
+                  {eras.map(era => (
                     <section className={`era${era.id === 'nu' ? ' is-now' : ''}`} key={era.id} aria-label={era.label}>
                       <h4 className="era__head"><span className="era__dot" aria-hidden="true" />{era.label}</h4>
                       <ul className="era__box">
@@ -88,7 +93,7 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
                           const judged = skill && verdict(skill);
                           return (
                             <li className={`score${judged ? ` is-${judged.tone}` : ' is-new'}`} key={tense.id}>
-                              <span className="score__name" lang="fr">{tense.label}</span>
+                              <span className="score__name" lang={language}>{tense.label}</span>
                               <span className="score__bar" aria-hidden="true">
                                 <span style={{ '--share': skill ? skill.correct / skill.asked : 0 } as CSSProperties} />
                               </span>
@@ -102,7 +107,6 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
                     </section>
                   ))}
                 </div>
-                <p className="timeline__ends" aria-hidden="true"><span>← verleden</span><span>toekomst →</span></p>
               </section>
 
               <section className="picker__section" aria-labelledby="report-mistakes">
@@ -126,10 +130,10 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
                             <div className="rows__detail">
                               {mistake.groups.length ? mistake.groups.map(group => (
                                 <div key={group.label}>
-                                  <p className="rows__group"><span lang="fr">{group.label}</span><span>{times(group.count)}</span></p>
-                                  <Examples examples={group.examples} />
+                                  <p className="rows__group"><span lang={language}>{group.label}</span><span>{times(group.count)}</span></p>
+                                  <Examples examples={group.examples} language={language} />
                                 </div>
-                              )) : <Examples examples={mistake.examples} />}
+                              )) : <Examples examples={mistake.examples} language={language} />}
                               {!mistake.groups.length && mistake.count > mistake.examples.length && (
                                 <p className="report__note">Je laatste {mistake.examples.length} van {mistake.count}.</p>
                               )}
@@ -150,7 +154,7 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
                   <ul className="rows">
                     {report.verbs.map(score => (
                       <li key={score.verb}>
-                        <span className="rows__main" lang="fr">{score.verb}</span>
+                        <span className="rows__main" lang={language}>{score.verb}</span>
                         <span className="rows__count">{score.wrong} van {score.asked} fout</span>
                       </li>
                     ))}

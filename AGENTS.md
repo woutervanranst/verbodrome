@@ -4,9 +4,46 @@
 
 - `packages/conjugation-engine`: the rule-first conjugation engine (fr, nl, en, de, es, it, la). Start with
   `docs/architecture.md` and `docs/pack-authoring.md` in that package.
-- `apps/verbodrome`: the trainer app.
+- `apps/verbodrome`: the trainer app. Its README says where a language, a verb, a level or a background picture is
+  added.
 - Gates, from the repository root: `npm run typecheck`, `npm test -w conjugation-engine`, `npm test -w verbodrome`,
   `npm run build`.
+
+## Commits
+
+One feature or one fix per commit. A commit that needs "and" to describe what it does is two commits: split it, also when
+the pieces were written together. Every commit leaves the gates green.
+
+The subject line is in Arlo's git notation, `<risk> <intention> <description>`
+([source](https://github.com/lexler/conversation-router-kata/blob/main/docs/commit-notation.md)):
+
+| code | intention |
+|---|---|
+| `F` | feature |
+| `B` | bugfix |
+| `r` | refactoring |
+| `t` | test-only |
+| `e` | development environment |
+| `d` | documentation |
+
+| code | risk |
+|---|---|
+| `.` | We are completely certain that it can't break production |
+| `-` | The whole system is verified with comprehensive (unit) testing, before and after this change |
+| `!` | This behavior change is verified with automated tests |
+| `@` | No verification |
+
+`***` marks a probably-broken checkpoint. An `e` change is always `.`.
+
+```
+. d Update TODO
+. t Add test for such-and-such
+- r extract function
+! F add custom date format scrubbers
+```
+
+Choose the risk by what was actually verified: a change to the interface that no automated test exercises is `@`, however
+carefully it was clicked through.
 
 ## Reference data and the companion repository
 

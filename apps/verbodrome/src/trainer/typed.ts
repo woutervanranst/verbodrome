@@ -1,4 +1,7 @@
-import { formAt, verbForms } from './forms';
+import { comparisonKey } from './engine';
+import { formAt, PRO_DROP, verbForms } from './forms';
+import { mistakeName } from './kinds';
+import type { MistakeKind } from './kinds';
 import { wrongAnswers } from './question';
 import type { Option, Question } from './question';
 
@@ -9,10 +12,10 @@ import type { Option, Question } from './question';
  * an accent or spelling mistake.
  */
 
-/** Same name as the card trap in distractors.ts, so the report counts both ways of answering together. */
-export const FORGOTTEN_ACCENT = 'accent vergeten';
-export const WRONG_ACCENT = 'verkeerd accent';
-export const SPELLING = 'spelfout';
+/** The same kind as the card trap in distractors.ts, so the report counts both ways of answering together. */
+export const FORGOTTEN_ACCENT: MistakeKind = 'accent-missing';
+export const WRONG_ACCENT: MistakeKind = 'accent-wrong';
+export const SPELLING: MistakeKind = 'spelling';
 
 /** What does not count when comparing: capitals, spacing, the kind of apostrophe and a closing "!". */
 export function normalize(text: string): string {
@@ -41,21 +44,45 @@ function onlyLeftOut(typed: string, right: string): boolean {
  * wrong answer with an accent off (the bigger mistake is named); else a spelling mistake.
  */
 export function classify(question: Question, typed: string, tenses: readonly string[]): Option {
-  const target = formAt(verbForms(question.verb.fr), question.tense.id, question.slot);
-  const text = normalize(typed);
-  const accepted = (target?.accepted ?? [question.correct]).map(normalize);
-  if (accepted.includes(text)) return { text: question.correct, correct: true, label: '', nl: question.prompt, kind: '' };
+  const { language } = question.verb;
+  // Latin answers count without their length marks; the engine knows what does not count per language.
+  const same = (value: string): string => comparisonKey(language, normalize(value));
+  const target = formAt(verbForms(question.verb), question.tense.id, question.slot);
+  const text = same(typed);
+  const accepted = (target?.accepted ?? [question.correct]).map(same);
+  if (accepted.includes(text)) return { text: question.correct, correct: true, label: '', nl: question.prompt, person: null, kind: '' };
 
-  // Shown like a card, so the comparison and the report line it up with the right answer.
-  const shown = question.tense.mood === 'imperative' ? `${text} !` : text;
-  const mistake = (kind: string): Option => ({ text: shown, correct: false, label: kind, nl: null, kind });
+  const clean = normalize(typed);
+  // Shown like a card for accent slips and known traps on French imperatives, so the comparison lines up.
+  const shown = language === 'fr' && question.tense.mood === 'imperative' ? `${clean} !` : clean;
+  const mistake = (kind: MistakeKind, displayText = shown): Option =>
+    ({ text: displayText, correct: false, label: mistakeName(kind), nl: null, person: null, kind });
   const pool = target ? wrongAnswers(question.verb, target, new Set(tenses)) : [];
 
-  const exact = pool.find(option => normalize(option.text) === text);
-  if (exact) return exact;
+  // In pro-drop languages (Spanish, Italian), a wrong answer typed without a subject pronoun still matches its trap.
+  const subjects = PRO_DROP.has(language)
+    ? [...new Set(verbForms(question.verb).all.map(form => form.subject).filter((subject): subject is string => !!subject))]
+    : [];
+  const dropSubject = (value: string): string | null => {
+    for (const subject of subjects) {
+      const prefix = `${same(subject)} `;
+      if (value.startsWith(prefix)) return value.slice(prefix.length);
+      const afterQue = `que ${prefix}`;
+      if (value.startsWith(afterQue)) return `que ${value.slice(afterQue.length)}`;
+    }
+    return null;
+  };
+  const keysOf = (option: Option): string[] => {
+    const full = same(option.text);
+    const bareSubject = subjects.length ? dropSubject(full) : null;
+    return bareSubject ? [full, bareSubject] : [full];
+  };
+
+  const exact = pool.find(option => keysOf(option).includes(text));
+  if (exact) return same(exact.text) === text ? exact : { ...exact, text: clean };
   const right = accepted.find(variant => bare(variant) === bare(text));
   if (right !== undefined) return mistake(onlyLeftOut(text, right) ? FORGOTTEN_ACCENT : WRONG_ACCENT);
-  const near = pool.find(option => bare(normalize(option.text)) === bare(text));
-  if (near) return { ...near, text: shown };
-  return mistake(SPELLING);
+  const near = pool.find(option => keysOf(option).some(key => bare(key) === bare(text)));
+  if (near) return { ...near, text: same(near.text) === text || !subjects.length ? shown : clean };
+  return mistake(SPELLING, clean);
 }

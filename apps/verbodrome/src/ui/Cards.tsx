@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import type { Lang } from '../config/languages';
 import type { Option } from '../trainer/question';
 
 const GAP = 12;
@@ -15,13 +16,14 @@ export function columnsFor(count: number, width: number): number {
 }
 
 interface CardsProps {
+  readonly language: Lang;
   readonly options: readonly Option[];
   readonly picked: number | null;
   readonly onPick: (index: number) => void;
 }
 
 /** The answer cards. Keys 1–9 and 0 pick a card; see App. */
-export function Cards({ options, picked, onPick }: CardsProps) {
+export function Cards({ language, options, picked, onPick }: CardsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1040);
   useEffect(() => {
@@ -35,7 +37,7 @@ export function Cards({ options, picked, onPick }: CardsProps) {
   const cols = columnsFor(options.length, width);
   const answered = picked !== null;
   return (
-    <div ref={ref} className={`cards${answered ? ' is-answered' : ''}`} lang="fr"
+    <div ref={ref} className={`cards${answered ? ' is-answered' : ''}`} lang={language}
       style={{ '--cols': cols } as CSSProperties}>
       {options.map((option, index) => {
         const state = !answered ? '' : option.correct ? ' is-correct' : index === picked ? ' is-wrong' : ' is-dim';

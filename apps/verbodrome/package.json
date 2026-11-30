@@ -2,7 +2,7 @@
   "name": "verbodrome",
   "version": "0.1.0",
   "private": true,
-  "description": "Franse vervoegingen oefenen voor Vlaamse scholen, gebouwd op conjugation-engine",
+  "description": "Vervoegingen oefenen op het tempo van jouw graad, gebouwd op conjugation-engine",
   "type": "module",
   "scripts": {
     "predev": "npm run build -w conjugation-engine",
@@ -13,7 +13,8 @@
     "pretypecheck": "npm run build -w conjugation-engine",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run build -w conjugation-engine",
-    "test": "vitest run"
+    "test": "vitest run",
+    "background": "node scripts/add-background.mjs"
   },
   "dependencies": {
     "conjugation-engine": "*",

@@ -31,7 +31,7 @@ export const la = {
   'la.stem.supine-regular': 'Supinumstam: {before} + -{suffix}- geeft {after}-.',
   'la.stem.s-junction': 'Voor de s van het perfectum wordt {consonant} {result}: {before} → {after}.',
   'la.stem.t-junction': 'Voor de t van het supinum wordt {consonant} {result}: {before} → {after}.',
-  'la.stem.lexical': 'Het lexicon geeft hier de stam {after}-.',
+  'la.stem.lexical': 'Deze vorm gebruikt de onregelmatige stam {after}-.',
   'la.stem.participle': 'Stam van het participium uit de stamtijd {before}: {after}-.',
   'la.lex.scito': '{before} gebruikt de imperativus futuri voor de imperativus praesentis: {after}.',
   'la.lex.cell': '{kind, select, infinitive {{after} is de infinitivus praesentis van {before}.} other {{after} is een vorm van {before} die je uit het hoofd leert.}}',

@@ -5,11 +5,24 @@ import type { CatalogueEntry, LanguagePack } from '../core/pack.js';
 import type { Citation } from '../core/sources.js';
 import type { ConjugatedForm, ResolvedTarget, UnavailableTarget, VerbAnalysis } from '../types.js';
 import type { Catalog } from './catalog.js';
-import { formatMessage } from './format.js';
+import { formatMessage, formatToParts } from './format.js';
 import type { MessageArg } from './format.js';
+
+/**
+ * A stretch of a step's text. `value` is material of the language being explained, passed to the rule's message: the
+ * step's `before` or `after`, or a text or number param (a form, a stem, an ending, a model verb). `term` is the label
+ * of a grammatical term (a mood, tense, person…). `text` is the message's own wording, in the locale; an example the
+ * message itself spells out (`zoals in causar`) is part of it.
+ */
+export interface StepSegment {
+  readonly text: string;
+  readonly kind: 'text' | 'value' | 'term';
+}
 
 export interface ExplainedStep {
   readonly text: string;
+  /** `text` in stretches, in order: joined they are `text`. For setting the language's own material apart from the explanation around it. */
+  readonly segments: readonly StepSegment[];
   readonly rule: string;
   readonly stage: Stage;
   readonly kind: StepKind;
@@ -97,15 +110,33 @@ function patternText(label: string, ctx: Pick<StepContext, 'pack' | 'catalog' | 
   return Object.hasOwn(ctx.catalog, key) ? message(ctx, key, {}) : label;
 }
 
-/** The text of one step: the rule's catalog message over the step's params, `before` and `after` (null becomes empty). */
-export function renderStep(step: DerivationStep, ctx: StepContext): string {
+/** What a step's message is formatted with: its params (a term as its text), `before` and `after` (null becomes empty). */
+function stepArgs(step: DerivationStep, ctx: StepContext): Record<string, MessageArg> {
   const args: Record<string, MessageArg> = {};
   for (const [name, value] of Object.entries(step.params)) {
     args[name] = typeof value === 'object' ? termText(value, ctx) : value;
   }
   args.before = step.before ?? '';
   args.after = step.after ?? '';
-  return message(ctx, step.rule, args);
+  return args;
+}
+
+/** The text of one step: the rule's catalog message over the step's params, `before` and `after`. */
+export function renderStep(step: DerivationStep, ctx: StepContext): string {
+  return message(ctx, step.rule, stepArgs(step, ctx));
+}
+
+/** The text of one step in stretches, each marked as the message's wording, a value of the step or the label of a term. */
+export function renderSegments(step: DerivationStep, ctx: StepContext): StepSegment[] {
+  if (!Object.hasOwn(ctx.catalog, step.rule)) failure(`No ${ctx.locale} message for "${step.rule}".`);
+  const isTerm = (name: string): boolean => Object.hasOwn(step.params, name) && typeof step.params[name] === 'object';
+  try {
+    return formatToParts(ctx.catalog[step.rule]!, stepArgs(step, ctx), ctx.locale)
+      .map(part => ({ text: part.text, kind: part.arg === null ? 'text' : isTerm(part.arg) ? 'term' : 'value' }));
+  } catch (error) {
+    if (error instanceof SyntaxError || error instanceof RangeError) failure(`The ${ctx.locale} message "${step.rule}" cannot be formatted: ${error.message}`);
+    throw error;
+  }
 }
 
 function citationsFor(rule: string, pack: LanguagePack): ExplainedStep['citations'] {
@@ -119,7 +150,7 @@ function citationsFor(rule: string, pack: LanguagePack): ExplainedStep['citation
 
 function explainStep(step: DerivationStep, ctx: StepContext): ExplainedStep {
   return {
-    text: renderStep(step, ctx), rule: step.rule, stage: step.stage, kind: step.kind,
+    text: renderStep(step, ctx), segments: renderSegments(step, ctx), rule: step.rule, stage: step.stage, kind: step.kind,
     before: step.before, after: step.after, citations: citationsFor(step.rule, ctx.pack),
   };
 }
