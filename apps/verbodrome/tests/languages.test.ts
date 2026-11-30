@@ -263,17 +263,28 @@ describe('typical mistakes in the other languages', () => {
 describe('rule sentences in the other languages', () => {
   const sentence = (language: Lang, lemma: string, tense: string) => rule(verbBy(language, lemma)!, tenseById(language, tense)!);
 
-  it('names stem and endings of a regular verb', () => {
+  it('names stem and endings of a regular verb, also when listed in the lexicon', () => {
     expect(sentence('es', 'hablar', 'indicative.present')).toBe('Regelmatig werkwoord: stam habl- + -o, -as, -a, -amos, -áis, -an.');
     expect(sentence('it', 'parlare', 'indicative.present')).toBe('Regelmatig werkwoord: stam parl- + -o, -i, -a, -iamo, -ate, -ano.');
+    expect(sentence('la', 'amare', 'indicative.perfect')).toBe('Regelmatig werkwoord: stam amāv- + -ī, -istī, -it, -imus, -istis, -ērunt.');
+    expect(sentence('la', 'amare', 'imperative.present')).toBe('Regelmatig werkwoord: stam amā- + –, -te.');
+    expect(sentence('it', 'dormire', 'indicative.present')).toBe('Regelmatig werkwoord: stam dorm- + -o, -i, -e, -iamo, -ite, -ono.');
   });
 
-  it('says how a compound tense is put together', () => {
+  it('says how a compound tense or English modal periphrasis is put together', () => {
     expect(sentence('it', 'andare', 'indicative.perfect')).toBe('Passato prossimo: hulpwerkwoord essere (presente) + voltooid deelwoord andato. Het deelwoord past zich aan het onderwerp aan.');
     expect(sentence('de', 'machen', 'indicative.perfect')).toBe('Perfekt: hulpwerkwoord haben (Präsens) + voltooid deelwoord gemacht.');
+    expect(sentence('en', 'be', 'indicative.future')).toBe('Future simple: will + infinitief be.');
+    expect(sentence('en', 'be', 'conditional.present')).toBe('Conditional simple: would + infinitief be.');
+    expect(sentence('en', 'say', 'imperative.present')).toBe("Imperative van say: de infinitief zonder to (say), of let's + infinitief voor wij.");
   });
 
-  it('tells the learner to learn an irregular row by heart', () => {
-    expect(sentence('de', 'fahren', 'indicative.past')).toBe('Präteritum van fahren. Een onregelmatig werkwoord: deze rij leer je best uit het hoofd.');
+  it('names regular and irregular stems of irregular verbs, and tells the learner to learn suppletive rows by heart', () => {
+    expect(sentence('en', 'buy', 'indicative.present')).toBe('Present simple van buy: stam buy- + –, –, -s, –, –, –.');
+    expect(sentence('en', 'buy', 'indicative.past')).toBe('Past simple van buy: onregelmatige vorm bought voor alle personen.');
+    expect(sentence('de', 'fahren', 'indicative.past')).toBe('Präteritum van fahren: onregelmatige stam fuhr- + –, -st, –, -en, -t, -en.');
+    expect(sentence('de', 'sein', 'indicative.present')).toBe('Präsens van sein. Onregelmatige vormen: deze rij leer je best uit het hoofd.');
+    expect(sentence('en', 'be', 'indicative.present')).toBe('Present simple van be. Onregelmatige vormen: deze rij leer je best uit het hoofd.');
+    expect(sentence('la', 'esse', 'indicative.present')).toBe('Praesens van esse. Onregelmatige vormen: deze rij leer je best uit het hoofd.');
   });
 });

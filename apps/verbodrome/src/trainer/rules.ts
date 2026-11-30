@@ -45,6 +45,26 @@ const capital = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 /** What the main verb of a compound tense is, in Dutch. */
 const PIECE: Readonly<Record<string, string>> = { pastParticiple: 'voltooid deelwoord', presentParticiple: 'tegenwoordig deelwoord', infinitive: 'infinitief', gerund: 'gerundium' };
 
+const REGULAR_ITALIAN: ReadonlySet<string> = new Set(['are', 'ere', 'ire', 'ire-isc']);
+const REGULAR_SPANISH: ReadonlySet<string> = new Set(['amar', 'temer', 'partir']);
+
+/** True when the engine classifies this verb in a regular conjugation (even if it came from the lexicon). */
+function isRegularVerb(forms: VerbForms): boolean {
+  if (forms.analysis.classificationSource === 'regularRule') return true;
+  const { classification } = forms.analysis;
+  switch (forms.language) {
+    case 'la': return classification !== 'irregular';
+    case 'it': return REGULAR_ITALIAN.has(classification);
+    case 'en': return classification === 'regular';
+    case 'de': return classification === 'weak';
+    case 'es': return REGULAR_SPANISH.has(classification);
+    case 'fr': return forms.analysis.lemma.endsWith('er') && classification !== 'aller';
+  }
+}
+
+const stripDiacritics = (text: string): string =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 /**
  * The rule for a language without hand-written ones, read from the engine's forms: how a compound
  * tense is put together, the stem and endings of a regular verb, or that the row is to be learnt.
@@ -67,19 +87,40 @@ function general(verb: VerbDef, tense: TenseDef, slot: string | undefined): Mark
     return `${name}: hulpwerkwoord ${lemmas.map(mark).join(' + ')}${when ? ` (${when})` : ''} + ${piece ? `${piece} ` : ''}${mark(lexical.text)}.`
       + (agrees ? ' Het deelwoord past zich aan het onderwerp aan.' : '');
   }
+  const marker = parts.find(part => part.role === 'moodMarker');
+  if (lexical && marker && lexical.features.verbForm === 'infinitive') {
+    return `${name}: ${mark(marker.text)} + infinitief ${mark(lexical.text)}.`;
+  }
   if (!tense.finite) return `${name} van ${mark(verb.lemma)}: ${mark(first.text)}.`;
   // Skip duplicate feminine-only slots (Italian 3s.f "lei") so the row lists one ending per person.
   const listed = row.filter(form => !form.slot.endsWith('.f')).flatMap(form => {
     const word = form.form.parts.findLast(part => part.role === 'lexicalVerb')?.text;
     return word ? [{ word, asked: form.slot === slot || (form.slot === '3s' && slot === '3s.f') }] : [];
   });
-  if (forms.analysis.classificationSource === 'regularRule' && listed.length >= 3) {
+  const regular = isRegularVerb(forms);
+  if (verb.language === 'en' && tense.id === 'imperative.present' && listed.length) {
+    return `${name} van ${mark(verb.lemma)}: de infinitief zonder ${mark('to')} (${mark(listed[0]!.word)}), of ${mark("let's")} + infinitief voor wij.`;
+  }
+  if (listed.length >= 2 && listed.every(({ word }) => word === listed[0]!.word)) {
+    const only = listed[0]!.word;
+    if (regular) return `Regelmatig werkwoord: voor alle personen ${mark(only)}.`;
+    const fromInfinitive = stripDiacritics(forms.analysis.lemma).includes(stripDiacritics(only));
+    return fromInfinitive
+      ? `${name} van ${mark(verb.lemma)}: voor alle personen ${mark(only)}.`
+      : `${name} van ${mark(verb.lemma)}: onregelmatige vorm ${mark(only)} voor alle personen.`;
+  }
+  if (listed.length >= 2) {
     let stem = listed[0]!.word;
     for (const { word } of listed) while (!word.startsWith(stem)) stem = stem.slice(0, -1);
     const ending = (word: string): string => word.length > stem.length ? `-${word.slice(stem.length)}` : '–';
-    if (stem.length >= 2) return `Regelmatig werkwoord: stam ${stem}- + ${listed.map(({ word, asked }) => asked ? ask(ending(word)) : ending(word)).join(', ')}.`;
+    if (stem.length >= 2) {
+      const endings = listed.map(({ word, asked }) => asked ? ask(ending(word)) : ending(word)).join(', ');
+      if (regular) return `Regelmatig werkwoord: stam ${stem}- + ${endings}.`;
+      const fromInfinitive = stripDiacritics(forms.analysis.lemma).includes(stripDiacritics(stem));
+      return `${name} van ${mark(verb.lemma)}: ${fromInfinitive ? 'stam' : 'onregelmatige stam'} ${stem}- + ${endings}.`;
+    }
   }
-  return `${name} van ${mark(verb.lemma)}. Een onregelmatig werkwoord: deze rij leer je best uit het hoofd.`;
+  return `${name} van ${mark(verb.lemma)}. Onregelmatige vormen: deze rij leer je best uit het hoofd.`;
 }
 
 /**
@@ -94,7 +135,7 @@ export function rule(verb: VerbDef, tense: TenseDef, slot?: string): Marked {
   const forms = verbForms(verb);
   const lemma = forms.analysis.lemma;
   const inf = mark(lemma);
-  const regular = forms.analysis.classificationSource === 'regularRule';
+  const regular = isRegularVerb(forms);
   // A regular verb's class follows from its infinitive (-er, -ir/-ïr, -re).
   const regularClass = regular ? lemma.slice(-2).replace('ï', 'i') : null;
   const participle = word(forms, 'participle.past', '-');

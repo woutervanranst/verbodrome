@@ -374,6 +374,9 @@ describe('feedback helpers', () => {
     expect(rule(verb('être'), tense('indicative.imperfect'))).toContain('Uitzondering: stam ét-');
     expect(rule(verb('aller'), tense('indicative.perfect'))).toBe('Hulpwerkwoord être in de présent + voltooid deelwoord allé. Met être past het deelwoord zich aan het onderwerp aan.');
     expect(rule(verb('parler'), tense('indicative.present'))).toContain('stam parl-');
+    // Stem-changing -er verbs in the lexicon still get the -er present rule.
+    expect(rule(verb('envoyer'), tense('indicative.present'))).toContain('Regelmatig werkwoord op -er');
+    expect(rule(verb('jeter'), tense('indicative.present'))).toContain('Regelmatig werkwoord op -er');
     for (const v of VERBS) for (const t of TENSES) expect(rule(v, t).length, `${v.lemma} ${t.id}`).toBeGreaterThan(10);
   });
 
