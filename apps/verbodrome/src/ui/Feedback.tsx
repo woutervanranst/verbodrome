@@ -79,7 +79,8 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
           {wrong && (
             <div className="compare__row compare__row--you">
               <span className="compare__tag">Jij</span>
-              <span className="compare__form" lang={language}><Marked parts={pickedParts} className="mark--bad" /></span>
+              {/* Only what is wrong is struck through; when no single part can be pointed at, the whole answer is. */}
+              <span className={`compare__form${pickedParts[1] ? '' : ' is-whole'}`} lang={language}><Marked parts={pickedParts} className="mark--bad" /></span>
               <span className="compare__meta">{picked.nl ? `= ${picked.nl} · ` : ''}{picked.label}{category !== picked.label && <> · <strong>{category}</strong></>}</span>
             </div>
           )}

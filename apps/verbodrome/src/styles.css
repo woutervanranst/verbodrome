@@ -228,7 +228,8 @@ button.glass:hover { background: var(--glass-hover); }
 .compare__form { font-family: var(--serif); line-height: 1.08; }
 .compare__meta { font-size: 15px; }
 .compare__row--you .compare__tag, .compare__row--you .compare__form { color: var(--bad); }
-.compare__row--you .compare__form { font-size: clamp(26px, 3.2vw, 34px); text-decoration: line-through; }
+.compare__row--you .compare__form { font-size: clamp(26px, 3.2vw, 34px); }
+.compare__row--you .compare__form.is-whole, .compare__row--you .mark--bad { text-decoration: line-through; }
 .compare__row--you .compare__meta { color: var(--ink-2); }
 .compare__row--right { color: var(--good-deep); }
 .compare__row--right .compare__form { font-size: clamp(34px, 4.4vw, 46px); }
