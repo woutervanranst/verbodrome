@@ -8,7 +8,7 @@ import { conjugate } from '../src/trainer/engine';
 import { formAt, verbForms } from '../src/trainer/forms';
 import { feedbackNotes } from '../src/trainer/notes';
 import { canPrompt, dutchPrompt, tenseNote } from '../src/trainer/prompt';
-import { askable, makeQuestion, personOf, questionFor } from '../src/trainer/question';
+import { askable, makeQuestion, personOf, questionFor, twinsOf } from '../src/trainer/question';
 import type { Question } from '../src/trainer/question';
 import { rule } from '../src/trainer/rules';
 import { defaultLevel, levelsOf, selectionForLevel, tensesForLevel } from '../src/trainer/selection';
@@ -92,7 +92,6 @@ describe.each(LANGS)('the verb list and tenses of %s', language => {
 describe('Dutch prompts in the other languages', () => {
   it('asks in the Dutch tense the engine gives', () => {
     expect(prompt('en', 'write', 'indicative.past', '3s')).toBe('hij schreef');
-    expect(prompt('en', 'write', 'indicative.past_progressive', '3s')).toBe('hij schreef');
     expect(prompt('de', 'fahren', 'indicative.past', '1p')).toBe('wij reden');
     expect(prompt('de', 'machen', 'conditional.present', '1s')).toBe('ik zou maken');
     expect(prompt('es', 'pedir', 'indicative.present', '1s')).toBe('ik vraag');
@@ -105,6 +104,21 @@ describe('Dutch prompts in the other languages', () => {
     expect(prompt('it', 'andare', 'indicative.perfect', '3s.f')).toBe('zij is gegaan');
     expect(prompt('it', 'andare', 'indicative.perfect', '3s')).toBe('hij is gegaan');
     expect(personOf('it', '3s.f')).toBe('lei');
+  });
+
+  it('says a continuous tense with "aan het", so that it has a sentence of its own', () => {
+    expect(prompt('en', 'write', 'indicative.present_progressive', '3s')).toBe('hij is aan het schrijven');
+    expect(prompt('en', 'write', 'indicative.past_progressive', '3s')).toBe('hij was aan het schrijven');
+    expect(prompt('en', 'write', 'indicative.future_progressive', '1p')).toBe('wij zullen aan het schrijven zijn');
+    expect(prompt('en', 'write', 'indicative.perfect_progressive', '1s')).toBe('ik ben aan het schrijven geweest');
+    expect(prompt('en', 'write', 'conditional.present_progressive', '3p')).toBe('zij zouden aan het schrijven zijn');
+    // A separable verb stays whole after "aan het", and a reflexive one keeps its pronoun with the subject.
+    expect(prompt('en', 'spend', 'indicative.present_progressive', '1p')).toBe('wij zijn aan het uitgeven');
+    expect(prompt('en', 'mistake', 'indicative.present_progressive', '1s')).toBe('ik ben me aan het vergissen');
+    // No English tense shares its Dutch sentence with another any more.
+    const verb = verbBy('en', 'write')!;
+    const forms = askable(verb, new Set(tensesOf('en').map(tense => tense.id)));
+    for (const form of forms) expect(twinsOf(verb, form, forms), `${form.tense.id} ${form.slot}`).toEqual([]);
   });
 
   it('phrases what Dutch has no form for', () => {
@@ -138,41 +152,43 @@ describe('Dutch prompts in the other languages', () => {
     expect(tenseNote(tenseById('fr', 'indicative.imperfect')!)).toBeNull();
     const question = makeQuestion({ language: 'en', verbs: ['write'], tenses: ['indicative.past_progressive'] }, null, seeded(2))!;
     expect(question.note).toMatch(/continuous/);
+    expect(question.showTense).toBe(false);
   });
 
   it('shows the tense when two selected tenses share a Dutch sentence', () => {
-    const selection = { language: 'en' as const, verbs: ['write'], tenses: ['indicative.past', 'indicative.past_progressive'] };
+    // "ik sprak" is both the imperfetto and the passato remoto.
+    const selection = { language: 'it' as const, verbs: ['parlare'], tenses: ['indicative.imperfect', 'indicative.simple_past'] };
     const question = makeQuestion(selection, null, seeded(4))!;
     expect(question.showTense).toBe(true);
   });
 
+  const italian = { language: 'it' as const, verbs: ['parlare'], tenses: ['indicative.imperfect', 'indicative.simple_past', 'indicative.future', 'indicative.perfect'] };
+  const remoto = 'Het passato remoto is de verleden tijd van het verhaal en van het verre verleden; in het zuiden is het nog gangbaar.';
+
   it('says which other tense shares the sentence, with what the engine notes about it', () => {
-    const selection = { language: 'en' as const, verbs: ['see'], tenses: ['indicative.present', 'indicative.present_progressive', 'indicative.future'] };
-    const simple = questionFor(selection, { verb: 'see', tense: 'indicative.present', slot: '3p' })!;
-    expect(simple.prompt).toBe('zij zien');
-    expect(simple.note).toBeNull();
-    expect(simple.twins).toEqual([{ label: 'present continuous', text: 'they are seeing', note: expect.stringMatching(/continuous/) }]);
-    const future = questionFor(selection, { verb: 'see', tense: 'indicative.future', slot: '3p' })!;
+    const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
+    expect(imperfect.prompt).toBe('ik sprak');
+    expect(imperfect.note).toBeNull();
+    expect(imperfect.twins).toEqual([{ label: 'passato remoto', text: 'io parlai', note: remoto }]);
+    const future = questionFor(italian, { verb: 'parlare', tense: 'indicative.future', slot: '1s' })!;
     expect([future.showTense, future.twins]).toEqual([false, []]);
   });
 
   it('explains an ambiguous sentence in the feedback, whatever the wrong answer was', () => {
-    const selection = { language: 'en' as const, verbs: ['see'], tenses: ['indicative.present', 'indicative.present_progressive', 'indicative.future', 'indicative.past'] };
-    const simple = questionFor(selection, { verb: 'see', tense: 'indicative.present', slot: '3p' })!;
-    const pick = (text: string) => simple.options.find(option => option.text === text) ?? { text, correct: false, label: 'spelfout', nl: null, kind: 'spelling' };
-    const ambiguity = ['„zij zien” is ook de vertaling van de present continuous (they are seeing). Daarom staat de tijd bij de vraag.', expect.stringMatching(/^De Engelse continuous-vorm/)];
-    // Answered with a tense that has nothing to do with the ambiguity: it is explained all the same.
-    expect(feedbackNotes(simple, pick('they will see'))).toEqual({ ambiguity, other: [] });
-    expect(feedbackNotes(simple, pick('they seee'))).toEqual({ ambiguity, other: [] });
-    // The note about the continuous is said once, also when that is the tense that was answered.
-    expect(feedbackNotes(simple, { text: 'they are seeing', correct: false, label: '', nl: null, kind: 'tense:indicative.present_progressive' })).toEqual({ ambiguity, other: [] });
+    const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
+    const answer = (text: string, kind: string) => ({ text, correct: false, label: '', nl: null, kind });
+    const ambiguity = ['„ik sprak” is ook de vertaling van de passato remoto (io parlai). Daarom staat de tijd bij de vraag.', remoto];
+    // Answered with something that has nothing to do with the ambiguity: it is explained all the same.
+    expect(feedbackNotes(imperfect, answer('io parlavvo', 'spelling'))).toEqual({ ambiguity, other: [] });
+    // The note about the passato remoto is said once, also when that is the tense that was answered.
+    expect(feedbackNotes(imperfect, answer('io parlai', 'tense:indicative.simple_past'))).toEqual({ ambiguity, other: [] });
     // What the engine notes about the tense answered instead comes apart from the ambiguity.
-    expect(feedbackNotes(simple, { text: 'they saw', correct: false, label: '', nl: null, kind: 'tense:indicative.past' }))
-      .toEqual({ ambiguity, other: [expect.stringMatching(/^De Engelse simple past/)] });
+    expect(feedbackNotes(imperfect, answer('io ho parlato', 'tense:indicative.perfect')))
+      .toEqual({ ambiguity, other: [expect.stringMatching(/^In Noord-Italië/)] });
     // A clear sentence has no ambiguity to explain.
-    const future = questionFor(selection, { verb: 'see', tense: 'indicative.future', slot: '3p' })!;
-    expect(feedbackNotes(future, { text: 'they saw', correct: false, label: '', nl: null, kind: 'tense:indicative.past' }))
-      .toEqual({ ambiguity: [], other: [expect.stringMatching(/^De Engelse simple past/)] });
+    const future = questionFor(italian, { verb: 'parlare', tense: 'indicative.future', slot: '1s' })!;
+    expect(feedbackNotes(future, answer('io ho parlato', 'tense:indicative.perfect')))
+      .toEqual({ ambiguity: [], other: [expect.stringMatching(/^De toekomende tijd/), expect.stringMatching(/^In Noord-Italië/)] });
   });
 });
 

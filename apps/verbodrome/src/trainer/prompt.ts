@@ -91,7 +91,7 @@ const cache = new Map<string, string | null>();
  * The Dutch prompt for a form of the practised language. The Dutch tense is the engine's
  * equivalent of the form's tense and every Dutch verb form comes from the engine; this only
  * arranges them where Dutch has no one-to-one form (a near future, a recent past, a
- * subjunctive, an imperative, a passive, the non-finite forms).
+ * continuous tense, a subjunctive, an imperative, a passive, the non-finite forms).
  */
 export function dutchPrompt(verb: VerbDef, tense: TenseDef, slot: string): string | null {
   const key = `${verb.language}|${verb.lemma}|${JSON.stringify(verb.nl)}|${tense.id}|${slot}`;
@@ -157,6 +157,33 @@ function passive(nl: DutchCounterpart, tense: TenseDef, subject: Subject | null,
   return clause(dutch(worden, target.tense.mood, target.tense.tense, subject, false));
 }
 
+/**
+ * A continuous tense is said with "aan het … zijn", in the Dutch tense of the same time. The engine's
+ * equivalence gives the plain Dutch tense, which would make "he was writing" and "he wrote" the same
+ * sentence; said this way each continuous tense has a sentence of its own.
+ */
+const CONTINUOUS: Readonly<Record<string, readonly [mood: string, tense: string]>> = {
+  PRESENT_PROGRESSIVE: ['indicative', 'present'],
+  PAST_PROGRESSIVE: ['indicative', 'past'],
+  FUTURE_PROGRESSIVE: ['indicative', 'future'],
+  PRESENT_PERFECT_PROGRESSIVE: ['indicative', 'perfect'],
+  PLUPERFECT_PROGRESSIVE: ['indicative', 'pluperfect'],
+  FUTURE_PERFECT_PROGRESSIVE: ['indicative', 'future_perfect'],
+  COND_PROGRESSIVE: ['conditional', 'present'],
+  COND_PERFECT_PROGRESSIVE: ['conditional', 'past'],
+};
+
+/** "hij was aan het schrijven", "wij zullen aan het eten zijn", "ik ben me aan het vergissen". */
+function progressive(nl: DutchCounterpart, [mood, tense]: readonly [string, string], subject: Subject, impersonal: boolean): string | null {
+  const being = dutch({ infinitive: 'zijn' }, mood, tense, subject, impersonal);
+  const infinitive = dutch(nl, 'infinitive', 'present', null, false);
+  if (!being || !infinitive) return null;
+  // A reflexive verb keeps its pronoun with the subject: "ik ben me aan het vergissen".
+  const reflexive = dutch(nl, 'indicative', 'present', subject, impersonal)?.parts.find(part => part.role === 'reflexivePronoun')?.text;
+  const verb = renderParts('nl', infinitive.parts.filter(part => part.role !== 'reflexivePronoun'));
+  return mainClause(being.parts, [reflexive, nl.complement, 'aan het', verb].filter((piece): piece is string => !!piece));
+}
+
 function compose(verb: VerbDef, tense: TenseDef, slot: string): string | null {
   const nl = verb.nl;
   const impersonal = verbForms(verb).impersonal;
@@ -197,6 +224,8 @@ function compose(verb: VerbDef, tense: TenseDef, slot: string): string | null {
         return command ? `${join(command.text, nl.complement, pieces.participle)}! (${who})` : null;
       }
     }
+    const continuous = CONTINUOUS[concept];
+    if (continuous) return progressive(nl, continuous, subject, impersonal);
     const target = dutchTarget(tense.language, tense.mood, tense.tense, null).tense;
     if (!target) return null;
     const form = dutch(nl, target.tense.mood, target.tense.tense, subject, impersonal);

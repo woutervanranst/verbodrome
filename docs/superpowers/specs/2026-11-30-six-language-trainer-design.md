@@ -29,8 +29,6 @@ practise.
 - The interface stays Dutch. No translation layer.
 - Formal address (Sie, usted, Lei) is not asked. The engine returns those persons only on request; they can be added per
   language later.
-- English continuous tenses are prompted with the plain Dutch tense, as the engine's equivalence gives it. The tense name
-  shown with an ambiguous prompt tells them apart.
 
 ## Anti-goals
 
@@ -80,7 +78,8 @@ For a form of language L in tense T:
 2. The Dutch verb is conjugated in that tense for the same person.
 3. Where Dutch has no one-to-one form, the app arranges the engine's Dutch words. The arrangement depends on the
    language-neutral concept of the source tense, so it serves every language: near future (gaan + infinitive), recent
-   past (net), imperatives (also negative), subjunctives as a "…dat" clause, infinitives, participles, gerunds, and the
+   past (net), continuous tenses (aan het … zijn, so that "he was writing" is not the same sentence as "he wrote"),
+   imperatives (also negative), subjunctives as a "…dat" clause, infinitives, participles, gerunds, and the
    Latin passive (worden or zijn + participle).
 4. The note the engine attaches to the match, if any, is kept with the question and shown in the feedback.
 
