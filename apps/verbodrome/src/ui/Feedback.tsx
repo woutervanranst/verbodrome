@@ -137,7 +137,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
         </button>
         {tableOpen && (
           <div className="table">
-            <div className="table__title" lang={language}>{question.verb.lemma} · {question.tense.label}</div>
+            <div className="table__title">Alle vormen van de <span lang={language}>{question.tense.label}</span></div>
             {rows.map((row, index) => (
               <div className="table__row" key={index} lang={language}>
                 {row.map((cell, column) => (
