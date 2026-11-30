@@ -117,6 +117,7 @@ describe('forms come from conjugation-engine', () => {
 describe('Dutch prompts', () => {
   it('uses the engine for tenses Dutch shares with French', () => {
     expect(prompt('être', 'indicative.future', '1s')).toBe('ik zal zijn');
+    expect(prompt('compter', 'indicative.present', '1s')).toBe('ik tel');
     expect(prompt('boire', 'indicative.imperfect', '2p')).toBe('jullie dronken');
     expect(prompt('partir', 'indicative.perfect', '1s')).toBe('ik ben vertrokken');
     expect(prompt('aller', 'conditional.present', '3p')).toBe('zij zouden gaan');

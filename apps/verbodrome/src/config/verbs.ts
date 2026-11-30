@@ -42,7 +42,7 @@ const v = (
  * level at which it is introduced. No conjugation tables live in this app.
  *
  * The list is the French verbs of the engine's reference data plus a few school
- * staples it lacks (parler, venir, partir, sortir, attendre, comprendre). The Dutch counterparts
+ * staples it lacks (parler, compter, venir, partir, sortir, attendre, comprendre). The Dutch counterparts
  * are a first pass and deserve a review by a teacher.
  */
 export const VERBS: readonly VerbDef[] = [
@@ -57,6 +57,7 @@ export const VERBS: readonly VerbDef[] = [
   v('manger', 'eten', 'er', 'lager'),
 
   // 1e graad
+  v('compter', 'tellen', 'er', 'g1'),
   v('finir', 'eindigen', 'ir', 'g1'),
   v('rendre', { infinitive: 'teruggeven', separablePrefix: 'terug' }, 're', 'g1'),
   v('attendre', 'wachten', 're', 'g1'),
