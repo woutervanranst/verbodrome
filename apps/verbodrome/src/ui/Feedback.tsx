@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { APP } from '../config/app';
 import { diff, subjectLength } from '../trainer/diff';
-import { verbForms } from '../trainer/forms';
+import { explainForm } from '../trainer/explain';
+import { formAt, verbForms } from '../trainer/forms';
 import type { Form } from '../trainer/forms';
 import type { Recall } from '../trainer/coach';
 import { categoryOf } from '../trainer/question';
@@ -42,6 +43,11 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
   const correctParts = diff(question.correct, wrong ? picked.text : null, subjectLength(question.correct, hasSubject));
   const pickedParts = diff(picked.text, question.correct, subjectLength(picked.text, hasSubject));
   const explanation = useMemo(() => rule(question.verb, question.tense), [question]);
+  // How the right form is built: only worth reading after a miss.
+  const blocks = useMemo(() => {
+    const target = wrong ? formAt(verbForms(question.verb), question.tense.id, question.slot) : undefined;
+    return target ? explainForm(language, target.form) : [];
+  }, [question, wrong, language]);
   const rows = useMemo(
     () => tableRows(verbForms(question.verb).byTense.get(question.tense.id) ?? []),
     [question],
@@ -79,6 +85,30 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
             </span>
           </div>
         </div>
+
+        {blocks.length > 0 && (
+          <div className="how">
+            <p className="how__title">Zo kom je eraan</p>
+            {blocks.map((block, index) => (
+              <div className="how__part" key={index}>
+                {block.word ? <span className="how__word" lang={language}>{block.word}</span> : <span className="how__whole">De hele vorm</span>}
+                <ol className="how__steps">
+                  {block.steps.map((step, at) => (
+                    <li key={at}>
+                      <span>
+                        {step.text}
+                        {step.after && (
+                          <span className="how__arrow" lang={language}>{step.before && <>{step.before} →</>} <b>{step.after}</b></span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        )}
+        {wrong && question.note && <p className="sheet__note">{question.note}</p>}
 
         <p className="sheet__rule">{explanation}</p>
 

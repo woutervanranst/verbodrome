@@ -7,7 +7,7 @@ import { getSubjects, renderParts } from './engine';
 import { mistakes } from './distractors';
 import { formAt, verbForms } from './forms';
 import type { Form, VerbForms } from './forms';
-import { dutchPrompt } from './prompt';
+import { dutchPrompt, tenseNote } from './prompt';
 
 export interface Selection {
   /** The language that is practised; verbs and tenses are its ids. */
@@ -65,6 +65,8 @@ export interface Question {
   readonly prompt: string;
   /** True when the prompt alone does not identify the tense within the selection. */
   readonly showTense: boolean;
+  /** What the engine says about how this tense corresponds to the Dutch one; shown in the feedback. */
+  readonly note: string | null;
   readonly options: readonly Option[];
 }
 
@@ -291,7 +293,7 @@ function build(
   options.push({ text: target.text, correct: true, label: '', nl: prompt, kind: '' });
 
   return {
-    verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense,
+    verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense, note: tenseNote(target.tense),
     options: shuffle(options, random),
   };
 }

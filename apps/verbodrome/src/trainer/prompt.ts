@@ -102,6 +102,11 @@ export function dutchPrompt(verb: VerbDef, tense: TenseDef, slot: string): strin
   return value;
 }
 
+/** What the engine says about how this tense corresponds to the Dutch one, for the learner; null when it says nothing. */
+export function tenseNote(tense: TenseDef): string | null {
+  return dutchTarget(tense.language, tense.mood, tense.tense, tense.voice).notes.join(' ') || null;
+}
+
 const promptable = new Map<string, boolean>();
 
 /** Can this tense be asked at all? Not when Dutch has nothing to prompt it with (a Latin gerundive or supine). */

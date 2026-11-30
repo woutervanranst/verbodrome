@@ -5,7 +5,7 @@ import { tenseById, tensesOf } from '../src/config/tenses';
 import { listedVerbs, verbBy } from '../src/config/verbs';
 import { conjugate } from '../src/trainer/engine';
 import { formAt, verbForms } from '../src/trainer/forms';
-import { canPrompt, dutchPrompt } from '../src/trainer/prompt';
+import { canPrompt, dutchPrompt, tenseNote } from '../src/trainer/prompt';
 import { askable, makeQuestion, personOf } from '../src/trainer/question';
 import type { Question } from '../src/trainer/question';
 import { rule } from '../src/trainer/rules';
@@ -126,9 +126,33 @@ describe('Dutch prompts in the other languages', () => {
     expect(makeQuestion({ language: 'la', verbs: ['amare'], tenses: ['participle.gerundive'] })).toBeNull();
   });
 
+  it('keeps what the engine says about a tense for the feedback', () => {
+    expect(tenseNote(tenseById('en', 'indicative.past_progressive')!)).toMatch(/continuous/);
+    expect(tenseNote(tenseById('fr', 'indicative.imperfect')!)).toBeNull();
+    const question = makeQuestion({ language: 'en', verbs: ['write'], tenses: ['indicative.past_progressive'] }, null, seeded(2))!;
+    expect(question.note).toMatch(/continuous/);
+  });
+
   it('shows the tense when two selected tenses share a Dutch sentence', () => {
     const selection = { language: 'en' as const, verbs: ['write'], tenses: ['indicative.past', 'indicative.past_progressive'] };
     const question = makeQuestion(selection, null, seeded(4))!;
     expect(question.showTense).toBe(true);
+  });
+});
+
+describe('rule sentences in the other languages', () => {
+  const sentence = (language: Lang, lemma: string, tense: string) => rule(verbBy(language, lemma)!, tenseById(language, tense)!);
+
+  it('names stem and endings of a regular verb', () => {
+    expect(sentence('es', 'hablar', 'indicative.present')).toBe('Regelmatig werkwoord: stam habl- + -o, -as, -a, -amos, -áis, -an.');
+  });
+
+  it('says how a compound tense is put together', () => {
+    expect(sentence('it', 'andare', 'indicative.perfect')).toBe('Passato prossimo: hulpwerkwoord essere (presente) + voltooid deelwoord andato. Het deelwoord past zich aan het onderwerp aan.');
+    expect(sentence('de', 'machen', 'indicative.perfect')).toBe('Perfekt: hulpwerkwoord haben (Präsens) + voltooid deelwoord gemacht.');
+  });
+
+  it('tells the learner to learn an irregular row by heart', () => {
+    expect(sentence('de', 'fahren', 'indicative.past')).toBe('Präteritum van fahren. Een onregelmatig werkwoord: deze rij leer je best uit het hoofd.');
   });
 });

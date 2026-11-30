@@ -1,3 +1,4 @@
+import { tenseById } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
 import type { VerbDef } from '../config/verbs';
 import { formAt, verbForms } from './forms';
@@ -28,13 +29,49 @@ function word(forms: VerbForms, tenseId: string, slot: string): string | null {
 const cut = (text: string | null, ending: string): string | null =>
   text && text.endsWith(ending) ? text.slice(0, -ending.length) : null;
 
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** What the main verb of a compound tense is, in Dutch. */
+const PIECE: Readonly<Record<string, string>> = { pastParticiple: 'voltooid deelwoord', presentParticiple: 'tegenwoordig deelwoord', infinitive: 'infinitief', gerund: 'gerundium' };
+
+/**
+ * The rule for a language without hand-written ones, read from the engine's forms: how a compound
+ * tense is put together, the stem and endings of a regular verb, or that the row is to be learnt.
+ */
+function general(verb: VerbDef, tense: TenseDef): string {
+  const forms = verbForms(verb);
+  const row = forms.byTense.get(tense.id) ?? [];
+  const first = row[0];
+  const name = capital(tense.label);
+  if (!first) return `${name} van ${verb.lemma}.`;
+  const parts = first.form.parts;
+  const lexical = parts.findLast(part => part.role === 'lexicalVerb');
+  const auxiliaries = parts.filter(part => part.role === 'auxiliary' && part.lemma);
+  if (lexical && auxiliaries.length) {
+    const lemmas = [...new Set(auxiliaries.map(part => part.lemma))];
+    const only = auxiliaries.length === 1 ? auxiliaries[0]! : null;
+    const when = only?.features.mood && only.features.tense ? tenseById(verb.language, `${only.features.mood}.${only.features.tense}`)?.label : undefined;
+    const piece = PIECE[lexical.features.verbForm ?? ''];
+    const agrees = lexical.features.verbForm === 'pastParticiple' && (lemmas.includes('essere') || (verb.language === 'la' && lemmas.includes('esse')));
+    return `${name}: hulpwerkwoord ${lemmas.join(' + ')}${when ? ` (${when})` : ''} + ${piece ? `${piece} ` : ''}${lexical.text}.`
+      + (agrees ? ' Het deelwoord past zich aan het onderwerp aan.' : '');
+  }
+  if (!tense.finite) return `${name} van ${verb.lemma}: ${first.text}.`;
+  const words = row.map(form => form.form.parts.findLast(part => part.role === 'lexicalVerb')?.text).filter((word): word is string => !!word);
+  if (forms.analysis.classificationSource === 'regularRule' && words.length >= 3) {
+    let stem = words[0]!;
+    for (const word of words) while (!word.startsWith(stem)) stem = stem.slice(0, -1);
+    if (stem.length >= 2) return `Regelmatig werkwoord: stam ${stem}- + ${words.map(word => word.length > stem.length ? `-${word.slice(stem.length)}` : '–').join(', ')}.`;
+  }
+  return `${name} van ${verb.lemma}. Een onregelmatig werkwoord: deze rij leer je best uit het hoofd.`;
+}
+
 /**
  * A one- or two-sentence Dutch explanation of how a tense is formed for this
  * verb. Stems, participles and auxiliaries are read from the engine's forms.
  */
 export function rule(verb: VerbDef, tense: TenseDef): string {
-  // The rule sentences are written for French; another language names the tense and the verb.
-  if (verb.language !== 'fr') return `${tense.label} van ${verb.lemma}.`;
+  if (verb.language !== 'fr') return general(verb, tense);
   const forms = verbForms(verb);
   const inf = forms.analysis.lemma;
   const regular = forms.analysis.classificationSource === 'regularRule';

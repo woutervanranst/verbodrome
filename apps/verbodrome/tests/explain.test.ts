@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import type { Lang } from '../src/config/languages';
+import { explainForm } from '../src/trainer/explain';
+import { formAt, verbForms } from '../src/trainer/forms';
+
+const blocks = (language: Lang, lemma: string, tense: string, slot: string) =>
+  explainForm(language, formAt(verbForms({ language, lemma }), tense, slot)!.form);
+
+describe('how a form is built', () => {
+  it('gives the steps of a simple form per word, in Dutch, without the step about the subject', () => {
+    const [word, ...rest] = blocks('es', 'pedir', 'indicative.present', '1s');
+    expect(rest).toEqual([]);
+    expect(word!.word).toBe('pido');
+    expect(word!.steps.map(step => [step.before, step.after])).toEqual([['pedir', 'ped'], ['ped', 'pid'], ['pid', 'pido']]);
+    expect(word!.steps[1]!.text).toMatch(/klemtoon/);
+  });
+
+  it('keeps what is said about the whole phrase of a compound tense', () => {
+    const all = blocks('it', 'andare', 'indicative.perfect', '1p');
+    expect(all.map(block => block.word)).toEqual(['siamo', 'andati', null]);
+    const whole = all.at(-1)!.steps.map(step => step.text);
+    expect(whole).toHaveLength(2);
+    expect(whole[0]).toMatch(/essere/);
+    expect(whole.join(' ')).not.toMatch(/Onderwerp noi/);
+  });
+
+  it('has something to say in every language', () => {
+    for (const [language, lemma] of [['fr', 'manger'], ['en', 'write'], ['de', 'fahren'], ['la', 'monere']] as const) {
+      expect(blocks(language, lemma, 'indicative.present', '1s').length, language).toBeGreaterThan(0);
+    }
+  });
+});
