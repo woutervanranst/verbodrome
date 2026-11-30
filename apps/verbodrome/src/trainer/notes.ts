@@ -14,8 +14,8 @@ export interface FeedbackNotes {
   readonly tense: readonly string[];
   /**
    * For the row with the learner's answer, whenever it was a form of another tense: which tense that
-   * is and which one was asked, then what the engine notes about that tense, unless that is already
-   * given with the ambiguity. Null when the answer was no form of another tense.
+   * is (the asked one stands in the row below), then what the engine notes about it, unless that is
+   * already given with the ambiguity. Null when the answer was no form of another tense.
    */
   readonly answered: string | null;
 }
@@ -26,7 +26,7 @@ export function feedbackNotes(question: Question, picked: Option): FeedbackNotes
   const instead = picked.kind.startsWith(TENSE) ? tenseById(question.verb.language, picked.kind.slice(TENSE.length)) : undefined;
   const note = instead ? tenseNote(instead) : null;
   const answered = (alreadySaid: readonly string[]): string | null => instead
-    ? [`Je gaf de vorm van een andere tijd: ${instead.label} in plaats van ${question.tense.label}.`, note && !alreadySaid.includes(note) ? note : null]
+    ? [`Je gaf de ${instead.label}.`, note && !alreadySaid.includes(note) ? note : null]
       .filter(Boolean).join(' ')
     : null;
   if (!question.twins.length) return { ambiguity: [], tense: unique([question.note]), answered: answered([]) };
