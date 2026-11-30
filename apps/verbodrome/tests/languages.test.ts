@@ -115,6 +115,13 @@ describe('Dutch prompts in the other languages', () => {
     // A separable verb stays whole after "aan het", and a reflexive one keeps its pronoun with the subject.
     expect(prompt('en', 'spend', 'indicative.present_progressive', '1p')).toBe('wij zijn aan het uitgeven');
     expect(prompt('en', 'mistake', 'indicative.present_progressive', '1s')).toBe('ik ben me aan het vergissen');
+    // A verb that says a state is not asked in a continuous tense: no "ik ben aan het zijn".
+    for (const lemma of ['be', 'have', 'know', 'see', 'hear', 'understand', 'mean', 'cost', 'mistake']) {
+      const asked = askable(verbBy('en', lemma)!, new Set(tensesOf('en').map(tense => tense.id))).map(form => form.tense.id);
+      expect(asked.filter(id => id.includes('progressive')), lemma).toEqual([]);
+      expect(asked, lemma).toContain('indicative.present');
+    }
+    expect(makeQuestion({ language: 'en', verbs: ['see'], tenses: ['indicative.present_progressive'] })).toBeNull();
     // No English tense shares its Dutch sentence with another any more.
     const verb = verbBy('en', 'write')!;
     const forms = askable(verb, new Set(tensesOf('en').map(tense => tense.id)));

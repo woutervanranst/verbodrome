@@ -22,7 +22,7 @@ The Dutch counterparts in the verb lists and the levels of the five languages ad
 - engine hints for a Dutch verb the engine cannot classify on its own (`separablePrefix`, `inseparablePrefix`, `auxiliary`, `stems`, …);
 - `complement`: a fixed word before the verb, as in *geboren worden* for `naître`;
 - `tail`: a fixed word after the verb, as in *houden van* for `aimer`;
-- `exclude`: tense ids never asked for that verb, e.g. `{ exclude: ['indicative.near_future'] }` on `aller` to avoid *hij gaat gaan*.
+- `exclude`: tense ids never asked for that verb, e.g. `{ exclude: ['indicative.near_future'] }` on `aller` to avoid *hij gaat gaan*, and the continuous tenses on English verbs that say a state (*be*, *know*, *see*) to avoid *ik ben aan het zijn*.
 
 `tests/languages.test.ts` conjugates every verb of every list and its Dutch counterpart. It cannot tell a wrong translation from a right one, and a Dutch verb the engine does not know is conjugated as a weak verb, so read the Dutch forms of a verb you add (the picker shows them when the verb is added there as an own verb). The engine currently doubles the u of Dutch verbs in *-uwen* (*ik waarschuuw*, [issue 22](https://github.com/woutervanranst/verbodrome/issues/22)); until that is fixed the lists avoid those verbs and the test refuses them.
 

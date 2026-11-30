@@ -1,11 +1,23 @@
 import { v } from './define';
 import type { VerbEntry } from './define';
 
+/**
+ * The continuous tenses. A verb that says a state rather than something going on (be, know, see,
+ * mistake) hardly takes them, and "ik ben aan het zijn" is no sentence to prompt with, so such a verb is
+ * not asked in them.
+ */
+const CONTINUOUS = [
+  'indicative.present_progressive', 'indicative.past_progressive', 'indicative.future_progressive',
+  'indicative.perfect_progressive', 'indicative.pluperfect_progressive', 'indicative.future_perfect_progressive',
+  'conditional.present_progressive', 'conditional.past_progressive',
+];
+const STATE = { exclude: CONTINUOUS };
+
 /** English: the verbs of the engine's reference data, which are the irregular ones, plus a few regular school staples (walk, work, play, live, ask). */
 export const ENGLISH: readonly VerbEntry[] = [
   // 1e graad
-  v('be', 'zijn', 'g1'),
-  v('have', 'hebben', 'g1'),
+  v('be', 'zijn', 'g1', STATE),
+  v('have', 'hebben', 'g1', STATE),
   v('do', 'doen', 'g1'),
   v('go', 'gaan', 'g1'),
   v('come', 'komen', 'g1'),
@@ -14,7 +26,7 @@ export const ENGLISH: readonly VerbEntry[] = [
   v('take', 'nemen', 'g1'),
   v('make', 'maken', 'g1'),
   v('say', 'zeggen', 'g1'),
-  v('see', 'zien', 'g1'),
+  v('see', 'zien', 'g1', STATE),
   v('eat', 'eten', 'g1'),
   v('drink', 'drinken', 'g1'),
   v('read', 'lezen', 'g1'),
@@ -26,7 +38,7 @@ export const ENGLISH: readonly VerbEntry[] = [
   v('speak', 'spreken', 'g1'),
   v('tell', 'vertellen', 'g1'),
   v('think', 'denken', 'g1'),
-  v('know', 'weten', 'g1'),
+  v('know', 'weten', 'g1', STATE),
   v('buy', 'kopen', 'g1'),
   v('find', 'vinden', 'g1'),
   v('put', 'zetten', 'g1'),
@@ -51,7 +63,7 @@ export const ENGLISH: readonly VerbEntry[] = [
   v('fly', 'vliegen', 'g2'),
   v('forget', 'vergeten', 'g2'),
   v('grow', { infinitive: 'groeien', auxiliary: 'zijn' }, 'g2'),
-  v('hear', 'horen', 'g2'),
+  v('hear', 'horen', 'g2', STATE),
   v('hold', 'houden', 'g2'),
   v('keep', 'bewaren', 'g2'),
   v('leave', 'verlaten', 'g2'),
@@ -69,17 +81,17 @@ export const ENGLISH: readonly VerbEntry[] = [
   v('spend', 'uitgeven', 'g2'),
   v('swim', 'zwemmen', 'g2'),
   v('teach', 'onderwijzen', 'g2'),
-  v('understand', 'begrijpen', 'g2'),
+  v('understand', 'begrijpen', 'g2', STATE),
   v('wake', { infinitive: 'ontwaken', auxiliary: 'zijn' }, 'g2'),
   v('wear', 'dragen', 'g2'),
   v('win', 'winnen', 'g2'),
   v('hit', 'raken', 'g2'),
   v('hurt', 'kwetsen', 'g2'),
-  v('cost', 'kosten', 'g2'),
+  v('cost', 'kosten', 'g2', STATE),
   v('lend', 'lenen', 'g2'),
   v('lie', 'liggen', 'g2'),
   v('lay', 'leggen', 'g2'),
-  v('mean', 'bedoelen', 'g2'),
+  v('mean', 'bedoelen', 'g2', STATE),
   v('fight', 'vechten', 'g2'),
   v('feed', 'voeden', 'g2'),
   v('hide', 'verbergen', 'g2'),
@@ -116,7 +128,7 @@ export const ENGLISH: readonly VerbEntry[] = [
   v('hang', 'hangen', 'g3'),
   v('kneel', 'knielen', 'g3'),
   v('lead', 'leiden', 'g3'),
-  v('mistake', { infinitive: 'vergissen', reflexive: true }, 'g3'),
+  v('mistake', { infinitive: 'vergissen', reflexive: true }, 'g3', STATE),
   v('overcome', 'overwinnen', 'g3'),
   v('overtake', 'inhalen', 'g3'),
   v('quit', 'stoppen', 'g3'),
