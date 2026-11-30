@@ -46,8 +46,8 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
   const hasSubject = language === 'fr' && question.slot !== '-' && question.tense.mood !== 'imperative';
   const correctParts = diff(question.correct, wrong ? picked.text : null, subjectLength(question.correct, hasSubject));
   const pickedParts = diff(picked.text, question.correct, subjectLength(picked.text, hasSubject));
-  const explanation = useMemo(() => rule(question.verb, question.tense), [question]);
-  // How the right form is built, step by step: only worth reading after a miss. The rule sentence is always there.
+  // How the right form is built, as a rule sentence and step by step: only worth reading after a miss.
+  const explanation = useMemo(() => wrong ? rule(question.verb, question.tense) : '', [question, wrong]);
   const blocks = useMemo(() => {
     const target = wrong ? formAt(verbForms(question.verb), question.tense.id, question.slot) : undefined;
     return target ? explainForm(language, target.form) : [];
@@ -99,27 +99,29 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
             {notes.ambiguity.map(note => <p className="how__text" key={note}>{note}</p>)}
           </div>
         )}
-        <div className="how">
-          <p className="how__title">Zo kom je eraan</p>
-          <p className="how__text">{explanation}</p>
-          {blocks.map((block, index) => (
-            <div className="how__part" key={index}>
-              {block.word ? <span className="how__word" lang={language}>{block.word}</span> : <span className="how__whole">De hele vorm</span>}
-              <ol className="how__steps">
-                {block.steps.map((step, at) => (
-                  <li key={at}>
-                    <span>
-                      {step.text}
-                      {step.after && (
-                        <span className="how__arrow" lang={language}>{step.before && <>{step.before} →</>} <b>{step.after}</b></span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
-        </div>
+        {wrong && (
+          <div className="how">
+            <p className="how__title">Zo kom je eraan</p>
+            <p className="how__text">{explanation}</p>
+            {blocks.map((block, index) => (
+              <div className="how__part" key={index}>
+                {block.word ? <span className="how__word" lang={language}>{block.word}</span> : <span className="how__whole">De hele vorm</span>}
+                <ol className="how__steps">
+                  {block.steps.map((step, at) => (
+                    <li key={at}>
+                      <span>
+                        {step.text}
+                        {step.after && (
+                          <span className="how__arrow" lang={language}>{step.before && <>{step.before} →</>} <b>{step.after}</b></span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        )}
         {notes.other.map(note => <p className="sheet__note" key={note}>{note}</p>)}
 
         <button type="button" className="btn btn--link" onClick={onToggleTable} aria-expanded={tableOpen}>
