@@ -15,6 +15,12 @@ export interface ExplainBlock {
 /** A step that only says where the subject goes, or which gender it has, teaches nothing about the verb. */
 const ABOUT_SUBJECT = /\.clause\.subject(-gender)?$/;
 
+/** A circular infinitive derivation strips the ending and adds the exact same ending back (parler → parl → parler). */
+function isCircularInfinitive(form: ConjugatedForm, block: ExplainBlock): boolean {
+  if (form.target.mood !== 'infinitive' || form.target.tense !== 'present' || !block.word || block.steps.length < 2) return false;
+  return block.steps[0]!.before === block.word && block.steps.at(-1)!.after === block.word;
+}
+
 /**
  * How a form is built, in the engine's own steps, in Dutch: a block per word that has steps, then
  * one for the whole phrase. Empty when the engine has nothing to say.
@@ -30,7 +36,7 @@ export function explainForm(language: Lang, form: ConjugatedForm): ExplainBlock[
             before: step.before ?? null, after: step.after ?? null,
           })),
       }))
-      .filter(block => block.steps.length > 0);
+      .filter(block => block.steps.length > 0 && !isCircularInfinitive(form, block));
   } catch {
     return [];
   }

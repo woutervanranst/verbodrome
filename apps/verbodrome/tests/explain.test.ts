@@ -38,4 +38,12 @@ describe('how a form is built', () => {
     ].flatMap(block => block.steps.map(step => step.text)).join(' ');
     expect(texts).not.toMatch(/lexicon|woordenlijst|woordenboek/i);
   });
+
+  it('skips circular strip-and-readd steps on present infinitives across languages', () => {
+    for (const [language, lemma] of [['fr', 'parler'], ['de', 'haben'], ['es', 'hablar'], ['la', 'amare']] as const) {
+      expect(blocks(language, lemma, 'infinitive.present', '-'), `${language} ${lemma}`).toEqual([]);
+    }
+    // English keeps the non-circular step explaining "to" + bare infinitive.
+    expect(blocks('en', 'walk', 'infinitive.present', '-').length).toBeGreaterThan(0);
+  });
 });
