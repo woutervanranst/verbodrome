@@ -2,7 +2,7 @@
  * Drift guards for the documents. `docs/pack-authoring.md`, the guide pack authors work from, must keep naming the hooks
  * a grammar has, each signature block must still be a whole declaration of the file it names, and its toy examples must
  * still be in the toy pack or its messages. The counts in `README.md`, `docs/grammar.md` and `docs/api.md` are computed
- * here from the packs and the corpus manifest, and the API reference names every export and subpath.
+ * here from the packs and the reference data's counts, and the API reference names every export and subpath.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +17,9 @@ import { italianLexicon } from '../src/languages/it/lexicon.js';
 import { latinEntries } from '../src/languages/la/lexicon.js';
 import { dutchExceptions } from '../src/languages/nl/lexicon.js';
 import type { Language } from '../src/types.js';
-import { reviewedUntagged } from '../scripts/corpus/languages/de.ts';
+import type { Counts } from './corpus/artifact.ts';
+import { dataset } from './corpus/load.ts';
+import { reviewedUntagged } from './corpus/settings.ts';
 import { toyGrammar } from './toy/pack.js';
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -106,12 +108,11 @@ function rows(text: string, first: RegExp): string[][] {
     .filter(cells => first.test(cells[0]!));
 }
 
-const manifest = JSON.parse(read('./fixtures/manifest.json')) as {
-  readonly fixtures: Readonly<Record<string, {
-    readonly files: number; readonly cells: number; readonly targets: number; readonly availableCells: number; readonly unavailableCells: number;
-    readonly unmodelledCells?: number; readonly expectedForms: number; readonly correctionCount: number; readonly emptySlots: number;
-  }>>;
-  readonly corrections: { readonly count: number };
+/** The counts of a language's reference dataset. */
+const counts = (language: Language): Counts => {
+  const reference = dataset(language, 'reference');
+  if (!reference) throw new Error(`No reference data for ${language}.`);
+  return reference.counts;
 };
 const names: Readonly<Record<Language, string>> = { fr: 'French', nl: 'Dutch', en: 'English', de: 'German', es: 'Spanish', it: 'Italian', la: 'Latin' };
 /** Each pack's main lexicon, as the README's table counts it (side lists are not counted). */
@@ -137,17 +138,16 @@ const documents = [
 describe('README.md', () => {
   const readme = read('../README.md');
 
-  it('has a row per registered language with the counts computed from the packs and the corpus manifest', () => {
+  it('has a row per registered language with the counts computed from the packs and the reference data', () => {
     const table = rows(readme, /^(French|Dutch|English|German|Spanish|Italian|Latin|\*\*Total\*\*)$/u);
     const expected = languages.map(language => {
-      const corpus = manifest.fixtures[language]!;
-      return [names[language], `\`${language}\``, written(ruleCount(language)), written(lexiconEntries[language]), written(corpus.files), written(corpus.cells), written(corpus.correctionCount)];
+      const reference = counts(language);
+      return [names[language], `\`${language}\``, written(ruleCount(language)), written(lexiconEntries[language]), written(reference.tables), written(reference.cells), written(reference.corrected)];
     });
     const total = (pick: (language: Language) => number) => written(sum(languages.map(pick)));
     expected.push(['**Total**', '', total(ruleCount), total(language => lexiconEntries[language]),
-      total(language => manifest.fixtures[language]!.files), total(language => manifest.fixtures[language]!.cells), total(language => manifest.fixtures[language]!.correctionCount)]);
+      total(language => counts(language).tables), total(language => counts(language).cells), total(language => counts(language).corrected)]);
     expect(table).toEqual(expected);
-    expect(sum(languages.map(language => manifest.fixtures[language]!.correctionCount))).toBe(manifest.corrections.count);
   });
 
   it('links the architecture, the API reference, the grammar pages and the pack-authoring guide', () => {
@@ -172,12 +172,12 @@ describe('docs/grammar.md', () => {
     expect(read('../docs/grammar/de.md')).toMatch(new RegExp(`\\(\`reviewedUntagged\`,\\s+${reviewedUntagged.length}:`, 'u'));
   });
 
-  it('gives the corpus accounting of the manifest', () => {
+  it('gives the accounting of the reference data', () => {
     const table = rows(grammar, /^`\w\w`$/u);
     expect(table).toEqual(languages.map(language => {
-      const corpus = manifest.fixtures[language]!;
-      return [`\`${language}\``, ...[corpus.files, corpus.cells, corpus.targets, corpus.availableCells, corpus.unavailableCells, corpus.unmodelledCells ?? 0,
-        corpus.expectedForms, corpus.correctionCount, corpus.emptySlots].map(written)];
+      const reference = counts(language);
+      return [`\`${language}\``, ...[reference.tables, reference.cells, reference.targets, reference.available, reference.absent, reference.unmodelled,
+        reference.forms, reference.corrected].map(written)];
     }));
   });
 });
