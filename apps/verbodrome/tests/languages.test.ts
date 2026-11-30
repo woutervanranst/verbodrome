@@ -265,6 +265,7 @@ describe('rule sentences in the other languages', () => {
 
   it('names stem and endings of a regular verb', () => {
     expect(sentence('es', 'hablar', 'indicative.present')).toBe('Regelmatig werkwoord: stam habl- + -o, -as, -a, -amos, -áis, -an.');
+    expect(sentence('it', 'parlare', 'indicative.present')).toBe('Regelmatig werkwoord: stam parl- + -o, -i, -a, -iamo, -ate, -ano.');
   });
 
   it('says how a compound tense is put together', () => {

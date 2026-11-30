@@ -68,9 +68,10 @@ function general(verb: VerbDef, tense: TenseDef, slot: string | undefined): Mark
       + (agrees ? ' Het deelwoord past zich aan het onderwerp aan.' : '');
   }
   if (!tense.finite) return `${name} van ${mark(verb.lemma)}: ${mark(first.text)}.`;
-  const listed = row.flatMap(form => {
+  // Skip duplicate feminine-only slots (Italian 3s.f "lei") so the row lists one ending per person.
+  const listed = row.filter(form => !form.slot.endsWith('.f')).flatMap(form => {
     const word = form.form.parts.findLast(part => part.role === 'lexicalVerb')?.text;
-    return word ? [{ word, asked: form.slot === slot }] : [];
+    return word ? [{ word, asked: form.slot === slot || (form.slot === '3s' && slot === '3s.f') }] : [];
   });
   if (forms.analysis.classificationSource === 'regularRule' && listed.length >= 3) {
     let stem = listed[0]!.word;
