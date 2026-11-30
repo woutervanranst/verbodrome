@@ -105,23 +105,30 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
           <div className="how">
             <p className="how__title">Zo kom je eraan</p>
             <p className="how__text"><Rich text={explanation} lang={language} /></p>
-            {blocks.map((block, index) => (
-              <div className="how__part" key={index}>
-                {block.word ? <span className="how__word" lang={language}>{block.word}</span> : <span className="how__whole">De hele vorm</span>}
-                <ol className="how__steps">
-                  {block.steps.map((step, at) => (
-                    <li key={at}>
-                      <span>
-                        <Rich text={step.text} lang={language} />
-                        {step.after && (
-                          <span className="how__arrow" lang={language}>{step.before && <>{step.before} →</>} <b>{step.after}</b></span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+            {blocks.length > 0 && (
+              <div className="how__parts">
+                {blocks.map((block, index) => (
+                  <div className="how__part" key={index}>
+                    {block.word ? <span className="how__word" lang={language}>{block.word}</span> : <span className="how__whole">De hele vorm</span>}
+                    <ol className="how__steps">
+                      {block.steps.map((step, at) => (
+                        <li key={at}>
+                          <span className="how__say"><Rich text={step.text} lang={language} /></span>
+                          {/* What the step turns into what, in columns of its own: down the steps it reads as a chain. */}
+                          {step.after && (
+                            <span className="how__arrow" lang={language}>
+                              <span className="how__from">{step.before}</span>
+                              <span aria-hidden="true">{step.before ? '→' : ''}</span>
+                              <b>{step.after}</b>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
         )}
         {notes.tense.length > 0 && (
