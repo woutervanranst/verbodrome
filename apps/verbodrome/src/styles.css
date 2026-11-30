@@ -1,6 +1,9 @@
 /* Verbodrome: a picture of where the language is spoken behind a plain, calm trainer. */
 
-/* Every colour is a token. */
+/*
+ * Every colour is a token with a light and a dark value. Light is the default; dark applies when the
+ * device asks for it (unless the learner chose light) and when the learner chose dark.
+ */
 :root {
   --paper: #fbf8f3;
   --paper-2: #f1ece4;
@@ -45,6 +48,38 @@
   --gutter: clamp(16px, 4vw, 40px);
   color-scheme: light;
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1b1722; --paper-2: #262030; --paper-line: #3a3345; --surface: #2c2637;
+    --ink: #f3eee6; --ink-2: #b9b1c2; --dash: #5a5266;
+    --good: oklch(0.74 0.15 150); --good-deep: oklch(0.76 0.14 150); --good-soft: oklch(0.33 0.06 150); --on-good: #0b1a10;
+    --bad: oklch(0.72 0.15 25); --bad-soft: oklch(0.33 0.07 25); --on-bad: #220b08;
+    --warn: #ffd76a; --warn-soft: #3b3013;
+    --focus: #ffbf09; --disabled: #5d566a;
+    --ground: #150f1c; --stage-fg: #ffffff;
+    --veil: linear-gradient(180deg, rgba(12, 8, 20, 0.78) 0%, rgba(12, 8, 20, 0.52) 34%, rgba(12, 8, 20, 0.6) 66%, rgba(8, 5, 14, 0.88) 100%);
+    --glass: rgba(18, 13, 26, 0.72); --glass-hover: rgba(18, 13, 26, 0.9); --glass-fg: #ffffff; --glass-line: rgba(255, 255, 255, 0.12);
+    --plate: rgba(12, 8, 20, 0); --plate-blur: none; --plate-shadow: none; --prompt-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+    --card: rgba(26, 20, 35, 0.86); --card-fg: #f3eee6; --card-line: rgba(255, 255, 255, 0.16); --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --scrim: rgba(6, 4, 10, 0.66); --panel-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1b1722; --paper-2: #262030; --paper-line: #3a3345; --surface: #2c2637;
+  --ink: #f3eee6; --ink-2: #b9b1c2; --dash: #5a5266;
+  --good: oklch(0.74 0.15 150); --good-deep: oklch(0.76 0.14 150); --good-soft: oklch(0.33 0.06 150); --on-good: #0b1a10;
+  --bad: oklch(0.72 0.15 25); --bad-soft: oklch(0.33 0.07 25); --on-bad: #220b08;
+  --warn: #ffd76a; --warn-soft: #3b3013;
+  --focus: #ffbf09; --disabled: #5d566a;
+  --ground: #150f1c; --stage-fg: #ffffff;
+  --veil: linear-gradient(180deg, rgba(12, 8, 20, 0.78) 0%, rgba(12, 8, 20, 0.52) 34%, rgba(12, 8, 20, 0.6) 66%, rgba(8, 5, 14, 0.88) 100%);
+  --glass: rgba(18, 13, 26, 0.72); --glass-hover: rgba(18, 13, 26, 0.9); --glass-fg: #ffffff; --glass-line: rgba(255, 255, 255, 0.12);
+  --plate: rgba(12, 8, 20, 0); --plate-blur: none; --plate-shadow: none; --prompt-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+  --card: rgba(26, 20, 35, 0.86); --card-fg: #f3eee6; --card-line: rgba(255, 255, 255, 0.16); --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --scrim: rgba(6, 4, 10, 0.66); --panel-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--ground); -webkit-tap-highlight-color: transparent; }
@@ -87,6 +122,11 @@ button.glass:hover { background: var(--glass-hover); }
 .board__report { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 700; }
 .board__pop { position: absolute; right: 8px; top: -6px; font-weight: 700; font-size: 15px; color: var(--gold); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); pointer-events: none; animation: pop 900ms var(--ease-out) forwards; }
 @keyframes pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-24px); } }
+.theme { display: flex; gap: 2px; padding: 3px; border-radius: 12px; }
+.theme button { display: grid; place-items: center; width: 38px; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--glass-fg); opacity: 0.7; }
+.theme button:hover { opacity: 1; }
+.theme button.is-on { background: var(--glass-fg); color: var(--paper); opacity: 1; }
+.theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ── Stage ─────────────────────────────────────────────────────────────── */
 .stage { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px var(--gutter) clamp(56px, 8vh, 72px); }

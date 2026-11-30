@@ -12,7 +12,7 @@ import type { Stats } from './trainer/score';
 import { defaultLevel, matchingLevel, selectionForLevel, tensesForLevel, verbsForLevel } from './trainer/selection';
 import { classify } from './trainer/typed';
 import { createStore } from './storage/store';
-import type { AnswerMode, Settings } from './storage/store';
+import type { AnswerMode, Settings, Theme } from './storage/store';
 import { Cards } from './ui/Cards';
 import { Feedback } from './ui/Feedback';
 import { Header } from './ui/Header';
@@ -20,6 +20,7 @@ import { Picker } from './ui/Picker';
 import { Prompt } from './ui/Prompt';
 import { Report } from './ui/Report';
 import { Scene } from './ui/Scene';
+import { applyTheme } from './ui/theme';
 import { TypeIn } from './ui/TypeIn';
 
 const CHEERS = ['Juist!', 'Knap!', 'Mooi zo!', 'Helemaal goed!', 'Sterk!', 'Raak!'];
@@ -45,7 +46,7 @@ const selectionOf = (settings: Settings, language: Lang): Selection =>
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(() => store.loadSettings());
-  const { language, mode } = settings;
+  const { language, mode, theme } = settings;
   const [selection, setSelection] = useState<Selection>(() => selectionOf(settings, language));
   const [history, setHistory] = useState<History>(() => store.loadHistory(language));
   // The auto-advance timer outlives a render, so it reads the latest history from a ref.
@@ -64,6 +65,8 @@ export function App() {
   const [reportOpen, setReportOpen] = useState(false);
   const question = asked?.question ?? null;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => applyTheme(theme), [theme]);
 
   const save = useCallback((next: Settings) => { setSettings(next); store.saveSettings(next); }, []);
 
@@ -155,6 +158,7 @@ export function App() {
   const openPicker = () => { stopAdvance(); setPickerOpen(true); };
   const openReport = () => { stopAdvance(); setReportOpen(true); };
   const closeReport = useCallback(() => setReportOpen(false), []);
+  const setTheme = (chosen: Theme) => save({ ...settings, theme: chosen });
   const resetResults = () => {
     store.clearResults(language);
     historyRef.current = EMPTY_HISTORY;
@@ -168,7 +172,8 @@ export function App() {
   return (
     <div className={`app${answered ? ' is-answered' : ''}`}>
       <Scene />
-      <Header language={language} stats={stats} gain={gain} onOpenPicker={openPicker} onOpenReport={openReport}
+      <Header language={language} stats={stats} gain={gain} theme={theme} onTheme={setTheme}
+        onOpenPicker={openPicker} onOpenReport={openReport}
         routeLabel={`${languageDef(language).name} · ${routeName(selection)}`}
         routeDetail={`${plural(selection.verbs.length, 'werkwoord', 'werkwoorden')} · ${plural(selection.tenses.length, 'tijd', 'tijden')}${mode === 'typing' ? ' · typen' : ''}`} />
 
