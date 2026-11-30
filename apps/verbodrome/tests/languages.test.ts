@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LANGS, languageDef } from '../src/config/languages';
 import type { Lang } from '../src/config/languages';
-import { tenseById, tensesOf } from '../src/config/tenses';
+import { named, tenseById, tensesOf } from '../src/config/tenses';
 import { listedVerbs, verbBy } from '../src/config/verbs';
 import { mistakes } from '../src/trainer/distractors';
 import { conjugate } from '../src/trainer/engine';
@@ -93,6 +93,25 @@ describe.each(LANGS)('the verb list and tenses of %s', language => {
   });
 });
 
+describe('the article of a tense name in a Dutch sentence', () => {
+  it('is "het" for the names Dutch treats as neuter, and "de" for the others', () => {
+    const say = (language: Lang, id: string): string => named(tenseById(language, id)!);
+    expect(say('fr', 'indicative.imperfect')).toBe('de imparfait');
+    expect(say('fr', 'participle.past')).toBe('het participe passé');
+    expect(say('en', 'indicative.present')).toBe('de present simple');
+    expect(say('es', 'indicative.perfect')).toBe('de pretérito perfecto compuesto');
+    expect(say('es', 'participle.past')).toBe('het participio');
+    expect(say('it', 'indicative.perfect')).toBe('het passato prossimo');
+    expect(say('it', 'subjunctive.present')).toBe('de congiuntivo presente');
+    expect(say('de', 'indicative.past')).toBe('het Präteritum');
+    expect(say('de', 'subjunctive.present')).toBe('de Konjunktiv I Präsens');
+    expect(say('la', 'indicative.perfect')).toBe('het perfectum');
+    expect(say('la', 'indicative.present@passive')).toBe('het praesens · passief');
+    expect(say('la', 'subjunctive.present')).toBe('de coniunctivus praesens');
+    for (const language of LANGS) for (const tense of tensesOf(language)) expect(['de', 'het'], tense.id).toContain(tense.article);
+  });
+});
+
 describe('Dutch prompts in the other languages', () => {
   it('asks in the Dutch tense the engine gives', () => {
     expect(prompt('en', 'write', 'indicative.past', '3s')).toBe('hij schreef');
@@ -180,7 +199,7 @@ describe('Dutch prompts in the other languages', () => {
     const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
     expect(imperfect.prompt).toBe('ik sprak');
     expect(imperfect.note).toBeNull();
-    expect(imperfect.twins).toEqual([{ label: 'passato remoto', text: 'io parlai', note: remoto }]);
+    expect(imperfect.twins).toEqual([{ label: 'passato remoto', named: 'het passato remoto', text: 'io parlai', note: remoto }]);
     const future = questionFor(italian, { verb: 'parlare', tense: 'indicative.future', slot: '1s' })!;
     expect([future.showTense, future.twins]).toEqual([false, []]);
   });
@@ -188,27 +207,27 @@ describe('Dutch prompts in the other languages', () => {
   it('gives every note one place: the ambiguity, the asked tense, or the tense answered instead', () => {
     const answer = (text: string, kind: string) => ({ text, correct: false, label: '', nl: null, person: null, kind });
     const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
-    const ambiguity = [`„ik sprak” is ook de vertaling van de passato remoto (${mark('io parlai')}). Daarom staat de tijd bij de vraag.`, remoto];
+    const ambiguity = [`„ik sprak” is ook de vertaling van het passato remoto (${mark('io parlai')}). Daarom staat de tijd bij de vraag.`, remoto];
     // An ambiguous sentence is explained whatever the wrong answer was.
     expect(feedbackNotes(imperfect, answer('io parlavvo', 'spelling'))).toEqual({ ambiguity, tense: [], answered: null });
     // An answer in another tense always says which tense it is, then what the engine notes about it.
     expect(feedbackNotes(imperfect, answer('io ho parlato', 'tense:indicative.perfect'))).toEqual({
       ambiguity, tense: [],
-      answered: 'Je gaf de passato prossimo. In Noord-Italië en in de spreektaal vervangt het passato prossimo het passato remoto.',
+      answered: 'Je gaf het passato prossimo. In Noord-Italië en in de spreektaal vervangt het passato prossimo het passato remoto.',
     });
     // The engine's note is not repeated when the ambiguity gives it: answered with the very tense that shares the sentence.
     expect(feedbackNotes(imperfect, answer('io parlai', 'tense:indicative.simple_past')))
-      .toEqual({ ambiguity, tense: [], answered: 'Je gaf de passato remoto.' });
+      .toEqual({ ambiguity, tense: [], answered: 'Je gaf het passato remoto.' });
     // A tense the engine notes nothing about is named all the same.
     expect(feedbackNotes(imperfect, answer('io parlo', 'tense:indicative.present')).answered)
-      .toBe('Je gaf de presente.');
+      .toBe('Je gaf het presente.');
     // A clear sentence has no ambiguity to explain: only the note about the tense itself, if there is one.
     const future = questionFor(italian, { verb: 'parlare', tense: 'indicative.future', slot: '1s' })!;
     expect(feedbackNotes(future, answer('io parlerà', 'person')))
       .toEqual({ ambiguity: [], tense: ['De toekomende tijd drukt ook een vermoeden uit (sarà vero).'], answered: null });
     const present = questionFor({ ...italian, tenses: ['indicative.present'] }, { verb: 'parlare', tense: 'indicative.present', slot: '1s' })!;
     expect(feedbackNotes(present, answer('io parlai', 'tense:indicative.simple_past')))
-      .toEqual({ ambiguity: [], tense: [], answered: `Je gaf de passato remoto. ${remoto}` });
+      .toEqual({ ambiguity: [], tense: [], answered: `Je gaf het passato remoto. ${remoto}` });
   });
 });
 

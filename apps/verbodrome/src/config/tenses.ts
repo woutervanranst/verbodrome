@@ -15,6 +15,8 @@ export interface TenseDef {
   readonly voice: 'active' | 'passive' | null;
   /** The name pupils know it by, in the language itself: "passé composé", "Präteritum", "praesens · passief". */
   readonly label: string;
+  /** The article the name takes in a Dutch sentence: de imparfait, het Perfekt. */
+  readonly article: 'de' | 'het';
   readonly finite: boolean;
   readonly level: Level;
   /** Where the tense sits on the time axis. */
@@ -71,9 +73,11 @@ export function tensesOf(language: Lang): readonly TenseDef[] {
   for (const entry of getCatalogue(language)) {
     for (const voice of entry.voices ?? [null]) {
       const id = `${entry.mood}.${entry.tense}${voice === 'passive' ? '@passive' : ''}`;
+      const name = label(language, entry.mood, entry.moodLabel, entry.tenseLabel);
       tenses.push({
         id, language, mood: entry.mood, tense: entry.tense, voice,
-        label: label(language, entry.mood, entry.moodLabel, entry.tenseLabel) + (voice === 'passive' ? ' · passief' : ''),
+        label: name + (voice === 'passive' ? ' · passief' : ''),
+        article: def.neuter.test(name) ? 'het' : 'de',
         finite: entry.finite,
         level: levels.find(([, ids]) => ids.includes(id))?.[0] ?? 'extra',
         era: placed.get(id) ?? eraOf(language, entry.mood, entry.tense, voice),
@@ -88,3 +92,6 @@ export function tensesOf(language: Lang): readonly TenseDef[] {
 }
 
 export const tenseById = (language: Lang, id: string): TenseDef | undefined => tensesOf(language).find(tense => tense.id === id);
+
+/** A tense by its name inside a Dutch sentence, with its article: "de imparfait", "het Perfekt". */
+export const named = (tense: TenseDef): string => `${tense.article} ${tense.label}`;

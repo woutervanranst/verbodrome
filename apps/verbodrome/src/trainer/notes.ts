@@ -1,4 +1,4 @@
-import { tenseById } from '../config/tenses';
+import { named, tenseById } from '../config/tenses';
 import { TENSE } from './kinds';
 import { tenseNote } from './prompt';
 import { mark } from './rich';
@@ -38,12 +38,12 @@ export function feedbackNotes(question: Question, picked: Option): FeedbackNotes
   const instead = picked.kind.startsWith(TENSE) ? tenseById(question.verb.language, picked.kind.slice(TENSE.length)) : undefined;
   const note = instead ? tenseNote(instead) : null;
   const answered = (alreadySaid: readonly string[]): string | null => instead
-    ? [`Je gaf de ${instead.label}.`, note && !alreadySaid.includes(note) ? note : null]
+    ? [`Je gaf ${named(instead)}.`, note && !alreadySaid.includes(note) ? note : null]
       .filter(Boolean).join(' ')
     : null;
   if (!question.twins.length) return { ambiguity: [], tense: unique([question.note]), answered: answered([]) };
   const shared = question.twins.map(twin =>
-    `„${question.prompt}” is ook de vertaling van de ${twin.label} (${mark(twin.text)}). Daarom staat de tijd bij de vraag.`);
+    `„${question.prompt}” is ook de vertaling van ${twin.named} (${mark(twin.text)}). Daarom staat de tijd bij de vraag.`);
   const ambiguity = unique([...shared, question.note, ...question.twins.map(twin => twin.note)]);
   return { ambiguity, tense: [], answered: answered(ambiguity) };
 }

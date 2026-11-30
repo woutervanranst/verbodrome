@@ -36,6 +36,11 @@ export interface LanguageDef {
   readonly auxiliaries?: readonly [string, string];
   /** Tense names are written without capitals, as French and Latin school books do. */
   readonly lowercaseLabels: boolean;
+  /**
+   * The tense names that are "het" in a Dutch sentence (het Perfekt, het participe passé), by how the
+   * name starts or what it contains; every other name is "de" (de imparfait, de Konjunktiv).
+   */
+  readonly neuter: RegExp;
 }
 
 const fr: LanguageDef = {
@@ -65,6 +70,7 @@ const fr: LanguageDef = {
   models: { er: 'parler', ir: 'finir', re: 'rendre' },
   auxiliaries: ['avoir', 'être'],
   lowercaseLabels: true,
+  neuter: /^participe/i,
 };
 
 const en: LanguageDef = {
@@ -78,6 +84,7 @@ const en: LanguageDef = {
   },
   models: { '': 'walk' },
   lowercaseLabels: true,
+  neuter: /participle/i,
 };
 
 const la: LanguageDef = {
@@ -101,6 +108,7 @@ const la: LanguageDef = {
   // By the engine's classification of the verb, not by its ending: -ere is both the second and the third conjugation.
   models: { first: 'amare', second: 'monere', third: 'tegere', thirdIo: 'capere', fourth: 'audire' },
   lowercaseLabels: true,
+  neuter: /^(praesens|imperfectum|perfectum|plusquamperfectum|futurum|participium|gerundium|supinum)/i,
 };
 
 const es: LanguageDef = {
@@ -115,6 +123,7 @@ const es: LanguageDef = {
   },
   models: { ar: 'hablar', er: 'comer', ir: 'vivir' },
   lowercaseLabels: true,
+  neuter: /^(participio|gerundio)/i,
 };
 
 const it: LanguageDef = {
@@ -130,6 +139,7 @@ const it: LanguageDef = {
   models: { are: 'parlare', ere: 'credere', ire: 'dormire' },
   auxiliaries: ['avere', 'essere'],
   lowercaseLabels: true,
+  neuter: /^(presente|imperfetto|passato|trapassato|futuro|condizionale|participio|gerundio)/i,
 };
 
 const de: LanguageDef = {
@@ -144,6 +154,7 @@ const de: LanguageDef = {
   auxiliaries: ['haben', 'sein'],
   // German nouns keep their capital: Präteritum, Konjunktiv II.
   lowercaseLabels: false,
+  neuter: /^(Präsens|Präteritum|Perfekt|Plusquamperfekt|Futur|Partizip)/i,
 };
 
 const DEFS: Readonly<Record<Lang, LanguageDef>> = { fr, en, la, es, it, de };

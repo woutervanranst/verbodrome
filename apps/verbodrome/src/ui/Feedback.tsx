@@ -133,7 +133,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
         )}
         {notes.tense.length > 0 && (
           <div className="how">
-            <p className="how__title">Over de <span lang={language}>{question.tense.label}</span></p>
+            <p className="how__title">Over {question.tense.article} <span lang={language}>{question.tense.label}</span></p>
             {notes.tense.map(note => <p className="how__text" key={note}>{note}</p>)}
           </div>
         )}
@@ -143,7 +143,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
         </button>
         {tableOpen && (
           <div className="table">
-            <div className="table__title">Alle vormen van de <span lang={language}>{question.tense.label}</span></div>
+            <div className="table__title">Alle vormen van {question.tense.article} <span lang={language}>{question.tense.label}</span></div>
             {rows.map((row, index) => (
               <div className="table__row" key={index} lang={language}>
                 {row.map((cell, column) => (

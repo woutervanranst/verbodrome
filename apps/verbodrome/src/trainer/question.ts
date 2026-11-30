@@ -1,5 +1,5 @@
 import type { Lang } from '../config/languages';
-import { tenseById } from '../config/tenses';
+import { named, tenseById } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
 import type { VerbDef } from '../config/verbs';
 import { verbBy } from '../config/verbs';
@@ -134,6 +134,8 @@ export function isAmbiguous(verb: VerbDef, target: Form, candidates: readonly Fo
 export interface Twin {
   /** The name of the other tense. */
   readonly label: string;
+  /** That name with its article, for inside a sentence: "het passato remoto". */
+  readonly named: string;
   /** Its form for the asked person. */
   readonly text: string;
   /** What the engine notes about that tense and its Dutch counterpart, if anything. */
@@ -148,7 +150,7 @@ export function twinsOf(verb: VerbDef, target: Form, candidates: readonly Form[]
     .filter(other => other.tense.id !== target.tense.id && other.text !== target.text
       && dutchPrompt(verb, other.tense, other.slot) === prompt
       && !seen.has(other.tense.id) && !!seen.add(other.tense.id))
-    .map(other => ({ label: other.tense.label, text: other.text, note: tenseNote(other.tense) }));
+    .map(other => ({ label: other.tense.label, named: named(other.tense), text: other.text, note: tenseNote(other.tense) }));
 }
 
 const PERSONAL = new Set(['subject', 'reflexivePronoun']);
