@@ -274,18 +274,19 @@ describe('storage', () => {
     expect(store.loadHistory('es').count).toBe(3);
   });
 
-  it('keeps the language, the theme and the learner\'s own verbs, and drops what it does not know', () => {
+  it('keeps the language, the theme and the learner\'s own verbs, and drops what it cannot read', () => {
     const own = { lemma: 'danser', nl: { infinitive: 'dansen' } };
     const parsed = parseSettings({
       language: 'es', theme: 'dark', welcomed: true,
       own: { fr: [own, { lemma: 'x' }, 'nonsense'], xx: [own] },
-      selections: { fr: { verbs: ['danser', 'être', 'nope'], tenses: ['indicative.present', 'x.y'] }, es: 'garbage' },
+      selections: { fr: { verbs: ['danser', 'être', 'nope'], tenses: ['indicative.present', 'x.y'] }, es: 'garbage', it: { verbs: [1], tenses: [] } },
       lastBackground: { fr: 'paris-dusk', de: 7 },
     });
     expect(parsed).toEqual({
       language: 'es', theme: 'dark', welcomed: true, mode: 'cards',
       own: { fr: [own] },
-      selections: { fr: { language: 'fr', verbs: ['être', 'danser'], tenses: ['indicative.present'] } },
+      // Kept as stored: what no longer exists is dropped when the language is practised (see sanitize).
+      selections: { fr: { language: 'fr', verbs: ['danser', 'être', 'nope'], tenses: ['indicative.present', 'x.y'] } },
       lastBackground: { fr: 'paris-dusk' },
     });
     expect(parseSettings({ language: 'nl', theme: 'pink' })).toMatchObject({ language: 'fr', theme: 'system' });

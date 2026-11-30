@@ -5,7 +5,6 @@ import type { Lang } from '../config/languages';
 import { setOwnVerbs } from '../config/verbs';
 import type { OwnVerb } from '../config/verbs';
 import type { Selection } from '../trainer/question';
-import { sanitize } from '../trainer/selection';
 import { browserStorage, read, remove, write } from './local';
 import type { KeyValue } from './local';
 
@@ -84,9 +83,14 @@ function parseOwnVerb(value: unknown): OwnVerb | null {
   };
 }
 
+const strings = (value: unknown): string[] | null =>
+  Array.isArray(value) && value.every(item => typeof item === 'string') ? value : null;
+
 /**
  * The stored settings, with everything unknown dropped. The learner's own verbs are registered
- * with the verb lists on the way, because a stored selection may name them.
+ * with the verb lists on the way. A stored selection is kept as written: whether its verbs and
+ * tenses still exist is checked with `sanitize` when its language is practised, because that
+ * needs the language's pack.
  */
 export function parseSettings(value: unknown): Settings {
   const stored = isRecord(value) ? value : {};
@@ -100,8 +104,9 @@ export function parseSettings(value: unknown): Settings {
     const verbs = list(ownStored[language], parseOwnVerb);
     setOwnVerbs(language, verbs);
     if (verbs.length) own[language] = verbs;
-    const selection = sanitize(language, selectionsStored[language]);
-    if (selection) selections[language] = selection;
+    const selection = selectionsStored[language];
+    const chosen = isRecord(selection) ? { verbs: strings(selection.verbs), tenses: strings(selection.tenses) } : null;
+    if (chosen?.verbs && chosen.tenses) selections[language] = { language, verbs: chosen.verbs, tenses: chosen.tenses };
     const last = lastStored[language];
     if (text(last)) lastBackground[language] = last;
   }

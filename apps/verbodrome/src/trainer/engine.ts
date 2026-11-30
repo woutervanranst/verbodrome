@@ -1,28 +1,50 @@
 import { createEngine } from 'conjugation-engine/core';
-import type { Engine } from 'conjugation-engine/core';
+import type { Engine, LanguagePack } from 'conjugation-engine/core';
 import { equivalentTenses } from 'conjugation-engine/equivalence';
-import { germanPack } from 'conjugation-engine/languages/de';
-import { englishPack } from 'conjugation-engine/languages/en';
-import { spanishPack } from 'conjugation-engine/languages/es';
-import { frenchPack } from 'conjugation-engine/languages/fr';
-import { italianPack } from 'conjugation-engine/languages/it';
-import { latinPack } from 'conjugation-engine/languages/la';
 import { dutchPack } from 'conjugation-engine/languages/nl';
 import { nl } from 'conjugation-engine/locales/nl';
 import type { ConjugatedForm, ConjugationPart, ConjugationResult, Explanation, RenderContext, VerbAnalysis } from 'conjugation-engine';
-
-/**
- * The one engine of the app: the languages a learner practises, Dutch for the prompts, and the
- * Dutch catalog so that `explain` answers in Dutch. The trainer names a language at run time, so it
- * goes through the engine's run-time validated interface.
- */
-const engine: Engine = createEngine(
-  { fr: frenchPack, nl: dutchPack, en: englishPack, de: germanPack, es: spanishPack, it: italianPack, la: latinPack },
-  { nl },
-);
+import type { Lang } from '../config/languages';
 
 /** Any language the engine knows: the practised ones and Dutch. */
-export type EngineLanguage = 'fr' | 'nl' | 'en' | 'de' | 'es' | 'it' | 'la';
+export type EngineLanguage = Lang | 'nl';
+
+/**
+ * A language's pack is loaded when the language is first practised, so a learner of French does not
+ * download the Latin lexicon. Dutch is always there: every prompt is a Dutch sentence.
+ */
+const LOADERS: Readonly<Record<Lang, () => Promise<LanguagePack>>> = {
+  fr: () => import('conjugation-engine/languages/fr').then(module => module.frenchPack),
+  en: () => import('conjugation-engine/languages/en').then(module => module.englishPack),
+  la: () => import('conjugation-engine/languages/la').then(module => module.latinPack),
+  es: () => import('conjugation-engine/languages/es').then(module => module.spanishPack),
+  it: () => import('conjugation-engine/languages/it').then(module => module.italianPack),
+  de: () => import('conjugation-engine/languages/de').then(module => module.germanPack),
+};
+
+const packs: Record<string, LanguagePack> = { nl: dutchPack };
+
+/**
+ * The one engine of the app: the languages loaded so far, Dutch for the prompts, and the Dutch
+ * catalog so that `explain` answers in Dutch. The trainer names a language at run time, so it goes
+ * through the engine's run-time validated interface.
+ */
+let engine: Engine = createEngine(packs, { nl });
+
+export const isLoaded = (language: EngineLanguage): boolean => language in packs;
+
+/**
+ * Make a language ready to be conjugated. Everything else here is synchronous and assumes the
+ * language it is asked about was loaded: the app loads the learner's language before it starts and
+ * another one before it shows it.
+ */
+export async function loadLanguage(language: Lang): Promise<void> {
+  if (isLoaded(language)) return;
+  const pack = await LOADERS[language]();
+  if (isLoaded(language)) return;
+  packs[language] = pack;
+  engine = createEngine({ ...packs }, { nl });
+}
 
 export const conjugate = (options: { readonly language: EngineLanguage; readonly infinitive: string } & Record<string, unknown>): ConjugationResult =>
   engine.conjugate(options);

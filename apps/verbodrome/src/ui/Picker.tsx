@@ -7,6 +7,7 @@ import type { Level } from '../config/levels';
 import { ERAS, tensesOf } from '../config/tenses';
 import { listedVerbs, ownVerbs, verbBy, verbsOf } from '../config/verbs';
 import type { DutchCounterpart, OwnVerb as OwnVerbDef, VerbDef } from '../config/verbs';
+import { loadLanguage } from '../trainer/engine';
 import { exampleForm } from '../trainer/forms';
 import { canPrompt, dutchPrompt } from '../trainer/prompt';
 import { askable } from '../trainer/question';
@@ -95,6 +96,9 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
   // What was chosen per language while the picker is open, so looking at another language loses nothing.
   const [drafts, setDrafts] = useState<Partial<Record<Lang, Draft>>>({ [initial.language]: initial });
   const [search, setSearch] = useState('');
+  // The language being fetched after a tap on its flag, and the one that could not be.
+  const [loading, setLoading] = useState<Lang | null>(null);
+  const [failed, setFailed] = useState<Lang | null>(null);
   const { tenses, verbs } = drafts[language] ?? selectionOf(language);
   const setTenses = (next: readonly string[]) => setDrafts({ ...drafts, [language]: { verbs, tenses: next } });
   const setVerbs = (next: readonly string[]) => setDrafts({ ...drafts, [language]: { tenses, verbs: next } });
@@ -129,6 +133,16 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
   const problem = !verbs.length ? 'Kies minstens één werkwoord.'
     : !tenses.length ? 'Kies minstens één tijd.'
     : !playable ? 'Deze werkwoorden hebben geen vormen in de gekozen tijden.' : null;
+
+  /** Another language: its tenses and verbs can only be shown once its pack is here. */
+  const switchTo = (id: Lang) => {
+    setFailed(null);
+    setLoading(id);
+    loadLanguage(id)
+      .then(() => { setLanguage(id); setSearch(''); })
+      .catch(() => setFailed(id))
+      .finally(() => setLoading(null));
+  };
 
   const setMany = (lemmas: readonly string[], on: boolean) =>
     setVerbs(on ? [...new Set([...verbs, ...lemmas])] : verbs.filter(lemma => !lemmas.includes(lemma)));
@@ -199,11 +213,11 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
                 const xp = progressOf(id).xp;
                 return (
                   <button key={id} type="button" className={`tile${id === language ? ' is-current' : ''}`} aria-pressed={id === language}
-                    onClick={() => { setLanguage(id); setSearch(''); }}>
+                    disabled={loading !== null} onClick={() => switchTo(id)}>
                     <Flag language={id} width={48} />
                     <span className="tile__text">
                       <span className="tile__name">{languageDef(id).name}</span>
-                      <span className="tile__stat">{xp ? `${xp} XP` : 'nieuw'}</span>
+                      <span className="tile__stat">{id === loading ? 'laden…' : id === failed ? 'laden mislukt, probeer opnieuw' : xp ? `${xp} XP` : 'nieuw'}</span>
                     </span>
                   </button>
                 );

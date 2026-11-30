@@ -12,7 +12,7 @@ import type { Asked, History, Recall } from './trainer/coach';
 import type { Option, Selection } from './trainer/question';
 import { applyAnswer } from './trainer/score';
 import type { Stats } from './trainer/score';
-import { defaultLevel, matchingLevel, selectionForLevel, tensesForLevel, verbsForLevel } from './trainer/selection';
+import { defaultLevel, matchingLevel, sanitize, selectionForLevel, tensesForLevel, verbsForLevel } from './trainer/selection';
 import { classify } from './trainer/typed';
 import { createStore } from './storage/store';
 import type { AnswerMode, Settings, Theme } from './storage/store';
@@ -46,7 +46,7 @@ const plural = (count: number, one: string, many: string): string => `${count} $
 
 /** What a language starts from: what the learner chose there before, else its default level. */
 const selectionOf = (settings: Settings, language: Lang): Selection =>
-  settings.selections[language] ?? selectionForLevel(language, defaultLevel(language));
+  sanitize(language, settings.selections[language]) ?? selectionForLevel(language, defaultLevel(language));
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(() => store.loadSettings());

@@ -31,7 +31,6 @@ practise.
   language later.
 - English continuous tenses are prompted with the plain Dutch tense, as the engine's equivalence gives it. The tense name
   shown with an ambiguous prompt tells them apart.
-- Loading language packs on demand. All packs are bundled.
 - Renaming the stored category of a mistake from its Dutch label to an id.
 
 ## Anti-goals
