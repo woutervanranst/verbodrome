@@ -38,15 +38,15 @@ names. The rights in the original tables stay with their owners; this project gr
 Accounting per language (`npm run corpus:check` prints it; `tests/docs.test.ts` checks this table against
 `tests/fixtures/manifest.json`):
 
-| Language | Files | Cells | Contextual targets | Available cells | Unavailable cells | Unmodelled cells | Form expectations | Ledger records | Structural placeholders |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `fr` | 222 | 26,196 | 24,777 | 23,759 | 2,437 | 0 | 23,791 | 460 | 0 |
-| `nl` | 207 | 10,764 | 10,764 | 10,646 | 118 | 0 | 10,994 | 406 | 1,030 |
-| `en` | 145 | 18,270 | 18,270 | 18,270 | 0 | 0 | 19,005 | 480 | 435 |
-| `de` | 139 | 12,788 | 12,788 | 12,704 | 84 | 0 | 14,031 | 416 | 0 |
-| `es` | 89 | 11,036 | 9,879 | 10,791 | 245 | 0 | 10,791 | 116 | 356 |
-| `it` | 20 | 1,920 | 1,900 | 1,888 | 12 | 20 | 1,917 | 67 | 20 |
-| `la` | 18 | 3,330 | 3,330 | 2,226 | 1,086 | 18 | 2,234 | 254 | 819 |
+| Language | Files | Cells | Contextual targets | Available cells | Unavailable cells | Unmodelled cells | Form expectations | Ledger records |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `fr` | 222 | 26,196 | 24,777 | 23,759 | 2,437 | 0 | 23,791 | 460 |
+| `nl` | 207 | 10,764 | 10,764 | 10,646 | 118 | 0 | 10,994 | 406 |
+| `en` | 145 | 18,270 | 18,270 | 18,270 | 0 | 0 | 19,005 | 480 |
+| `de` | 139 | 12,788 | 12,788 | 12,704 | 84 | 0 | 14,031 | 416 |
+| `es` | 89 | 11,036 | 9,879 | 10,791 | 245 | 0 | 10,791 | 116 |
+| `it` | 20 | 1,920 | 1,900 | 1,888 | 12 | 20 | 1,917 | 67 |
+| `la` | 18 | 3,330 | 3,330 | 2,226 | 1,086 | 18 | 2,234 | 254 |
 
 Targets are distinct corrected grammatical identities within each source file's context, not the public catalogue
 count. Form expectations count the accepted alternatives of available cells. Structural placeholders are template
