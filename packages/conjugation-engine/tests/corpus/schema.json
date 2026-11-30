@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "verbodrome-corpus/1",
+  "title": "Reference data of the verbodrome conjugation engine, one language per file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "language", "hash", "datasets"],
+  "properties": {
+    "schema": { "const": "verbodrome-corpus/1" },
+    "language": { "enum": ["fr", "nl", "en", "de", "es", "it", "la"] },
+    "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "datasets": { "type": "array", "minItems": 1, "maxItems": 2, "items": { "$ref": "#/$defs/dataset" } }
+  },
+  "$defs": {
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "slots", "render", "unmodelled", "counts", "tables"],
+      "properties": {
+        "id": { "enum": ["reference", "wiktionary"] },
+        "slots": { "enum": ["subject", "person-number"] },
+        "render": { "enum": ["full", "bare"] },
+        "source": { "$ref": "#/$defs/source" },
+        "unmodelled": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } },
+        "counts": { "$ref": "#/$defs/counts" },
+        "tables": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/table" } }
+      },
+      "if": { "properties": { "id": { "const": "wiktionary" } } },
+      "then": { "required": ["source"] },
+      "else": { "not": { "required": ["source"] } }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "licence", "licenceUrl", "attribution", "retrieved", "modules"],
+      "properties": {
+        "name": { "type": "string" },
+        "licence": { "const": "CC BY-SA 4.0" },
+        "licenceUrl": { "const": "https://creativecommons.org/licenses/by-sa/4.0/" },
+        "attribution": { "type": "string", "pattern": "adapted" },
+        "retrieved": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "modules": { "type": "object", "additionalProperties": { "type": "integer" } }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tables", "infinitives", "cells", "available", "absent", "unmodelled", "forms", "targets", "corrected"],
+      "properties": {
+        "tables": { "type": "integer", "minimum": 0 },
+        "infinitives": { "type": "integer", "minimum": 0 },
+        "cells": { "type": "integer", "minimum": 0 },
+        "available": { "type": "integer", "minimum": 0 },
+        "absent": { "type": "integer", "minimum": 0 },
+        "unmodelled": { "type": "integer", "minimum": 0 },
+        "forms": { "type": "integer", "minimum": 0 },
+        "targets": { "type": "integer", "minimum": 0 },
+        "corrected": { "type": "integer", "minimum": 0 },
+        "correctedByKind": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "infinitive", "queries", "cells"],
+      "properties": {
+        "id": { "type": "string" },
+        "infinitive": { "type": "string" },
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "gender": { "type": "string" }, "auxiliary": { "type": "string" }, "pattern": { "type": "string" } }
+        },
+        "page": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "revid", "url", "history"],
+          "properties": {
+            "title": { "type": "string" },
+            "lemma": { "type": "string" },
+            "revid": { "type": "integer" },
+            "url": { "type": "string" },
+            "history": { "type": "string" }
+          }
+        },
+        "queries": {
+          "type": "object",
+          "required": ["default"],
+          "additionalProperties": { "type": "object", "required": ["infinitive"], "not": { "required": ["language"] } }
+        },
+        "auxiliaries": { "type": "array", "items": { "type": "string" } },
+        "cells": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/cell" } }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mood", "tense"],
+      "properties": {
+        "mood": { "type": "string" },
+        "tense": { "type": "string" },
+        "voice": { "enum": ["active", "passive"] },
+        "person": { "enum": [1, 2, 3] },
+        "number": { "enum": ["singular", "plural"] },
+        "subject": { "type": "string" },
+        "agreement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gender", "number"],
+          "properties": { "gender": { "type": "string" }, "number": { "type": "string" }, "case": { "type": "string" } }
+        },
+        "query": { "type": ["string", "null"] },
+        "only": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "pattern": { "type": "string" },
+            "condition": { "type": "string" },
+            "notCondition": { "type": "string" },
+            "subjectText": { "type": "string" }
+          }
+        },
+        "byRegion": { "const": true },
+        "forms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["text", "region"],
+                "properties": { "text": { "type": "string" }, "region": { "type": "string" } }
+              }
+            ]
+          }
+        },
+        "absent": { "const": true },
+        "unmodelled": { "type": "string" }
+      },
+      "oneOf": [{ "required": ["forms"] }, { "required": ["absent"] }, { "required": ["unmodelled"] }],
+      "dependentRequired": { "person": ["number"], "number": ["person"] }
+    }
+  }
+}
