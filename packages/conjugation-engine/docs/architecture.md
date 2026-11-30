@@ -14,8 +14,8 @@ src/
   equivalence/        tense concepts, one tense map per language, pair overrides
   languages/<code>/   one pack per language (fr, nl, en, de, es, it, la)
   languages/shared/   mechanisms two or more packs share, with the data passed in (germanic.ts, romance.ts)
-scripts/              corpus import and report, characterization snapshots (development only)
-tests/                unit tests per pack, corpus, goldens, characterization, docs drift guards
+scripts/              characterization snapshots (development only)
+tests/                unit tests per pack, reference data, goldens, characterization, docs drift guards
 ```
 
 ## The stages
@@ -147,28 +147,27 @@ spellings; `both` when they agree), `pattern` (a named alternative or a paradigm
 meaning that selects an auxiliary or a paradigm). Labels are tags on the outcomes of the stages, merged as outcomes
 combine; incompatible tags (a rectified stem with a traditional auxiliary) drop the branch.
 
-## The corpus tooling
+## Reference data
 
-The engine is checked against reference data it never imports at run time (`scripts/corpus/`, `tests/fixtures/`):
+The engine is checked against reference data it never imports at run time (`tests/corpus/`):
 
-- **Fallible oracles.** The conjugation tables of a pinned third-party corpus are parsed into neutral fixtures (no
-  source file names, encodings or site names) and treated as another engine's output: every cell must be generated,
-  and where the corpus is wrong, the cell is corrected rather than skipped.
-- **Corrections ledgers.** `scripts/corpus/corrections/<language>.ts` corrects cells, each with its reason and an
-  authority URL; `tests/fixtures/corrections.json` is the result.
-- **Remaps.** A page that prints the wrong heading over a whole table is remapped by heading, with a reason and source;
-  every run of a remapped heading must be remapped or listed as deliberately left alone.
-- **Unmodelled cells.** Cells the engine does not model at all (`scope: 'unmodelled'`, with a declared reason) are
-  counted as their own partition and not compared.
+- **Reference tables** (`tests/corpus/data/<language>.json`): per verb and target, the forms the engine must give, or
+  that the target has no form, with the engine queries that answer each cell. Every cell must be generated; an absent
+  cell must generate nothing. The data is maintained outside this repository and cannot be regenerated from it; a new
+  version is a reviewed change of these files. `load.ts` validates a file against its schema, its hash and the engine's
+  own vocabulary (`vocabulary.json`, which `vocabulary.test.ts` keeps equal to the engine), `compare.ts` compares a cell
+  and `settings.ts` holds the engine-side policy per language.
+- **Unmodelled cells.** Cells the engine does not model at all (an `unmodelled` code the settings describe) are counted
+  as their own partition and not compared.
 - **The extra-forms guard.** For a language that opts in, a generated form beyond the expected ones must carry a
   variant tag, or be one its tests have reviewed and pinned.
 - **Authority cells** (`tests/goldens/<language>/authority/`, Italian and Latin): exact expectations for what a grammar
   prints (model paradigms, irregular forms, principal parts), each file citing its section.
-- **Second oracle** (`scripts/corpus/sources/wiktionary-*.ts`, Italian and Latin): Wiktionary tables at pinned page
-  revisions, compared like the corpus, with their own corrections. Wiktionary text is CC BY-SA 4.0; the fixtures
-  record the licence, the attribution and each page's title and revision.
+- **Wiktionary** (Spanish, Italian and Latin): a second dataset in the same files, adapted from English Wiktionary
+  tables at pinned page revisions and compared the same way. Wiktionary text is CC BY-SA 4.0; each dataset records the
+  licence, the attribution and each page's title and revision.
 
-`npm run corpus:check` runs the comparison and prints the accounting per language.
+`npm run corpus:check` runs the comparison; `tests/corpus/accounting.test.ts` pins the counts per language and dataset.
 
 ## The characterization net
 
@@ -188,6 +187,6 @@ overrides. It reads no pack, so the `conjugation-engine/equivalence` subpath loa
 
 ## Adding a language
 
-Write the pack, its messages, citations, equivalence map, corpus language and tests, and register it in the handful
+Write the pack, its messages, citations, equivalence map and tests, and register it in the handful
 of shared files that list the languages. [pack-authoring.md](pack-authoring.md) is the step-by-step guide, with an
 invented toy language that exercises every hook.

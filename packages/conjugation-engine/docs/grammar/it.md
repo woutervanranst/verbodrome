@@ -58,15 +58,18 @@ lui and lei are slots with a gender (`genderedTargets`), which their forms carry
 - sapere, potere, parere: no present participle;
 - solere: only the simple indicative (not the future), the subjunctive, the present infinitive and solito (`it.avail.defective`).
 
-## Corpus and oracles
+## Reference data
 
-- **Scraped corpus:** 20 pages, 1,920 cells (1,900 compared, 20 unmodelled compound participles, 20 template placeholders), 3 remaps, 67 sourced corrections. Each correction cites a Treccani page read for this pack:
-  - essere's compound tenses rebuilt with essere;
-  - the doublets the page omits (deva, fo, faciente);
-  - the forms the page gets wrong (dànno, vò, volsi, sapete, tradunente, tradunendo, venente);
-  - the forms the Vocabolario says are missing (sapiente, potente, dovere's imperative).
-- **Authority cells:** 11 files, 509 cells of forms printed by Treccani pages (`tests/goldens/it/authority/`), 67 of them from the headers of lexicon verbs (`vocabolario-last-round.json`). The Serianni file is empty.
-- **Second oracle:** en.wiktionary tables for 63 pinned pages, 3,361 cells (6 unmodelled reflexive participles with enclitic), in `tests/fixtures/wiktionary-it.json` (CC BY-SA 4.0, English Wiktionary contributors, adapted; each page's title, revision and history URL recorded). They are compared through a 7-rule ledger (`scripts/corpus/corrections/wiktionary-it.ts`), each rule citing a Treccani page. The oracle found five engine defects, which were fixed in the engine with tests:
+- **Reference tables:** 20 tables, 1,920 cells (1,900 compared, 20 unmodelled: the compound participle avente/essente +
+  participle, which Italian does not have), 67 cells corrected before publication, each against a Treccani page read for
+  this pack.
+- **Authority cells:** 11 files, 509 cells of forms printed by Treccani pages (`tests/goldens/it/authority/`), 67 of them
+  from the headers of lexicon verbs (`vocabolario-last-round.json`). The Serianni file is empty.
+- **Wiktionary:** English Wiktionary tables for 63 pinned pages, 3,361 cells (6 unmodelled reflexive participles with
+  enclitic), in the `wiktionary` dataset of `tests/corpus/data/it.json` (CC BY-SA 4.0, English Wiktionary contributors,
+  adapted: parsed into cells and their stress marks removed; 47 cells and 4 auxiliary sets corrected where Treccani
+  differs; each page's title, revision and history URL recorded). The comparison found five engine defects, which were
+  fixed in the engine with tests:
   - the future of verbs with two unstressed stems (cuocerò);
   - three present participles (udiente, dormiente, offerente);
   - three intransitive essere uses (cuocere, muovere, seguire).

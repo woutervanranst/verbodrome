@@ -133,36 +133,23 @@ Two cases need a word on their own:
 - archaic forms (plugo, habed);
 - the figurative plural of weather verbs.
 
-## Corpus
+## Reference data
 
-**Source.** 89 pages (one verb each), 124 cells per page plus 4 template placeholders.
+**Totals.** 89 tables (one verb each), 124 cells each: 11,036 cells, 10,791 with forms and 245 absent, 0 unmodelled;
+116 cells corrected before publication against the RAE's works (NGLE, DPD, DLE, Ortografía).
 
-**Totals.** 11,036 cells: 10,791 available and 245 unavailable. 116 corrections, 6 remaps, 0 unmodelled cells.
+**Guard.** The extra-forms guard is on (`requireTaggedExtras`). Commands of usted and ustedes are answered by queries
+that name those slots; a cell of the -ra or -se imperfect subjunctive, or of the second participle, by the forms of that
+pattern only.
 
-**Guard.** The extra-forms guard is on (`requireTaggedExtras`).
-
-**Remaps.** The page labels "Past perfect", "Past future" (in both moods), the subjunctive "Past" and "Gerundive" are remapped to:
-- the past anterior;
-- the future perfect (both moods);
-- the subjunctive past;
-- the gerund (simple and compound).
-
-**Corrections** (`scripts/corpus/corrections/es.ts`):
-
-| Verb | Cells | Why |
-|---|---|---|
-| abolir | 29 | fully conjugated now; the page leaves the root-stressed forms empty and cuts `no abol-` |
-| soler | 40 | compound tenses, gerund and participle exist; only the future tenses, conditional and imperative are lacking |
-| llover | 18 | a weather verb has no subject pronoun (él llueve → llueve) |
-| ahincar | 14 | hiatus tilde through h (ahínco) |
-| guiar | 5 | no tilde on monosyllables since 2010 (guie, guio, guiais) |
-| reír | 3 | the same (rio, riais) |
-| adquirir | 2 | adquiriste, adquiristeis |
-| podrir | 2 | pudr- only (pudrí, pudriré); podrí / podriré are regional |
-| salir, valer | 1 each | saldrías, valdrías |
-| elegir | 1 | electo is an adjective, not a second participle |
-
-**Second oracle.** English Wiktionary tables (`Module:es-verb`, pinned module revisions) for 63 further verbs not in `tests/fixtures/es.json`, 4,233 cells (12 unmodelled personal non-finite cells on `arrepentirse`), in `tests/fixtures/wiktionary-es.json` (CC BY-SA 4.0, `https://creativecommons.org/licenses/by-sa/4.0/`, English Wiktionary contributors, adapted: parsed into cells with voseo columns omitted; each page's title, revision, URL and history URL recorded). They are compared with `untaggedExtras` through a 56-cell ledger (`scripts/corpus/corrections/wiktionary-es.ts`: `bendecir` dropping adjectival `bendito`, and `nevar` modelled as impersonal 3sg only). Wiktionary is data, never a rule's citation or a correction's authority. The oracle caught one engine bug: `desovar` was conjugated as `deshuevo`, whereas it is regular (`desovo`).
+**Wiktionary.** English Wiktionary tables (`Module:es-verb`, pinned module revisions) for 63 further verbs that are not
+among the reference tables, 4,233 cells (12 unmodelled personal non-finite cells on `arrepentirse`), in the `wiktionary`
+dataset of `tests/corpus/data/es.json` (CC BY-SA 4.0, `https://creativecommons.org/licenses/by-sa/4.0/`, English
+Wiktionary contributors, adapted: parsed into cells with voseo columns omitted, and 56 cells corrected where the RAE's
+works differ: `bendecir` without adjectival `bendito`, `nevar` modelled as impersonal 3sg only; each page's title,
+revision, URL and history URL recorded). They are compared with the extra-forms guard, and an absent cell must be
+declared unavailable. Wiktionary is data, never a rule's citation or a correction's authority. The comparison caught
+one engine bug: `desovar` was conjugated as `deshuevo`, whereas it is regular (`desovo`).
 
 ## Lexicon verification
 
@@ -175,7 +162,7 @@ Two cases need a word on their own:
 All cited primary sources were opened and read directly on `rae.es` / `dle.rae.es`:
 - **NGLE (2009):** §4.3–4.6, §4.9–4.16, and §24.2.
 - **Ortografía (2010):** cap. I §6.2.2 (`c, z, g, j`), cap. I §6.3.1.1 (`la h muda`), cap. II §3.4.1 (`reglas generales`), §3.4.1.1 (`palabras monosílabas`), §3.4.2.3 (`palabras con hiato`), §3.4.3 (`la tilde diacrítica`), §3.4.5.1.3 (`formas complejas escritas en una sola palabra`), cap. III §2.2 (`la diéresis`), and cap. V §2.1.4 (`formas verbales con pronombres clíticos`).
-- **DPD (2.ª ed.):** every entry cited in `sources.ts` and the corpus ledgers (`abolir`, `adecuar`, `adquirir`, `ahincar`, `anticuar`, `apostar`, `atañer`, `aterrar`, `atestar`, `auxiliar`, `averiguar`, `balbucir`, `bendecir`, `cimentar`, `concernir`, `conducir`, `contradecir`, `desdecir`, `desosar`, `desovar`, `elegir`, `embaír`, `emparentar`, `engrosar`, `erguir`, `errar`, `evacuar`, `freír`, `guiar`, `haber`, `homogeneizar`, `imprimir`, `ir`, `leer`, `licuar`, `llover`, `maldecir`, `oír`, `predecir`, `pronombres personales átonos`, `proveer`, `pudrir`, `raer`, `reír`, `roer`, `salir`, `satisfacer`, `soler`, `valer`, `yacer`, `ayuda/lemas-con-superindice`).
+- **DPD (2.ª ed.):** every entry cited in `sources.ts` and in the corrections of the reference data (`abolir`, `adecuar`, `adquirir`, `ahincar`, `anticuar`, `apostar`, `atañer`, `aterrar`, `atestar`, `auxiliar`, `averiguar`, `balbucir`, `bendecir`, `cimentar`, `concernir`, `conducir`, `contradecir`, `desdecir`, `desosar`, `desovar`, `elegir`, `embaír`, `emparentar`, `engrosar`, `erguir`, `errar`, `evacuar`, `freír`, `guiar`, `haber`, `homogeneizar`, `imprimir`, `ir`, `leer`, `licuar`, `llover`, `maldecir`, `oír`, `predecir`, `pronombres personales átonos`, `proveer`, `pudrir`, `raer`, `reír`, `roer`, `salir`, `satisfacer`, `soler`, `valer`, `yacer`, `ayuda/lemas-con-superindice`).
 - **GTG (2019):** `verbo-regular`, `futuro-simple-de-subjuntivo`, `futuro-compuesto-de-subjuntivo`, `modo-imperativo`.
 - **DLE (23.8):** every lemma in `verification.ts` (430 verified in DLE 23.8; `antedecir` is absent from DLE 23.8).
 

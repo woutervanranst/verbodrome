@@ -347,10 +347,9 @@ Registering a language is one line or one import in each of these shared files. 
 | `src/i18n/locales/en/index.ts`, `src/i18n/locales/nl/index.ts` | `import { de } from './de.js';` and `{ ...core, ...de }` in the catalog |
 | `src/types.ts` | `export type { ... } from './languages/de/spec.js';` for the spec's public types, and `export type GermanConjugationOptions = ConjugationOptionsFor<'de'>;` beside the French and Dutch ones |
 | `package.json` | the `./languages/de` subpath in `exports` (`types` and `import` of `dist/languages/de/index`), and its row (subpath and named export) in the `subpaths` table of `tests/package.test.ts`, which fails for a subpath of the map that the table does not list |
-| `scripts/corpus/languages/index.ts` | the language's `CorpusLanguage` in the list, when it has corpus data (section 10) |
-| `tests/corpus.test.ts` | its row in the `pinned` table (a language in the list but not in the table fails) |
+| `tests/corpus/settings.ts`, `tests/corpus/accounting.test.ts` | the language's settings and its row in the `pinned` table, when it has reference data (section 10) |
 | `tests/pack.test.ts`, `tests/options.test.ts`, `tests/cli.test.ts`, `tests/package.test.ts` | the assertions that pin the list of languages: `expect(languages).toEqual(['fr', 'nl', 'en', 'de', 'es', 'it', 'la'])`, the message `Language must be one of: fr, nl, en, de, es, it, la.` (`tests/pack.test.ts`, `tests/options.test.ts`, `tests/cli.test.ts`), the registered language codes in the `./core` / root check of `tests/package.test.ts`, and its `subpaths` table (above). `grep -rn "Language must be one of\|'fr', 'nl', 'en'" tests` finds them. |
-| `README.md`, `docs/api.md`, `docs/grammar.md`, `tests/docs.test.ts` | the language's row in the README table, its catalogue section and size row in `docs/api.md`, its corpus row and grammar page link in `docs/grammar.md`; `tests/docs.test.ts` computes every number of those rows (add the language to its `names` and `lexiconEntries`, which are typed per registered language) |
+| `README.md`, `docs/api.md`, `docs/grammar.md`, `tests/docs.test.ts` | the language's row in the README table, its catalogue section and size row in `docs/api.md`, its reference data row and grammar page link in `docs/grammar.md`; `tests/docs.test.ts` computes every number of those rows (add the language to its `names` and `lexiconEntries`, which are typed per registered language) |
 | `src/equivalence/<code>.ts` | the language's total tense map (section 11) |
 | `src/equivalence/index.ts` | `import { de } from './de.js';` and `de` in `maps`, which is checked `satisfies { readonly [L in Language]: LanguageMap<L> }`, so a registered language without a map does not compile; for a language whose catalogue has a passive voice, the code in `passiveLanguages` and its voiced tenses in `passiveTenses` |
 | `src/i18n/locales/en/equivalence/<code>.ts`, `src/i18n/locales/nl/equivalence/<code>.ts` and their `index.ts` | the language's equivalence notes (`eq.<code>.*`, exported as `deNotes`); `import` and `...deNotes` in each `index.ts` |
@@ -1004,17 +1003,27 @@ const grammarCitation = (locator: string): Citation => ({ work: 'toy', locator }
 13. A staged pack declares `rules`, `works` and `citations`.
 14. A step explains what a rule did to this form, and only that, and a step is never a signal for another stage. A spelling (juncture) rule that changed nothing records no step; a stem or ending step records what the stage produced, also an unchanged word (the Dutch 1st person singular is the stem alone: heb). A clause that must tell words of one cell apart reads their marks (section 4), never their steps or variant tags. One named exception: a spelling rule that decides *against* a change the learner would expect may record its step on the unchanged word, by putting the step in the outcome it returns (`one(juncture, [step(...)])`), which the runner keeps although the text did not change; it never does so to signal another stage. Its uses today: `es.orth.monosyllable` (*guio* takes no tilde because it is one syllable), the diphthong branch of `es.orth.both-stress` (*agrio* beside *agrío*), `it.orth.stressed-i-kept` (the stressed i of *invii* stays), `en.orth.spelling-variant` and `en.orth.single-consonant-american` (a second spelling the dictionaries accept, such as the American *worshiped* beside *worshipped*).
 
-## 10. Corpus
+## 10. Reference data
 
-The corpus is the reference data a pack's output is checked against: a table of conjugations per language, parsed from a pinned source into checked-in fixtures (`tests/fixtures/`), with corrections that cite authoritative sources, and a test (`tests/corpus.test.ts`) that compares every cell with the engine. The corpus section of `docs/grammar.md` ("Corpus provenance and refresh") has the pin, the reproduction steps, the accounting rules and the exact comparison rule. To add a language `xx` that is registered in `src/languages/registry.ts`:
+The reference data is what a pack's output is checked against: one file per language in `tests/corpus/data/`
+(`verbodrome-corpus/1`, `tests/corpus/schema.json`), with per verb and target the forms the engine must give, or that
+the target has no form, and the engine queries that answer each cell. It is maintained outside this repository and
+cannot be regenerated from it; `docs/grammar.md` ("Reference data") has the accounting and the exact comparison rule.
+Data for a new language `xx` arrives as `tests/corpus/data/xx.json`, written against the engine's vocabulary
+(`tests/corpus/vocabulary.json`, regenerated with `npx vitest run tests/corpus/vocabulary.test.ts -u` once the language
+is registered). Then:
 
-1. `scripts/corpus/parsers/xx.ts`: `parseXx(html, name)` returns the language's cells with `corpusCell({ mood, tense, original, index, ... })` (cheerio, `normalizeText`, `alternatives` from `../model.ts`). Set `subject` (the slot id) on every finite cell of a language with slots, `voice` where the page has voices, `variant` for a page-labelled variant, `heading` on cells a remap corrects, `scope: 'unmodelled'` with a `reason` for cells the engine does not model, and `expected` when the page's rows are not in `a/b` notation. Throw on any missing, repeated or unaccounted section.
-2. `scripts/corpus/corrections/xx.ts`: corrections through `startCorrection(...)`; every reason has an `https://` source and more than 30 characters.
-3. `scripts/corpus/languages/xx.ts`: a `CorpusLanguage` with `language`, `directory`, `encoding`, `expectedFiles`, `cellsPerFile`, `parse`, `correction`, `context(name)` (neutral infinitive, gender, auxiliary and a `pattern`, `'default'` for an ordinary file), optional `remaps` (a correction of mood and tense, and where needed person, number, subject and voice, for the cells of the nth run (or `'all'` runs) under a page heading, with reason and `https://` source; every other run of a remapped heading must be listed in `unremapped`), `unmodelled` (reason codes; those cells are counted as their own partition and not compared) and `requireTaggedExtras` (extra generated forms in the resolved target of an expected form must carry a variant tag), with optional `acceptsUntagged(form, file)` for the extras the language has reviewed one by one (its own tests pin them), `query(file)` (labelled queries `{ label, options }` that together cover every modelled cell) and `applicable(file, cell, forms, label)` (which of a query's forms answer a cell; language special cases live here, never in the test).
-4. Add it to `scripts/corpus/languages/index.ts` and its row to the `pinned` table of `tests/corpus.test.ts`.
-5. `npm run corpus:import -- --source <pinned checkout> --only xx` writes `tests/fixtures/xx.json` and updates the manifest, corrections and `remaps.json`, leaving the other languages byte-identical; then `npm run corpus:check`. Update the counts in `docs/grammar.md` and `README.md`: `tests/docs.test.ts` fails until they match the manifest.
+1. `tests/corpus/settings.ts`: the language's entry, per dataset: `requireTaggedExtras` (extra generated forms in the
+   resolved target of an expected form must carry a variant tag), `declaredUnavailable`, `cellsPerTable`, the
+   description of every `unmodelled` code its data uses, and, only for extras reviewed one by one (and pinned by the
+   language's own tests), `acceptsUntagged(form, table)`.
+2. `tests/corpus/accounting.test.ts`: the language's row in the `pinned` table (a dataset not in the table fails).
+3. `npm run corpus:check` runs `tests/corpus/reference.test.ts` over every table; a language's own guards live in
+   `tests/xx/reference-guards.test.ts`. Update the counts in `docs/grammar.md` and `README.md`: `tests/docs.test.ts`
+   fails until they match the data.
 
-Scripts import only types from `src/` (erased at runtime). Fixtures hold no source file names, encodings or checksums of the original pages.
+The files are validated on load (`tests/corpus/load.ts`): shape, hash, canonical order, and every mood, tense, subject
+slot, voice, agreement and query against the engine.
 
 ## 11. Tense equivalence
 

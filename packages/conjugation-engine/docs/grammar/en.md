@@ -8,7 +8,7 @@ for Education's [National Curriculum English Appendix 1: Spelling](https://asset
 and the University of Twente's [English Style Guide](https://www.utwente.nl/en/language-centre/translation-editing-services/english-styleguide/tricky/spelling/);
 the verb system follows Huddleston and Pullum, *The Cambridge Grammar of the English Language* (CGEL), cited by chapter.
 Oxford Learner's Dictionaries, Merriam-Webster and Cambridge refuse automated reading: nothing here was verified there.
-A rule is never cited to the scraped corpus.
+A rule is never cited to the reference data.
 
 ## How a form is built
 
@@ -169,35 +169,12 @@ dictionary only (secondary source only):
 | `en.clause.subject` | rule | The subject {pronoun} comes before the verb. | CGEL ch. 2 "Syntactic overview" |
 | `en.clause.imperative-subject` | rule | The imperative is used without a subject. | CGEL ch. 10 "Clause type and illocutionary force" |
 
-## Corpus
+## Reference data
 
-145 pages, 126 cells each (18,270 cells, 435 empty imperative template rows), compared with every form the engine
-generates for the verb (`scripts/corpus/`). Expected texts keep a page's region tag as a ` (US)` / ` (GB)` suffix on the
-172 cells that print one, and those cells are compared with the region of each engine form. Extra engine forms must be
-tagged (`requireTaggedExtras`).
-
-Remaps (the page prints the wrong heading over a whole block):
-
-| Heading | Target | Cells | Source |
-|---|---|---|---|
-| Subjunctive › Present #2 | subjunctive perfect | 870 | [CGEL ch. 3](https://doi.org/10.1017/9781316423530) |
-| Subjunctive › Imperfect | subjunctive past | 870 | [AHD were](https://www.ahdictionary.com/word/search.html?q=were) |
-| Nominal Forms › Gerund | participle present | 145 | [DfE Appendix 1](https://assets.publishing.service.gov.uk/media/5a7ccc06ed915d63cc65ce61/English_Appendix_1_-_Spelling.pdf) |
-
-Corrections (480 cells, 19,005 form expectations after them):
-
-| Verb | Page | Correct | Cells | Source |
-|---|---|---|---|---|
-| dig | diging | digging | 49 | LDOCE dig |
-| fly | flys | flies | 1 | DfE Appendix 1 |
-| teach | teachs | teaches | 1 | DfE Appendix 1 |
-| shake | shaked | shook | 12 | LDOCE shake |
-| strike | striked; stricken (U) | struck; stricken (no region) | 49 | LDOCE / AHD strike |
-| shut, cast, spit, slide, bend | shutted, casted, spitted, slidden, bended | dropped | 49, 49, 49, 37, 37 | LDOCE |
-| bear | born (active perfect) | dropped | 37 | AHD bear |
-| spin | span | dropped | 12 | AHD spin |
-| rid | ridded (E); rid (U) | ridded; rid, no region | 49 | AHD rid |
-| strive | strove (E), striven (E), strived (U) | no region | 49 | LDOCE strive |
+145 tables, 126 cells each (18,270 cells, all with forms; 19,005 expected forms; 480 cells corrected before
+publication), compared with every form the engine generates for the verb. 172 cells are compared region by region: an
+expected form with a region (`gotten`, US) and every engine form labelled with a region both read as `gotten (US)`.
+Extra engine forms must be tagged (`requireTaggedExtras`).
 
 ## Limits
 

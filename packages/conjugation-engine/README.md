@@ -5,7 +5,7 @@ is derived by recorded rules from a lexicon, endings and spelling rules, and exp
 and Dutch, with the grammar or dictionary each rule comes from. Invented verbs work too: what the engine had to assume
 about them is reported. It has no runtime dependencies, runs in the browser (ESM) and in Node, and comes with a CLI.
 
-| Language | Code | Rules | Lexicon entries | Corpus files | Corpus cells | Corrections |
+| Language | Code | Rules | Lexicon entries | Reference tables | Reference cells | Corrections |
 |---|---|---:|---:|---:|---:|---:|
 | French | `fr` | 97 | 95 | 222 | 26,196 | 460 |
 | Dutch | `nl` | 62 | 228 | 207 | 10,764 | 406 |
@@ -18,10 +18,11 @@ about them is reported. It has no runtime dependencies, runs in the browser (ESM
 
 Rules: the rules a pack records (each with a message in both locales and a citation). Lexicon entries: the pack's main
 lexicon (French verb families, Dutch listed verbs, English irregular verbs, German roots, Spanish irregular bases,
-Italian entries, Latin principal-part entries); side lists are not counted. Corpus files and cells: the reference
-tables the engine is checked against; corrections: the cells of those tables corrected with a cited authority.
-`tests/docs.test.ts` computes every number of this table from the packs and `tests/fixtures/manifest.json`, and
-`npm run corpus:check` prints the full accounting.
+Italian entries, Latin principal-part entries); side lists are not counted. Reference tables and cells: the reference
+data the engine is checked against (`tests/corpus/data/`, one table per verb or verb variant); corrections: the
+reference cells whose expectation was corrected against a cited grammar or dictionary before publication.
+`tests/docs.test.ts` computes every number of this table from the packs and the reference data, and
+`npm run corpus:check` runs the engine against it.
 
 ## Install and use
 
@@ -54,7 +55,7 @@ it is the preferred one; results are frozen and JSON-serialisable. The package r
 
 - [docs/architecture.md](docs/architecture.md): how a form is built, stage by stage, and how the engine is checked.
 - [docs/api.md](docs/api.md): the API, the options of each language, the catalogues and the CLI.
-- [docs/grammar.md](docs/grammar.md): one grammar page per language (rules, sources, defaults, limits) and the corpus.
+- [docs/grammar.md](docs/grammar.md): one grammar page per language (rules, sources, defaults, limits) and the reference data.
 - [docs/pack-authoring.md](docs/pack-authoring.md): how to add a language.
 
 ## Development
@@ -62,11 +63,12 @@ it is the preferred one; results are frozen and JSON-serialisable. The package r
 ```sh
 npm run typecheck
 npm test                 # builds first; includes the compiled CLI and package checks
-npm run corpus:check     # the corpus comparison and its accounting per language
+npm run corpus:check     # the engine against the reference data (tests/corpus)
 ```
 
-The tests use checked-in fixtures and make no network requests. Fixtures, goldens and tooling are development-only and
-are not in the npm package.
+The tests use checked-in data and make no network requests. The reference data, goldens and tooling are
+development-only and are not in the npm package. The reference data is maintained outside this repository and cannot be
+regenerated from it; [docs/grammar.md](docs/grammar.md#reference-data) describes it.
 
 ## Known limits
 
@@ -152,13 +154,12 @@ Third-party material in the repository:
   the counts of `dualPrefixCounts`) were compiled from its lexicon service by script, and they ship in the package. The
   repository holds no permission for that; whether the tables may stay is an open question. Attribution: "Woordenlijst
   Nederlandse Taal, © Nederlandse Taalunie (woordenlijst.org)".
-- **Wiktionary.** The Spanish, Italian and Latin second-oracle fixtures (`tests/fixtures/wiktionary-es.json`,
-  `tests/fixtures/wiktionary-it.json`, `tests/fixtures/wiktionary-la.json`) are adapted from English Wiktionary
-  conjugation tables, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Attribution: English Wiktionary
-  contributors; adapted (parsed into cells). Each fixture records the licence, the attribution and the title and
-  revision of every page. The sample pages `tests/{es,it,la}/wiktionary-samples/*.html` carry the same licence,
-  attribution and revision in a header. They are test data and are not in the npm package.
-- **The reference corpus.** The corpus fixtures hold normalised grammatical facts read from a pinned revision of a
-  third-party collection of conjugation tables, with the corrections and their sources. No original pages are
-  included, and the fixtures are not in the npm package. The rights in the original tables stay with their owners; this
-  project grants no licence to them.
+- **Wiktionary.** The reference data of Spanish, Italian and Latin (`tests/corpus/data/es.json`, `it.json`, `la.json`)
+  includes a `wiktionary` dataset adapted from English Wiktionary conjugation tables, CC BY-SA 4.0
+  (https://creativecommons.org/licenses/by-sa/4.0/). Attribution: English Wiktionary contributors; adapted (parsed into
+  cells, and cells corrected where the grammars and dictionaries the engine cites differ). Each dataset records the
+  licence, the attribution, the retrieval date, the module revisions and the title and revision of every page. It is
+  test data and is not in the npm package.
+- **The reference data.** The other datasets of `tests/corpus/data/` are final lists: per verb and target, the forms
+  the engine must give, or that the target has no form. They are maintained outside this repository, cannot be
+  regenerated from it, and are not in the npm package.

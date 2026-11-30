@@ -260,7 +260,7 @@ crus, crues and clore's 3sg il clôt, in both spellings (JO 1990 II.4; Académie
 ## Intended differences from the frozen snapshot
 
 `tests/characterization/intended-diffs.json` records each with its reason and an Académie, JO 1990, BDL or TLFi source;
-corpus fixtures that held the old form have a sourced correction in `tests/fixtures/corrections.json`. A query whose
+reference cells that held the old form were corrected with the same sources before publication. A query whose
 whole block changes for one stated cause has one block-level entry, and its block is pinned in
 `characterization/fr.accepted.tsv.gz` (`npm run characterize:accept`); a small, pointed change (at most ten lines per
 query) has line-level entries. No French sentence changed identically in every block that lists it, so French has no

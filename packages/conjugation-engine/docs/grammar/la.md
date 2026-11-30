@@ -13,10 +13,12 @@ compared through a macron-insensitive key.
   paradigms and the long ī of the perfect subjunctive (§101).
 - **Lewis and Short, *A Latin Dictionary* (1879),** read through Logeion, for verbs and principal parts A&G does not print.
 - **English Wiktionary** (CC BY-SA 4.0, `https://creativecommons.org/licenses/by-sa/4.0/`): English Wiktionary
-  contributors; adapted: the Latin conjugation tables were parsed into cells. The tables of 63 pages at pinned
-  revisions are a second oracle in `tests/fixtures/wiktionary-la.json`, which records each page's title, revision, URL
-  and history URL. Wiktionary is data, never a rule's citation or a correction's authority.
-- **The scraped corpus** (18 pages) is another engine's output, compared through two ledgers. Its fixture is neutral.
+  contributors; adapted: the Latin conjugation tables were parsed into cells; 565 cells were then corrected where the
+  grammars and dictionaries the engine cites differ. The tables of 63 pages at pinned revisions are the `wiktionary`
+  dataset of `tests/corpus/data/la.json`, which records each page's title, revision, URL and history URL. Wiktionary is
+  data, never a rule's citation or a correction's authority.
+- **The reference tables** (18 verbs) are maintained outside this repository and published as final lists (see
+  "Reference data").
 
 Every lexicon entry records how it was checked (`checked`: the A&G scan, the A&G text, Lewis and Short, Bennett only, or
 unverified); `lexiconVerification` in `sources.ts` keys one record per entry.
@@ -119,14 +121,13 @@ system, participle or gerund as the grammar prints them; the second plural futur
 defective verbs (āiō, inquam, fārī, quaesō, cedo, salvē, avē; coepī, meminī, ōdī, nōvisse; dō's *dor, der*), which keep
 only the attested cells (`la.avail.not-attested`).
 
-## Corpus and oracles
+## Reference data
 
-- **Scraped corpus:** 18 pages, 3,330 cells (3,312 compared, 18 unmodelled gerund rows that repeat the infinitive, 819
-  template placeholders), compared at two levels. The form ledger (107 cells) makes the macron-insensitive comparison
-  pass: deponent future imperatives, *fuam*, possum's gerund, *mālēns*, fīō, eō. The macron ledger (147 cells) changes
-  vowel length only: *secūtus, largītus, amantor, audiuntor, volēns*, and the perfect subjunctive's -erīs, -erīmus,
-  -erītis (36 cells), which are not source errors: A&G prints -eris (p. 93) as the page does, Bennett §101 prints -erīs,
-  and the engine follows Bennett. 254 sourced corrections in all; extra forms must carry a variant tag.
+- **Reference tables:** 18 tables, 3,330 cells (3,312 compared, 18 unmodelled gerund rows that repeat the infinitive),
+  compared at two levels: without vowel length (the engine's comparison key) and exactly. 254 cells were corrected
+  before publication, against A&G, Bennett or Lewis and Short: 107 in their forms or availability, 147 in vowel length
+  only, among them the perfect subjunctive's -erīs, -erīmus, -erītis, where A&G prints -eris (p. 93), Bennett §101
+  -erīs, and the engine follows Bennett. Extra forms must carry a variant tag.
 - **Authority cells:** 17 files, 1,515 cells of forms the 1903 A&G print shows (§§170, 184–188, 190–192, 198–207), 67
   of them printed as missing, transcribed by hand from the scans (`tests/goldens/la/authority/`; §201 from the DCC text,
   as the scan of p. 112 is not served). Old forms the print names (*fuam, siem, faxō, nēvīs, ausim, coepiō, meminēns*)
@@ -134,14 +135,13 @@ only the attested cells (`la.avail.not-attested`).
   Bennett). A generated form a cell does not print must carry a variant tag. The two Bennett files and a full
   §§209–212 principal-parts file are not transcribed (`tests/la/common-verbs.test.ts` checks 180 common verbs'
   principal parts instead).
-- **Second oracle:** en.wiktionary tables of 63 pinned pages (Module:la-verb 93344416), 6,678 cells, 196 of them
-  unmodelled (sigmatic rows, future perfect and perfect potential infinitives). They are compared through a 565-cell
-  ledger (`scripts/corpus/corrections/wiktionary-la.ts`) whose reasons cite A&G, Bennett or Lewis and Short, pinned by
-  its size and a hash of its content; the contractions it accepts are its own table of A&G's and Bennett's examples.
-  A generated form a cell does not print must carry a variant tag (as in the authority test). The oracle found engine
-  defects that were fixed with tests: the compounds of sum lacked *forem, fore* (now tagged); sciō's imperative
-  *scītō*; *stātūrus, lautūrus, lōtūrus, nāscitūrus*; queō's v-less perfect; the gerund of impersonal verbs; the
-  perfects Lewis and Short prints beside the common one (*plūvit, reperī*, tagged) and fugiō's supine *fugitum* (L&S; tagged, as A&G prints none).
+- **Wiktionary:** English Wiktionary tables of 63 pinned pages (Module:la-verb 93344416), 6,678 cells, 196 of them
+  unmodelled (sigmatic rows, future perfect and perfect potential infinitives), 565 of them corrected where A&G,
+  Bennett or Lewis and Short differ; the contractions accepted are A&G's and Bennett's examples. A generated form a cell
+  does not give must carry a variant tag (as in the authority test). The comparison found engine defects that were
+  fixed with tests: the compounds of sum lacked *forem, fore* (now tagged); sciō's imperative *scītō*; *stātūrus,
+  lautūrus, lōtūrus, nāscitūrus*; queō's v-less perfect; the gerund of impersonal verbs; the perfects Lewis and Short
+  prints beside the common one (*plūvit, reperī*, tagged) and fugiō's supine *fugitum* (L&S; tagged, as A&G prints none).
 
 ## Limits
 

@@ -3,7 +3,7 @@
 Dutch runs on the staged core (`src/languages/nl/`): every form is derived by recorded rules, and every step explains
 itself in English and Dutch with its source. Spelling follows the Taalunie's [Leidraad](https://woordenlijst.org/leidraad)
 on woordenlijst.org; grammar follows the [e-ANS](https://e-ans.ivdnt.org/topics/pid/ans0203lingtopic) of the Instituut
-voor de Nederlandse Taal. A rule is never cited to the scraped corpus. `tests/nl/explanations.test.ts` pins the full
+voor de Nederlandse Taal. A rule is never cited to the reference data. `tests/nl/explanations.test.ts` pins the full
 English and Dutch explanation of 67 everyday forms, analyses and unavailable targets, together using every rule below.
 
 ## How a form is built
@@ -281,7 +281,7 @@ For a consumer of the API (an app, a learner tool) that wants to know how far to
 - **Certain, from the lexicon data.** A verb the lexicon lists (`dutchExceptions`, `inseparableVerbs`,
   `separableVerbs`, `inseparableDerivatives`, `dualInseparableVerbs`, the loan table, the lemmas with two readings, the
   no-split list) has its irregular forms, prefix or particle, stress where it matters and auxiliary from the lexicon,
-  checked against woordenlijst.org (lemma ids in `lexicon.ts`) and, for the corpus verbs, against the corpus.
+  checked against woordenlijst.org (lemma ids in `lexicon.ts`) and, for the verbs of the reference data, against it.
   `analysis.classificationSource` is `lexicon`.
 - **Certain, from the rules.** Stem, endings, spelling ('t kofschip, open and closed syllables, trema, ge-) follow from
   the rules cited per step (e-ANS, Leidraad), for listed and unlisted verbs alike, once the class, prefix and stress are

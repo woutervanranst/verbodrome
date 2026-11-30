@@ -1,9 +1,9 @@
-# Grammar, defaults, and corpus provenance
+# Grammar, defaults, and reference data
 
 Every language runs on the staged core ([architecture.md](architecture.md)): forms are derived by recorded rules from a
 lexicon, endings and spelling rules, compound tenses are recipes over auxiliaries, and every rule cites its source.
 Each language has a grammar page with its rule inventory and sources, its defaults and assumptions for verbs it does
-not know, its lexicon and how it was checked, its corpus corrections and its limits:
+not know, its lexicon and how it was checked, its reference data and its limits:
 
 - French: [grammar/fr.md](grammar/fr.md)
 - Dutch: [grammar/nl.md](grammar/nl.md)
@@ -27,18 +27,19 @@ Omitted filters mean all supported grammatical targets and accepted variants und
 possible meanings of an infinitive. The analysis of a result exposes the classification and every assumption; hints
 supply the lexical or pronunciation facts that spelling cannot show.
 
-## Corpus provenance and refresh
+## Reference data
 
-The corpus is a pinned revision (**`3a9a01de3982049f9267326b4a4bd94f468d9439`**) of a third-party collection of
-conjugation tables, one directory per language. Only normalised grammatical facts, their grammatical context, fixture
-checksums and the corrections with their sources are kept, in development fixtures (`tests/fixtures/`); the original
-pages, their prose and layout are not redistributed, and the fixtures hold no source file names, encodings or site
-names. The rights in the original tables stay with their owners; this project grants no licence to them.
+The engine is checked against reference data in `tests/corpus/data/`, one file per language (format
+`verbodrome-corpus/1`, described by `tests/corpus/schema.json`). A file holds tables, one per verb or verb variant;
+each cell names a target and exactly one expectation: the forms the engine must give, `absent` (the target has no
+form), or `unmodelled` (the engine does not model what the cell shows; it is counted, never compared). Each table also
+names the engine queries that answer its cells. The data is maintained outside this repository and cannot be
+regenerated from it: a new version arrives as new files and is reviewed like code. The Spanish, Italian and Latin files
+also hold a Wiktionary dataset, with its licence and attribution (see the README).
 
-Accounting per language (`npm run corpus:check` prints it; `tests/docs.test.ts` checks this table against
-`tests/fixtures/manifest.json`):
+The `reference` datasets per language (`tests/docs.test.ts` checks this table against each file's `counts`):
 
-| Language | Files | Cells | Contextual targets | Available cells | Unavailable cells | Unmodelled cells | Form expectations | Ledger records |
+| Language | Tables | Cells | Targets | Cells with forms | Absent cells | Unmodelled cells | Expected forms | Corrected cells |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `fr` | 222 | 26,196 | 24,777 | 23,759 | 2,437 | 0 | 23,791 | 460 |
 | `nl` | 207 | 10,764 | 10,764 | 10,646 | 118 | 0 | 10,994 | 406 |
@@ -48,47 +49,26 @@ Accounting per language (`npm run corpus:check` prints it; `tests/docs.test.ts` 
 | `it` | 20 | 1,920 | 1,900 | 1,888 | 12 | 20 | 1,917 | 67 |
 | `la` | 18 | 3,330 | 3,330 | 2,226 | 1,086 | 18 | 2,234 | 254 |
 
-Targets are distinct corrected grammatical identities within each source file's context, not the public catalogue
-count. Form expectations count the accepted alternatives of available cells. Structural placeholders are template
-slots a page prints for a form that does not exist (Dutch: five invalid slots in each six-slot imperative template;
-zullen has none). Every cell is accounted for: available, unavailable or unmodelled, with no skips or thresholds. The
-corpus tables are not exhaustive inventories of modern variants, so goldens and invented-verb tests check complete
-accepted sets separately; Italian and Latin also have authority cells and a Wiktionary second oracle
-([architecture.md](architecture.md#the-corpus-tooling)).
-
-`tests/fixtures/manifest.json` inventories every file with its neutral identity and grammatical context, the pinned
-revision, a checksum of each fixture file and the accounting per language. `corrections.json` records, per corrected
-cell, the file, the zero-based cell index, the original target and text, the corrected interpretation, the reason and
-an authoritative URL; the corrections are reproduced independently of the engine. `remaps.json` records the remaps (a
-page that prints the wrong heading over a whole table: the heading, its occurrence, the corrected mood and tense and,
-where the page also gets them wrong, person, number, subject slot and voice, with reason and URL). A remap's
-`occurrence` is the zero-based index of a run of consecutive cells under its heading, or `all`; every run of a
-remapped heading must be remapped or listed by the language as intentionally left alone, otherwise the corpus test
-fails. The fixture stores the corrected target and the cell keeps its `heading` as the audit trail. Cells the engine
-does not model carry `scope: 'unmodelled'` and a reason the language declares; they are their own partition of the
-accounting (`available + unavailable + unmodelled = cells`) and are not compared.
-
-### Reproduce fixtures
-
-With a clean checkout of the reference corpus at the pinned revision (the importer reads the language directories
-under `corpusBasePath`, `scripts/corpus/model.ts`):
-
-```sh
-npm run corpus:import -- --source <checkout>
-npm run corpus:check
-```
-
-The importer requires the exact revision and rejects local modifications of the source corpus. `--output <directory>`
-selects another fixture destination, and `--only <language>` re-imports one language while keeping the others as the
-previous import left them (it refuses to run when the existing manifest is from another revision). Each language lives
-in `scripts/corpus/languages/<language>.ts` (page parser, sourced corrections, remaps, unmodelled reasons, and the
-labelled engine queries the corpus test uses); `scripts/corpus/languages/index.ts` lists them. Re-importing the pinned
-checkout must leave `tests/fixtures` byte-identical. Changing the pin is an intentional reviewed change. The Wiktionary
-fixtures of Spanish, Italian and Latin are fetched by `scripts/corpus/sources/wiktionary-es.ts`, `wiktionary-it.ts` and
-`wiktionary-la.ts` at pinned page revisions.
+Targets are distinct grammatical identities within each table, not the public catalogue count. Expected forms count
+the accepted alternatives of the cells with forms. Corrected cells are cells whose expectation was corrected against a
+cited grammar or dictionary before the data was published here; `tests/corpus/accounting.test.ts` pins these counts
+for every language and dataset. Every cell is accounted for: with forms, absent or unmodelled, with no skips or
+thresholds. The reference tables are not exhaustive inventories of modern variants, so goldens and invented-verb tests
+check complete accepted sets separately. Italian and Latin also have authority cells, and Spanish, Italian and Latin a
+Wiktionary dataset of 63 tables each (4,233, 3,361 and 6,678 cells) ([architecture.md](architecture.md#reference-data)).
 
 ### How a cell is compared
 
-Each labelled query of a file is run once and its forms are narrowed to the cell's corrected target, voice and subject (and agreement, compared by gender, number and case). The language's `applicable(file, cell, forms, label)` then keeps, per query, the forms that answer the cell, and the kept forms of all queries are taken together; a query whose `applicable` returns nothing for a cell contributes nothing, so a form from a query that rejects the cell never satisfies it. An available cell needs every expected form among those forms, an unavailable cell needs none. A language that sets `requireTaggedExtras` also fails any generated form beyond the expected ones that has no variant tag (a pattern, a region, a usage other than standard, or an orthography other than `both`), unless its `acceptsUntagged` excuses it (German: a form labelled with a condition, and 30 reviewed forms its tests pin); only forms in the same resolved target (gender, agreement, voice and subject included) as a form that is expected are looked at, so the other gender of a compound form is not an extra; French and Dutch do not opt in because their fixtures predate the guard.
+`tests/corpus/compare.ts` holds the comparison and `tests/corpus/reference.test.ts` runs it over every table. Each
+named query of a table is run once; a cell takes the forms of its own query whose target is the cell's (mood, tense,
+person, number, voice and subject slot; agreement compared by gender, number and case), narrowed further where the cell
+says so (a named pattern or condition, a subject pronoun, region labels). A cell with forms needs every expected form
+among them, an absent cell needs none, and where the dataset asks for it the engine must also declare the absent
+target unavailable. A language with the extra-forms guard also fails any generated form beyond the expected ones that
+has no variant tag (a pattern, a region, a usage other than standard, or an orthography other than `both`), unless its
+settings excuse it (German: a form labelled with a condition, and 30 reviewed forms its tests pin); only forms in the
+same resolved target (gender, agreement, voice and subject included) as a form that is expected are looked at, so the
+other gender of a compound form is not an extra. French and Dutch do not opt in. Latin is compared twice: without
+vowel length, then exactly.
 
-Ordinary tests and CI use the checked-in fixtures and never fetch grammar or corpus pages.
+Ordinary tests and CI use the checked-in reference data and never fetch anything.

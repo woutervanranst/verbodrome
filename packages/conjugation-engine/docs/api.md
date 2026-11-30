@@ -29,7 +29,7 @@ Each language is a pack: its catalogue, rendering rules and grammar. `languages`
 
 `normalizeForComparison(language, text)` returns the key two answers are compared by: equal keys are the same answer. A pack defines it with `compareKey` (Latin removes macrons and breves and writes j as i); the others use `plainComparisonKey` (NFC, lower case, trimmed, single spaces; accents kept).
 
-The ESM library runs in modern browsers supporting `structuredClone`. Node-only CLI and corpus-import modules are not reachable from the library entry point.
+The ESM library runs in modern browsers supporting `structuredClone`. Node-only CLI and development-script modules are not reachable from the library entry point.
 
 ## Subpaths
 

@@ -8,7 +8,7 @@ itself in English and Dutch with its source. The lexical authorities are the inf
 follow grammis (IDS Mannheim: Propädeutische Grammatik, Systematische Grammatik, Grammatik in Fragen und Antworten),
 the [Amtliches Regelwerk 2024](https://www.rechtschreibrat.com/DOX/RfdR_Amtliches-Regelwerk_2024.pdf) and, for the
 three claims no online authority states, the Duden-Grammatik (Duden 4, 10th ed., 2022) by chapter. Only current
-spelling is emitted: never `muß`, `ißt`, `gewußt` or `geschrieen`. A rule is never cited to the scraped corpus.
+spelling is emitted: never `muß`, `ißt`, `gewußt` or `geschrieen`. A rule is never cited to the reference data.
 
 ## How a form is built
 
@@ -271,52 +271,21 @@ Duden-Grammatik by chapter.
 | `de.avail.no-imperative` | unavailable | This verb has no imperative. | [grammis 4075: Flexion der Modalverben](https://grammis.ids-mannheim.de/progr@mm/4075); [SG-380: Modalverb: bilden keinen Imperativ](https://grammis.ids-mannheim.de/systematische-grammatik/380); [Duden Sprachwissen: Modalverben und ihre Bedeutung](https://www.duden.de/sprachwissen/sprachratgeber) |
 | `de.avail.impersonal` | unavailable | Weather verbs have only the es-form. | [Duden: Konjugationstabelle regnen (unpersönlich)](https://www.duden.de) |
 
-## Corpus
+## Reference data
 
-139 pages, 92 cells each (12,788 cells), compared with every form of two queries per verb: the default query answers
-every cell but the Sie-imperative, a `subject: '2.formal'` imperative query answers that one (`scripts/corpus/`). A
-page cell lists its forms row by row; every row must be among the engine's forms. The shared extra-forms guard
-(`requireTaggedExtras`) is on: a generated form beyond the page's must carry a tag. German's `acceptsUntagged`
-(`scripts/corpus/languages/de.ts`) excuses a form told apart by its condition (the auxiliary of fliehen, fahren,
-schieben) and the reviewed preferred forms the page lacks because it prints only the second one (`reviewedUntagged`,
-30: the -est Präteritum after d / t, brenn, kenn, nenn, renn, bekenn, hab, and hülfe); `tests/de/corpus-guards.test.ts`
-pins the 30 and requires each to be generated, so a new one fails the corpus test and a vanished one fails the pin.
-Because every form with a condition is excused, a spurious extra that happens to carry a condition passes both German
-guards; that is accepted, as German conditions are set only by the lexicon's auxiliary and reading data.
-Two more guards there: every form after the preferred one of a target carries a pattern, condition, region or
-non-standard usage, and no generated form is a spelling the 1996 reform replaced.
-
-Remaps (the page prints the wrong tense name over a whole block; 4,170 cells):
-
-| Heading | Target | Source |
-|---|---|---|
-| Konjunktiv II / Präsens | subjunctive past (Konjunktiv Präteritum: gäbe) | [grammis SG-439](https://grammis.ids-mannheim.de/systematische-grammatik/439) |
-| Konjunktiv II / Futur I | conditional present (würde + Infinitiv) | [grammis SG-312](https://grammis.ids-mannheim.de/systematische-grammatik/312) |
-| Konjunktiv I / Präteritum | subjunctive perfect (habe gebacken) | [grammis SG-439](https://grammis.ids-mannheim.de/systematische-grammatik/439) |
-| Konjunktiv II / Präteritum | subjunctive pluperfect (hätte gebacken) | [grammis SG-439](https://grammis.ids-mannheim.de/systematische-grammatik/439) |
-| Konjunktiv II / Futur II | conditional past (würde gebacken haben) | [grammis SG-312](https://grammis.ids-mannheim.de/systematische-grammatik/312) |
-
-Corrections (`scripts/corpus/corrections/de.ts`; 416 records, 14,031 form expectations and 84 unavailable cells after
-them):
-
-| # | Page | Correct | Cells | Source |
-|---|---|---|---|---|
-| C1 | the pre-1996 ß spelling beside the ss form (muß, ißt, gewußt, laß, müßte) | the ss form only | 165 | Amtliches Regelwerk 2024 |
-| C2 | ihr bewegte | ihr bewegtet | 2 | DWDS bewegen |
-| C3 | sie beginne, gerinne, gewinne (Konjunktiv I) | sie beginnen … | 3 | grammis SG-439 |
-| C4 | wir schworen (Konjunktiv I) | wir schwören | 1 | grammis SG-439 |
-| C5 | sein wir, sein Sie | seien wir, seien Sie | 2 | grammis SG-290 |
-| C6 | wir / ihr / Sie imperatives of the modal verbs | unavailable | 18 | Duden Sprachwissen, Modalverben |
-| C7 | ich / du / wir / ihr forms of geschehen in the compound tenses, its wir / Sie imperative | unavailable | 42 | Duden geschehen |
-| C8 | ich bin erschreckt (weak, transitive) | ich habe erschreckt | 43 | DWDS erschrecken |
-| C9 | ich bin gewachst (weak, 'wax') | ich habe gewachst | 43 | DWDS wachsen |
-| C10 | ich schriee, du schrieest … (Konjunktiv II) | ich schrie, du schriest … | 6 | DWDS schreien |
-| C11 | the würde-forms of the modal verbs left empty | ich würde können, ich würde gekonnt haben … | 72 | grammis SG-312 |
-| C12 | the bare du-imperative of 19 d/t-stem verbs (find, halt, lad, lad ein, lad aus), which DWDS marks ugs. | finde, halte, lade | 19 | DWDS, per lemma |
-| C13 | du erloschest beside du erloschst | du erloschst | 1 | DWDS erlöschen |
-
-müssen's ihr-imperative falls under C1 and C6 and is one record. For laden, einladen and ausladen the DWDS table of
-the modelled lädt set marks lad ugs. (the table of the ladet set prints it unmarked).
+139 tables, 92 cells each (12,788 cells: 12,704 with forms and 84 absent; 14,031 expected forms; 416 cells corrected
+before publication), compared with every form of two queries per verb: the default query answers every cell but the
+Sie-imperative, a `subject: '2.formal'` imperative query answers that one. Every expected form of a cell must be among
+the engine's forms. The shared extra-forms guard (`requireTaggedExtras`) is on: a generated form beyond the reference's
+must carry a tag. German's `acceptsUntagged` (`tests/corpus/settings.ts`) excuses a form told apart by its condition
+(the auxiliary of fliehen, fahren, schieben) and the reviewed preferred forms the reference lacks because it gives only
+the second one (`reviewedUntagged`, 30: the -est Präteritum after d / t, brenn, kenn, nenn, renn, bekenn, hab, and
+hülfe); `tests/de/reference-guards.test.ts` pins the 30 and requires each to be generated, so a new one fails the
+reference test and a vanished one fails the pin. Because every form with a condition is excused, a spurious extra that
+happens to carry a condition passes both German guards; that is accepted, as German conditions are set only by the
+lexicon's auxiliary and reading data. Two more guards there: every form after the preferred one of a target carries a
+pattern, condition, region or non-standard usage, and no generated form is a spelling the 1996 reform replaced (none is
+the ß spelling of any ss form of the reference data: 936 spellings).
 
 ## Shared Germanic helpers (`src/languages/shared/germanic.ts`)
 
