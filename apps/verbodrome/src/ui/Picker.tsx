@@ -160,13 +160,13 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
   const group = (key: string, title: string, members: readonly VerbDef[], removable: boolean) => {
     const shown = members.filter(matches);
     if (!shown.length) return null;
-    const allOn = members.every(verb => verbs.includes(verb.lemma));
+    const allOn = shown.every(verb => verbs.includes(verb.lemma));
     return (
       <div className="verbs__group" key={key}>
         <div className="verbs__group-head">
           <h4>{title}</h4>
-          <span>{members.length}</span>
-          <button type="button" className="btn btn--tiny" onClick={() => setMany(members.map(verb => verb.lemma), !allOn)}>
+          <span>{shown.length}</span>
+          <button type="button" className="btn btn--tiny" onClick={() => setMany(shown.map(verb => verb.lemma), !allOn)}>
             {allOn ? 'geen' : 'alle'}
           </button>
         </div>
