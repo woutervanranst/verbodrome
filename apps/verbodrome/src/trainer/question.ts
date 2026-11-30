@@ -5,6 +5,8 @@ import type { VerbDef } from '../config/verbs';
 import { verbBy } from '../config/verbs';
 import { getSubjects, renderParts } from './engine';
 import { mistakes } from './distractors';
+import type { Mistake } from './distractors';
+import { mistakeName, PERSON, TENSE } from './kinds';
 import { formAt, verbForms } from './forms';
 import type { Form, VerbForms } from './forms';
 import { dutchPrompt, tenseNote } from './prompt';
@@ -26,8 +28,8 @@ export interface Option {
   /** Dutch meaning when the option is a real form of the verb. */
   readonly nl: string | null;
   /**
-   * Stable category of the mistake, for the answer log: `persoon` (another person's form),
-   * `tijd:<tense id>` (another tense), or the Dutch name of a made-up error. Empty for the correct one.
+   * Stable kind of the mistake, for the answer log: `person` (another person's form),
+   * `tense:<tense id>` (another tense), or the id of a made-up mistake (see kinds.ts). Empty for the correct one.
    */
   readonly kind: string;
 }
@@ -45,15 +47,15 @@ export const WRONG_TENSE = 'verkeerde tijd';
  * and in the report. Every mix-up of two tenses is one category.
  */
 export function categoryOf(kind: string): string {
-  if (kind === 'persoon') return 'vorm van een andere persoon';
-  return kind.startsWith('tijd:') ? WRONG_TENSE : kind;
+  if (kind === PERSON) return 'vorm van een andere persoon';
+  return kind.startsWith(TENSE) ? WRONG_TENSE : mistakeName(kind);
 }
 
 /** The mistake in detail, naming the tense it was confused with: "verward met imparfait", "vorm van een andere persoon". */
 export function kindLabel(language: Lang, kind: string): string {
-  if (kind === 'persoon') return 'vorm van een andere persoon';
-  if (kind.startsWith('tijd:')) return `verward met ${tenseById(language, kind.slice(5))?.label ?? 'een andere tijd'}`;
-  return kind;
+  if (kind === PERSON) return 'vorm van een andere persoon';
+  if (kind.startsWith(TENSE)) return `verward met ${tenseById(language, kind.slice(TENSE.length))?.label ?? 'een andere tijd'}`;
+  return mistakeName(kind);
 }
 
 export interface Question {
@@ -191,7 +193,11 @@ interface Candidate {
   readonly text: string;
   readonly label: string;
   readonly kind?: string;
+  /** The kind of a made-up mistake; it only counts when the text is no real form of the verb after all. */
+  readonly made?: string;
 }
+
+const asMade = (mistake: Mistake): Candidate => ({ text: mistake.text, label: mistakeName(mistake.kind), made: mistake.kind });
 
 const asCandidate = (form: Form): Candidate => ({ text: form.text, label: describe(form) });
 
@@ -212,7 +218,7 @@ function recast(forms: VerbForms, target: Form, pool: readonly Form[]): Candidat
     if (form.subject === null || form.slot === target.slot) return [asCandidate(form)];
     const text = inPerson(forms, form, target.slot);
     const tense = form.tense.id === target.tense.id ? '' : `${form.tense.label} · `;
-    return text ? [{ text, label: `${tense}vorm van ${form.subject}`, kind: 'persoon' }] : [];
+    return text ? [{ text, label: `${tense}vorm van ${form.subject}`, kind: PERSON }] : [];
   });
 }
 
@@ -224,7 +230,7 @@ function toOption(verb: VerbDef, target: Form, real: ReadonlyMap<string, Form>, 
     correct: false,
     label: match ? describe(match) : candidate.label,
     nl: match ? dutchPrompt(verb, match.tense, match.slot) : null,
-    kind: candidate.kind ?? (!match ? candidate.label : match.tense.id === target.tense.id ? 'persoon' : `tijd:${match.tense.id}`),
+    kind: candidate.kind ?? (!match ? candidate.made ?? candidate.label : match.tense.id === target.tense.id ? PERSON : `${TENSE}${match.tense.id}`),
   };
 }
 
@@ -239,7 +245,7 @@ export function wrongAnswers(verb: VerbDef, target: Form, selected: ReadonlySet<
   const others = forms.all.filter(form => form !== target);
   const seen = new Set(target.accepted);
   const out: Option[] = [];
-  for (const candidate of [...others.map(asCandidate), ...recast(forms, target, others), ...mistakes(forms, target)]) {
+  for (const candidate of [...others.map(asCandidate), ...recast(forms, target, others), ...mistakes(forms, target).map(asMade)]) {
     if (seen.has(candidate.text)) continue;
     seen.add(candidate.text);
     out.push(toOption(verb, target, real, candidate));
@@ -262,7 +268,7 @@ function build(
   const otherTenses = sameSlot.filter(form => selected.has(form.tense.id)).map(asCandidate);
   const imperative = target.tense.mood === 'imperative';
   const otherPersons = recast(forms, target, (forms.byTense.get(target.tense.id) ?? []).filter(form => form.slot !== target.slot));
-  const errors = mistakes(forms, target);
+  const errors = mistakes(forms, target).map(asMade);
 
   const seen = new Set<string>(target.accepted);
   const picked: Candidate[] = [];

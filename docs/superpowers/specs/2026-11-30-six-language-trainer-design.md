@@ -31,7 +31,6 @@ practise.
   language later.
 - English continuous tenses are prompted with the plain Dutch tense, as the engine's equivalence gives it. The tense name
   shown with an ambiguous prompt tells them apart.
-- Renaming the stored category of a mistake from its Dutch label to an id.
 
 ## Anti-goals
 
@@ -125,6 +124,10 @@ three forms with their Dutch sentence before the verb is added:
 
 Version 3: settings (language, theme, way of answering, per language the selection and the learner's own verbs),
 progress per language, and a history per language. Version 2 data moves under French, once.
+
+The log keeps the kind of each mistake as a stable id (`auxiliary`, `regularised`, `person`, `tense:<tense id>`),
+not its Dutch name, so that results can be counted per kind across verbs, languages and learners. A log written
+with names is read as ids.
 
 ### Look
 

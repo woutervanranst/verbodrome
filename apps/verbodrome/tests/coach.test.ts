@@ -74,10 +74,10 @@ describe('repeating missed questions', () => {
     const due = (pick: string, kind: string): History => ({
       count: 10, answers: [], reviews: [{ ...item, due: 10, stage: 0, pick, kind, misses: 1 }],
     });
-    const typo = nextQuestion(due('tu as bou', 'spelfout'), selection, null, seeded(2))!;
+    const typo = nextQuestion(due('tu as bou', 'spelling'), selection, null, seeded(2))!;
     expect(typo.review).not.toBeNull();
     expect(typo.question.options.map(option => option.text)).not.toContain('tu as bou');
-    const accent = nextQuestion(due('tu as bû', 'verkeerd accent'), selection, null, seeded(2))!;
+    const accent = nextQuestion(due('tu as bû', 'accent-wrong'), selection, null, seeded(2))!;
     expect(accent.question.options.map(option => option.text)).toContain('tu as bû');
   });
 
@@ -298,6 +298,20 @@ describe('storage', () => {
     expect(parseSettings({ welcomed: true }).mode).toBe('cards');
     expect(parseSettings({ welcomed: true, mode: 'typing' }).mode).toBe('typing');
     expect(parseSettings({ welcomed: true, mode: 'voice' }).mode).toBe('cards');
+  });
+
+  it('reads the kinds of mistake of an older log as ids', () => {
+    const old = parseHistory({
+      count: 3,
+      answers: [answer(false, { pick: 'je parlais', want: 'je parle', kind: 'tijd:indicative.imperfect' }), answer(false, { pick: 'je parles', want: 'je parle', kind: 'persoon' }), answer(false, { pick: 'je parlé', want: 'je parle', kind: 'verkeerde uitgang' })],
+      reviews: [{ verb: 'parler', tense: 'indicative.present', slot: '1s', due: 9, stage: 0, pick: 'je parlé', kind: 'accent vergeten', misses: 1 }],
+    });
+    expect(old.answers.map(item => item.kind)).toEqual(['tense:indicative.imperfect', 'person', 'ending']);
+    expect(old.reviews[0]!.kind).toBe('accent-missing');
+    // What is an id already stays one, and so does a kind this version does not know.
+    expect(parseHistory({ count: 1, answers: [answer(false, { pick: 'x', want: 'y', kind: 'auxiliary' }), answer(false, { pick: 'x', want: 'y', kind: 'iets nieuws' })], reviews: [] }).answers.map(item => item.kind)).toEqual(['auxiliary', 'iets nieuws']);
+    expect(categoryOf('ending')).toBe('verkeerde uitgang');
+    expect(categoryOf('tense:indicative.imperfect')).toBe(WRONG_TENSE);
   });
 
   it('keeps the typed mark in the answer log', () => {

@@ -55,6 +55,7 @@ The Latin flag is `src/assets/flags/la.svg`, with its attribution next to it.
 - `explain.ts`: how the right form is built, in the engine's own Dutch steps, shown after a wrong answer.
 - `coach.ts`: decides what to ask next from the answer log, and schedules missed questions to come back. Its `COACH` constant holds the tuning (see below).
 - `report.ts`: the numbers behind "Mijn resultaten", per language.
+- `kinds.ts`: the kinds of mistake, each with a stable id and its Dutch name. The answer log keeps the id (`auxiliary`, `regularised`, `person`, `tense:<tense id>`), so a name can be reworded and results can be counted per kind across verbs, languages and learners.
 - `rules.ts`, `diff.ts`, `score.ts`, `selection.ts`: the rule sentence (hand-written for French, read from the engine's forms for the others), highlight, XP/streak, quick-picks.
 
 `src/ui/` holds the React components; `src/styles.css` the look, with every colour as a token that has a light and a dark value. The theme follows the device unless the learner chooses light or dark in the header.
@@ -87,7 +88,7 @@ Everything is kept in the browser's `localStorage`, on the learner's own device,
 |---|---|
 | `verbodrome:v3:settings` | the language, the theme, answer mode (`cards` or `typing`), first-visit flag, and per language the chosen verbs and tenses, the learner's own verbs and the picture shown last |
 | `verbodrome:v3:progress` | XP and record streak, per language |
-| `verbodrome:v3:history:<language>` | answer log (last 5000 answers, typed ones marked `typed`) and the questions waiting to be repeated, per language |
+| `verbodrome:v3:history:<language>` | answer log (last 5000 answers, typed ones marked `typed`, each wrong one with the id of its kind of mistake) and the questions waiting to be repeated, per language |
 
 Each document is validated when read, so damaged or outdated data falls back to defaults. What the French-only versions kept (`verbodrome:v2:*`, and before that `fr-conj-v1`, `verbodrome-traject-v1`, `verbodrome-welkom-v1`) is carried over once, as French.
 

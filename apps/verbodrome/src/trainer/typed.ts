@@ -1,5 +1,7 @@
 import { comparisonKey } from './engine';
 import { formAt, verbForms } from './forms';
+import { mistakeName } from './kinds';
+import type { MistakeKind } from './kinds';
 import { wrongAnswers } from './question';
 import type { Option, Question } from './question';
 
@@ -10,10 +12,10 @@ import type { Option, Question } from './question';
  * an accent or spelling mistake.
  */
 
-/** Same name as the card trap in distractors.ts, so the report counts both ways of answering together. */
-export const FORGOTTEN_ACCENT = 'accent vergeten';
-export const WRONG_ACCENT = 'verkeerd accent';
-export const SPELLING = 'spelfout';
+/** The same kind as the card trap in distractors.ts, so the report counts both ways of answering together. */
+export const FORGOTTEN_ACCENT: MistakeKind = 'accent-missing';
+export const WRONG_ACCENT: MistakeKind = 'accent-wrong';
+export const SPELLING: MistakeKind = 'spelling';
 
 /** What does not count when comparing: capitals, spacing, the kind of apostrophe and a closing "!". */
 export function normalize(text: string): string {
@@ -52,7 +54,7 @@ export function classify(question: Question, typed: string, tenses: readonly str
 
   // Shown like a card, so the comparison and the report line it up with the right answer.
   const shown = language === 'fr' && question.tense.mood === 'imperative' ? `${normalize(typed)} !` : normalize(typed);
-  const mistake = (kind: string): Option => ({ text: shown, correct: false, label: kind, nl: null, kind });
+  const mistake = (kind: MistakeKind): Option => ({ text: shown, correct: false, label: mistakeName(kind), nl: null, kind });
   const pool = target ? wrongAnswers(question.verb, target, new Set(tenses)) : [];
 
   const exact = pool.find(option => same(option.text) === text);

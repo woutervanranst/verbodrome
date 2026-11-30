@@ -148,30 +148,30 @@ describe('Dutch prompts in the other languages', () => {
 
 describe('typical mistakes in the other languages', () => {
   it('conjugates an irregular verb like a regular one', () => {
-    expect(wrong('de', 'fahren', 'indicative.past', '1p')).toContainEqual({ text: 'wir fahrten', label: 'regelmatig vervoegd' });
-    expect(wrong('en', 'write', 'indicative.past', '3s')).toContainEqual({ text: 'he writed', label: 'regelmatig vervoegd' });
-    expect(wrong('es', 'pedir', 'indicative.present', '1s')).toContainEqual({ text: 'yo pedo', label: 'regelmatig vervoegd' });
-    expect(wrong('it', 'andare', 'indicative.present', '1s')).toContainEqual({ text: 'io ando', label: 'regelmatig vervoegd' });
-    expect(wrong('de', 'machen', 'indicative.past', '1p').map(mistake => mistake.label)).not.toContain('regelmatig vervoegd');
+    expect(wrong('de', 'fahren', 'indicative.past', '1p')).toContainEqual({ text: 'wir fahrten', kind: 'regularised' });
+    expect(wrong('en', 'write', 'indicative.past', '3s')).toContainEqual({ text: 'he writed', kind: 'regularised' });
+    expect(wrong('es', 'pedir', 'indicative.present', '1s')).toContainEqual({ text: 'yo pedo', kind: 'regularised' });
+    expect(wrong('it', 'andare', 'indicative.present', '1s')).toContainEqual({ text: 'io ando', kind: 'regularised' });
+    expect(wrong('de', 'machen', 'indicative.past', '1p').map(mistake => mistake.kind)).not.toContain('regularised');
   });
 
   it('takes the other auxiliary', () => {
-    expect(wrong('de', 'gehen', 'indicative.perfect', '1s')).toContainEqual({ text: 'ich habe gegangen', label: 'verkeerd hulpwerkwoord' });
-    expect(wrong('de', 'machen', 'indicative.perfect', '1s')).toContainEqual({ text: 'ich bin gemacht', label: 'verkeerd hulpwerkwoord' });
-    expect(wrong('it', 'andare', 'indicative.perfect', '1p')).toContainEqual({ text: 'noi abbiamo andati', label: 'verkeerd hulpwerkwoord' });
+    expect(wrong('de', 'gehen', 'indicative.perfect', '1s')).toContainEqual({ text: 'ich habe gegangen', kind: 'auxiliary' });
+    expect(wrong('de', 'machen', 'indicative.perfect', '1s')).toContainEqual({ text: 'ich bin gemacht', kind: 'auxiliary' });
+    expect(wrong('it', 'andare', 'indicative.perfect', '1p')).toContainEqual({ text: 'noi abbiamo andati', kind: 'auxiliary' });
   });
 
   it('leaves a German prefix attached, drops ge- and forgets the umlaut', () => {
-    expect(wrong('de', 'einladen', 'indicative.present', '1s')).toContainEqual({ text: 'ich einlade', label: 'voorvoegsel niet gescheiden' });
-    expect(wrong('de', 'machen', 'indicative.perfect', '1s')).toContainEqual({ text: 'ich habe macht', label: 'ge- vergeten' });
-    expect(wrong('de', 'fahren', 'subjunctive.past', '1s')).toContainEqual({ text: 'ich fuhre', label: 'umlaut vergeten' });
+    expect(wrong('de', 'einladen', 'indicative.present', '1s')).toContainEqual({ text: 'ich einlade', kind: 'prefix-attached' });
+    expect(wrong('de', 'machen', 'indicative.perfect', '1s')).toContainEqual({ text: 'ich habe macht', kind: 'ge-missing' });
+    expect(wrong('de', 'fahren', 'subjunctive.past', '1s')).toContainEqual({ text: 'ich fuhre', kind: 'umlaut-missing' });
     // Where leaving the umlaut off gives the regular form, that is what it is called.
-    expect(wrong('de', 'fahren', 'indicative.present', '2s')).toEqual([{ text: 'du fahrst', label: 'regelmatig vervoegd' }]);
+    expect(wrong('de', 'fahren', 'indicative.present', '2s')).toEqual([{ text: 'du fahrst', kind: 'regularised' }]);
   });
 
   it('gives a Latin verb the endings of a neighbouring conjugation', () => {
-    expect(wrong('la', 'monere', 'indicative.imperfect', '3p')).toContainEqual({ text: 'monābant', label: 'uitgangen van een andere conjugatie' });
-    expect(wrong('la', 'amare', 'indicative.present', '3p').map(mistake => mistake.label)).not.toContain('accent vergeten');
+    expect(wrong('la', 'monere', 'indicative.imperfect', '3p')).toContainEqual({ text: 'monābant', kind: 'other-conjugation' });
+    expect(wrong('la', 'amare', 'indicative.present', '3p').map(mistake => mistake.kind)).not.toContain('accent-missing');
   });
 });
 

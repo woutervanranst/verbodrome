@@ -179,20 +179,20 @@ describe('wrong answers', () => {
   };
 
   it('swaps the auxiliary and keeps elision natural', () => {
-    expect(wrong('aller', 'indicative.perfect', '1s')).toContainEqual({ text: "j'ai allé", label: 'verkeerd hulpwerkwoord' });
-    expect(wrong('faire', 'indicative.perfect', '1s')).toContainEqual({ text: 'je suis fait', label: 'verkeerd hulpwerkwoord' });
-    expect(wrong('manger', 'indicative.perfect', '1s')).toContainEqual({ text: "j'ai manger", label: 'infinitief in plaats van deelwoord' });
+    expect(wrong('aller', 'indicative.perfect', '1s')).toContainEqual({ text: "j'ai allé", kind: 'auxiliary' });
+    expect(wrong('faire', 'indicative.perfect', '1s')).toContainEqual({ text: 'je suis fait', kind: 'auxiliary' });
+    expect(wrong('manger', 'indicative.perfect', '1s')).toContainEqual({ text: "j'ai manger", kind: 'infinitive-for-participle' });
   });
 
   it('regularises irregular future stems and uses the indicative after que', () => {
-    expect(wrong('être', 'indicative.future', '1s')).toContainEqual({ text: "j'êtrai", label: 'verkeerde stam' });
-    expect(wrong('aller', 'conditional.present', '2s')).toContainEqual({ text: 'tu allerais', label: 'verkeerde stam' });
-    expect(wrong('être', 'subjunctive.present', '1s')).toContainEqual({ text: 'que je suis', label: 'indicatief na que' });
-    expect(wrong('faire', 'indicative.near_future', '1s')).toContainEqual({ text: 'je vais fait', label: 'deelwoord in plaats van infinitief' });
+    expect(wrong('être', 'indicative.future', '1s')).toContainEqual({ text: "j'êtrai", kind: 'stem' });
+    expect(wrong('aller', 'conditional.present', '2s')).toContainEqual({ text: 'tu allerais', kind: 'stem' });
+    expect(wrong('être', 'subjunctive.present', '1s')).toContainEqual({ text: 'que je suis', kind: 'indicative-after-que' });
+    expect(wrong('faire', 'indicative.near_future', '1s')).toContainEqual({ text: 'je vais fait', kind: 'participle-for-infinitive' });
   });
 
   it('offers subjectless look-alikes for the imperative', () => {
-    expect(wrong('manger', 'imperative.present', '2s')).toContainEqual({ text: 'manges !', label: 'présent zonder onderwerp' });
+    expect(wrong('manger', 'imperative.present', '2s')).toContainEqual({ text: 'manges !', kind: 'present-without-subject' });
     expect(wrong('être', 'imperative.present', '2p').map(m => m.text)).toContain('êtes !');
   });
 

@@ -4,6 +4,7 @@ import { isLang, LANGS } from '../config/languages';
 import type { Lang } from '../config/languages';
 import { setOwnVerbs } from '../config/verbs';
 import type { OwnVerb } from '../config/verbs';
+import { canonicalKind } from '../trainer/kinds';
 import type { Selection } from '../trainer/question';
 import { browserStorage, read, remove, write } from './local';
 import type { KeyValue } from './local';
@@ -129,7 +130,7 @@ function parseAnswer(value: unknown): Answer | null {
     at: count(value.at), verb: value.verb, tense: value.tense, slot: value.slot, ok: value.ok,
     ...(text(value.pick) ? { pick: value.pick } : {}),
     ...(text(value.want) ? { want: value.want } : {}),
-    ...(text(value.kind) ? { kind: value.kind } : {}),
+    ...(text(value.kind) ? { kind: canonicalKind(value.kind) } : {}),
     ...(value.review === true ? { review: true } : {}),
     ...(value.easy === true ? { easy: true } : {}),
     ...(value.typed === true ? { typed: true } : {}),
@@ -140,7 +141,7 @@ function parseReview(value: unknown): Review | null {
   if (!isRecord(value) || !text(value.verb) || !text(value.tense) || !text(value.slot) || !text(value.pick) || !text(value.kind)) return null;
   return {
     verb: value.verb, tense: value.tense, slot: value.slot, due: count(value.due),
-    stage: value.stage === 1 ? 1 : 0, pick: value.pick, kind: value.kind, misses: Math.max(1, count(value.misses)),
+    stage: value.stage === 1 ? 1 : 0, pick: value.pick, kind: canonicalKind(value.kind), misses: Math.max(1, count(value.misses)),
   };
 }
 

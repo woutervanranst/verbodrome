@@ -31,45 +31,45 @@ describe('typed answers', () => {
   it("labels another person's form, said with its own subject or with the asked one", () => {
     const question = ask('partir', 'indicative.present', '1s');
     const own = check(question, 'nous partons');
-    expect(own).toMatchObject({ correct: false, kind: 'persoon', text: 'nous partons' });
+    expect(own).toMatchObject({ correct: false, kind: 'person', text: 'nous partons' });
     expect(own.label).toContain('nous');
     expect(own.nl).not.toBeNull();
-    expect(check(question, 'je partons')).toMatchObject({ correct: false, kind: 'persoon', label: 'vorm van nous' });
+    expect(check(question, 'je partons')).toMatchObject({ correct: false, kind: 'person', label: 'vorm van nous' });
   });
 
   it('labels a form of another tense with that tense', () => {
     expect(check(ask('aller', 'indicative.perfect', '1p'), 'nous allions'))
-      .toMatchObject({ correct: false, kind: 'tijd:indicative.imperfect', text: 'nous allions' });
+      .toMatchObject({ correct: false, kind: 'tense:indicative.imperfect', text: 'nous allions' });
   });
 
   it('recognises the mistakes the cards are made of', () => {
     expect(check(ask('aller', 'indicative.perfect', '1s'), "j'ai allé"))
-      .toMatchObject({ correct: false, kind: 'verkeerd hulpwerkwoord', label: 'verkeerd hulpwerkwoord', nl: null });
+      .toMatchObject({ correct: false, kind: 'auxiliary', label: 'verkeerd hulpwerkwoord', nl: null });
   });
 
   it('counts a missing accent as "accent vergeten", the same category as the card', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), "j'ecris"))
-      .toMatchObject({ correct: false, kind: 'accent vergeten', label: 'accent vergeten', text: "j'ecris" });
+      .toMatchObject({ correct: false, kind: 'accent-missing', label: 'accent vergeten', text: "j'ecris" });
     expect(check(ask('écrire', 'imperative.present', '2s'), 'ecris'))
-      .toMatchObject({ correct: false, kind: 'accent vergeten', text: 'ecris !' });
+      .toMatchObject({ correct: false, kind: 'accent-missing', text: 'ecris !' });
     // One of two accents left out is still a forgotten accent.
     expect(check(ask('céder', 'indicative.perfect', '1s'), "j'ai céde"))
-      .toMatchObject({ correct: false, kind: 'accent vergeten', text: "j'ai céde" });
+      .toMatchObject({ correct: false, kind: 'accent-missing', text: "j'ai céde" });
   });
 
   it('counts a different accent as "verkeerd accent"', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), "j'êcris"))
-      .toMatchObject({ correct: false, kind: 'verkeerd accent', label: 'verkeerd accent', nl: null, text: "j'êcris" });
+      .toMatchObject({ correct: false, kind: 'accent-wrong', label: 'verkeerd accent', nl: null, text: "j'êcris" });
   });
 
   it('names the bigger mistake when a wrong tense also lacks an accent', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), "j'ecrivais"))
-      .toMatchObject({ correct: false, kind: 'tijd:indicative.imperfect', text: "j'ecrivais" });
+      .toMatchObject({ correct: false, kind: 'tense:indicative.imperfect', text: "j'ecrivais" });
   });
 
   it('calls anything else a spelling mistake and keeps what was typed', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), 'Je  écris'))
-      .toEqual({ text: 'je écris', correct: false, label: 'spelfout', nl: null, kind: 'spelfout' });
+      .toEqual({ text: 'je écris', correct: false, label: 'spelfout', nl: null, kind: 'spelling' });
   });
 });
 

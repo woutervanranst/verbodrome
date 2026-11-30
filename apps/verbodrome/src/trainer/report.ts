@@ -1,6 +1,7 @@
 import { tenseById, tensesOf } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
 import { skills } from './coach';
+import { TENSE } from './kinds';
 import type { History, Skill } from './coach';
 import { categoryOf, WRONG_TENSE } from './question';
 import type { Selection } from './question';
@@ -81,7 +82,7 @@ export function buildReport(history: History, selection: Selection, now = Date.n
     add(categories, category, example);
     if (category === WRONG_TENSE) {
       const order = (id: string): number => TENSES.findIndex(tense => tense.id === id);
-      const pair = [answer.tense, answer.kind.slice(5)].sort((a, b) => order(a) - order(b));
+      const pair = [answer.tense, answer.kind.slice(TENSE.length)].sort((a, b) => order(a) - order(b));
       add(pairs, pair.map(id => tenseById(language, id)?.label ?? id).join(' ↔ '), example);
     }
   }
