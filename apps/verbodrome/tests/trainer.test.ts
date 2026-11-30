@@ -348,6 +348,15 @@ describe('feedback helpers', () => {
     expect(diff('vous buviez', 'vous buvez', subjectLength('vous buviez', true))).toEqual(['vous buv', 'i', 'ez']);
     expect(diff("j'ai été", 'je suis été', subjectLength("j'ai été", true))).toEqual(["j'ai été", '', '']);
     expect(diff('nous allons', null)).toEqual(['nous allons', '', '']);
+    // An answer that is the right one with something left out has no wrong letter: the word it is missing from is marked, not the subject.
+    const marked = (a: string, b: string) => diff(a, b, subjectLength(a, true));
+    expect(marked('je ris', 'je rirais')).toEqual(['je ', 'ris', '']);
+    expect(marked('je rirais', 'je ris')).toEqual(['je ri', 'rai', 's']);
+    expect(marked('tu parle', 'tu parles')).toEqual(['tu ', 'parle', '']);
+    expect(marked('nous allés', 'nous sommes allés')).toEqual(['nous ', 'allés', '']);
+    expect(marked("j'ai", "j'aurai")).toEqual(["j'", 'ai', '']);
+    expect(diff('ellos corta', 'ellos cortan')).toEqual(['ellos ', 'corta', '']);
+    expect(diff('parle !', 'parlez !')).toEqual(['', 'parle', ' !']);
     expect(subjectLength("qu'il soit", true)).toBe(6);
     expect(subjectLength('mangeant', false)).toBe(0);
   });
