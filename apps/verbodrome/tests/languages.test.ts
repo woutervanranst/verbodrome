@@ -7,7 +7,7 @@ import { mistakes } from '../src/trainer/distractors';
 import { conjugate } from '../src/trainer/engine';
 import { formAt, verbForms } from '../src/trainer/forms';
 import { canPrompt, dutchPrompt, tenseNote } from '../src/trainer/prompt';
-import { askable, makeQuestion, personOf } from '../src/trainer/question';
+import { askable, makeQuestion, personOf, questionFor } from '../src/trainer/question';
 import type { Question } from '../src/trainer/question';
 import { rule } from '../src/trainer/rules';
 import { defaultLevel, levelsOf, selectionForLevel, tensesForLevel } from '../src/trainer/selection';
@@ -143,6 +143,16 @@ describe('Dutch prompts in the other languages', () => {
     const selection = { language: 'en' as const, verbs: ['write'], tenses: ['indicative.past', 'indicative.past_progressive'] };
     const question = makeQuestion(selection, null, seeded(4))!;
     expect(question.showTense).toBe(true);
+  });
+
+  it('says which other tense shares the sentence, with what the engine notes about it', () => {
+    const selection = { language: 'en' as const, verbs: ['see'], tenses: ['indicative.present', 'indicative.present_progressive', 'indicative.future'] };
+    const simple = questionFor(selection, { verb: 'see', tense: 'indicative.present', slot: '3p' })!;
+    expect(simple.prompt).toBe('zij zien');
+    expect(simple.note).toBeNull();
+    expect(simple.twins).toEqual([{ label: 'present continuous', text: 'they are seeing', note: expect.stringMatching(/continuous/) }]);
+    const future = questionFor(selection, { verb: 'see', tense: 'indicative.future', slot: '3p' })!;
+    expect([future.showTense, future.twins]).toEqual([false, []]);
   });
 });
 

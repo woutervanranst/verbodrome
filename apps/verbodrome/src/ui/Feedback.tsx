@@ -2,10 +2,13 @@ import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import { APP } from '../config/app';
 import { diff, subjectLength } from '../trainer/diff';
+import { tenseById } from '../config/tenses';
 import { explainForm } from '../trainer/explain';
 import { formAt, verbForms } from '../trainer/forms';
 import type { Form } from '../trainer/forms';
 import type { Recall } from '../trainer/coach';
+import { TENSE } from '../trainer/kinds';
+import { tenseNote } from '../trainer/prompt';
 import { categoryOf } from '../trainer/question';
 import type { Option, Question } from '../trainer/question';
 import { rule } from '../trainer/rules';
@@ -48,6 +51,15 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
     const target = wrong ? formAt(verbForms(question.verb), question.tense.id, question.slot) : undefined;
     return target ? explainForm(language, target.form) : [];
   }, [question, wrong, language]);
+  // What makes this tense what it is: which other tense shares the Dutch sentence, and what the engine
+  // notes about the asked tense, those twins and the tense that was answered instead.
+  const notes = useMemo(() => {
+    if (!wrong) return [];
+    const answered = picked.kind.startsWith(TENSE) ? tenseById(language, picked.kind.slice(TENSE.length)) : undefined;
+    const shared = question.twins.map(twin => `„${question.prompt}” is ook de vertaling van de ${twin.label} (${twin.text}). Daarom staat de tijd bij de vraag.`);
+    return [...new Set([...shared, question.note, ...question.twins.map(twin => twin.note), answered ? tenseNote(answered) : null]
+      .filter((note): note is string => !!note))];
+  }, [question, picked, wrong, language]);
   const rows = useMemo(
     () => tableRows(verbForms(question.verb).byTense.get(question.tense.id) ?? []),
     [question],
@@ -108,7 +120,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
             ))}
           </div>
         )}
-        {wrong && question.note && <p className="sheet__note">{question.note}</p>}
+        {notes.map(note => <p className="sheet__note" key={note}>{note}</p>)}
 
         <p className="sheet__rule">{explanation}</p>
 

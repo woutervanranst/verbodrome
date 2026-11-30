@@ -69,6 +69,11 @@ export interface Question {
   readonly showTense: boolean;
   /** What the engine says about how this tense corresponds to the Dutch one; shown in the feedback. */
   readonly note: string | null;
+  /**
+   * The other selected tenses of this verb that give the same Dutch prompt: why the tense is shown
+   * with the question. With what the engine notes about each, for the feedback.
+   */
+  readonly twins: readonly Twin[];
   readonly options: readonly Option[];
 }
 
@@ -119,10 +124,28 @@ export function askable(verb: VerbDef, tenses: ReadonlySet<string>): Form[] {
  * ("ik was" is both imparfait and passé simple.)
  */
 export function isAmbiguous(verb: VerbDef, target: Form, candidates: readonly Form[]): boolean {
+  return twinsOf(verb, target, candidates).length > 0;
+}
+
+/** A form of another tense that is prompted with the same Dutch sentence: "he was writing" next to "he wrote", both "hij schreef". */
+export interface Twin {
+  /** The name of the other tense. */
+  readonly label: string;
+  /** Its form for the asked person. */
+  readonly text: string;
+  /** What the engine notes about that tense and its Dutch counterpart, if anything. */
+  readonly note: string | null;
+}
+
+/** The forms of other selected tenses that share the target's Dutch prompt, one per tense. */
+export function twinsOf(verb: VerbDef, target: Form, candidates: readonly Form[]): Twin[] {
   const prompt = dutchPrompt(verb, target.tense, target.slot);
-  return candidates.some(other => other.tense.id !== target.tense.id
-    && other.text !== target.text
-    && dutchPrompt(verb, other.tense, other.slot) === prompt);
+  const seen = new Set<string>();
+  return candidates
+    .filter(other => other.tense.id !== target.tense.id && other.text !== target.text
+      && dutchPrompt(verb, other.tense, other.slot) === prompt
+      && !seen.has(other.tense.id) && !!seen.add(other.tense.id))
+    .map(other => ({ label: other.tense.label, text: other.text, note: tenseNote(other.tense) }));
 }
 
 const PERSONAL = new Set(['subject', 'reflexivePronoun']);
@@ -259,7 +282,8 @@ function build(
 ): Question {
   const forms = verbForms(verb);
   const prompt = dutchPrompt(verb, target.tense, target.slot)!;
-  const showTense = isAmbiguous(verb, target, candidates);
+  const twins = twinsOf(verb, target, candidates);
+  const showTense = twins.length > 0;
   const real = realForms(forms, selected);
   const finite = target.slot !== '-';
 
@@ -299,7 +323,7 @@ function build(
   options.push({ text: target.text, correct: true, label: '', nl: prompt, kind: '' });
 
   return {
-    verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense, note: tenseNote(target.tense),
+    verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense, note: tenseNote(target.tense), twins,
     options: shuffle(options, random),
   };
 }
