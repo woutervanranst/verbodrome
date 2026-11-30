@@ -35,6 +35,22 @@ describe('explain', () => {
     expect(toy.explain('xx', form, 'en').summary).toBe('nos placamos: Indicative, Present');
   });
 
+  it('gives each step in stretches that set the language\'s own material apart from the wording and the terms', () => {
+    const steps = toy.explain('xx', only(presentPlural), 'nl').sections.find(s => s.title === 'placamos')!.steps;
+    // The -a is spelled out by the message, so it is wording; the verb and its stem are the step's before and after.
+    expect(steps[0]!.segments).toEqual([
+      { text: 'Laat -a weg van ', kind: 'text' }, { text: 'placa', kind: 'value' }, { text: ': ', kind: 'text' },
+      { text: 'plac', kind: 'value' }, { text: '-.', kind: 'text' },
+    ]);
+    expect(steps[1]!.segments).toEqual([
+      { text: 'Tegenwoordige tijd, ', kind: 'text' }, { text: '1e persoon', kind: 'term' }, { text: ' ', kind: 'text' },
+      { text: 'meervoud', kind: 'term' }, { text: ': voeg -', kind: 'text' }, { text: 'amos', kind: 'value' }, { text: ' toe.', kind: 'text' },
+    ]);
+    for (const section of toy.explain('xx', toy.conjugate(perfectFeminine).forms[0]!, 'en').sections) {
+      for (const step of section.steps) expect(step.segments.map(segment => segment.text).join('')).toBe(step.text);
+    }
+  });
+
   it('explains a compound form part by part, then the form-level steps', () => {
     const forms = toy.conjugate(perfectFeminine).forms;
     const feminine = forms.find(f => f.text === 'il estat venada')!;

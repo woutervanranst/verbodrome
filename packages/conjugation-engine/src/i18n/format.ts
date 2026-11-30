@@ -246,24 +246,34 @@ function numberFormat(locale: string): Intl.NumberFormat {
   return cached(numberFormatByLocale, locale, () => new Intl.NumberFormat(locale));
 }
 
-function render(nodes: Branch, args: Readonly<Record<string, MessageArg>>, locale: string, hash: string | undefined): string {
-  let out = '';
+/** A stretch of a formatted message: the value of the plain placeholder `{arg}`, or (`arg: null`) the message's own text. */
+export interface MessagePart { readonly text: string; readonly arg: string | null }
+
+/** Appends `text` to `out`, joining it to the last part when both come from the same place; empty text adds nothing. */
+function push(out: MessagePart[], text: string, arg: string | null): void {
+  if (!text) return;
+  const last = out.at(-1);
+  if (last && last.arg === arg) out[out.length - 1] = { text: last.text + text, arg };
+  else out.push({ text, arg });
+}
+
+function render(nodes: Branch, args: Readonly<Record<string, MessageArg>>, locale: string, hash: string | undefined, out: MessagePart[]): void {
   for (const node of nodes) {
     switch (node.type) {
       case 'text':
-        out += node.value;
+        push(out, node.value, null);
         break;
       case 'hash':
-        out += hash ?? '#';
+        push(out, hash ?? '#', null);
         break;
       case 'arg': {
         const value = argument(args, node.name);
-        out += typeof value === 'number' ? numberFormat(locale).format(value) : value;
+        push(out, typeof value === 'number' ? numberFormat(locale).format(value) : value, node.name);
         break;
       }
       case 'select': {
         const branch = node.cases.get(String(argument(args, node.name))) ?? node.other;
-        out += render(branch, args, locale, hash);
+        render(branch, args, locale, hash, out);
         break;
       }
       case 'plural': {
@@ -272,12 +282,11 @@ function render(nodes: Branch, args: Readonly<Record<string, MessageArg>>, local
         const branch = node.exact.get(value)
           ?? node.categories.get(cached(pluralRulesByLocale, locale, () => new Intl.PluralRules(locale)).select(value))
           ?? node.other;
-        out += render(branch, args, locale, numberFormat(locale).format(value));
+        render(branch, args, locale, numberFormat(locale).format(value), out);
         break;
       }
     }
   }
-  return out;
 }
 
 function argument(args: Readonly<Record<string, MessageArg>>, name: string): MessageArg {
@@ -292,5 +301,17 @@ function argument(args: Readonly<Record<string, MessageArg>>, name: string): Mes
  * literal that must be closed by another `'`, so `'{x}'` is the text `{x}`. An unterminated quote is a SyntaxError:
  * write `l''{noun}`, not `l'{noun}`. Any other apostrophe (`'t kofschip`, `verb's`) is literal. Throws RangeError for a missing argument or a non-number plural argument. */
 export function formatMessage(source: string, args: Readonly<Record<string, MessageArg>>, locale: string): string {
-  return render(parse(source), args, locale, undefined);
+  return formatToParts(source, args, locale).map(part => part.text).join('');
+}
+
+/**
+ * `formatMessage` in stretches, so that a caller can tell a value it passed from the words of the message: each part is
+ * the value of one plain `{name}` placeholder (`arg` is its name) or text of the message itself (`arg: null`, which
+ * includes the `#` of a plural). Neighbouring parts of the same origin are one part, and an empty value leaves none, so
+ * the texts joined are exactly what `formatMessage` returns. Throws as `formatMessage` does.
+ */
+export function formatToParts(source: string, args: Readonly<Record<string, MessageArg>>, locale: string): MessagePart[] {
+  const out: MessagePart[] = [];
+  render(parse(source), args, locale, undefined, out);
+  return out;
 }
