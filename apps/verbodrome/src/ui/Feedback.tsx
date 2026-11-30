@@ -11,6 +11,7 @@ import type { FeedbackNotes } from '../trainer/notes';
 import { categoryOf } from '../trainer/question';
 import type { Option, Question } from '../trainer/question';
 import { rule } from '../trainer/rules';
+import { Rich } from './Rich';
 
 interface FeedbackProps {
   readonly question: Question;
@@ -71,7 +72,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
 
         {recall && (
           <p className={`sheet__recall is-${recall.tone}`}>
-            <span className="sheet__badge">Herhaling</span>{recall.text}
+            <span className="sheet__badge">Herhaling</span><span><Rich text={recall.text} lang={language} /></span>
           </p>
         )}
 
@@ -90,7 +91,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
             <span className="compare__tag">Juist</span>
             <span className="compare__form" lang={language}><Marked parts={correctParts} className="mark--good" /></span>
             <span className="compare__meta">
-              = {question.prompt} · <span lang={language}>{question.verb.lemma}</span>{wrong && <> · <span lang={language}>{question.tense.label}</span></>}
+              = {question.prompt} · <span className="form" lang={language}>{question.verb.lemma}</span>{wrong && <> · <span lang={language}>{question.tense.label}</span></>}
             </span>
           </div>
         </div>
@@ -98,13 +99,13 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
         {notes.ambiguity.length > 0 && (
           <div className="how">
             <p className="how__title">Dubbelzinnige vertaling</p>
-            {notes.ambiguity.map(note => <p className="how__text" key={note}>{note}</p>)}
+            {notes.ambiguity.map(note => <p className="how__text" key={note}><Rich text={note} lang={language} /></p>)}
           </div>
         )}
         {wrong && (
           <div className="how">
             <p className="how__title">Zo kom je eraan</p>
-            <p className="how__text">{explanation}</p>
+            <p className="how__text"><Rich text={explanation} lang={language} /></p>
             {blocks.map((block, index) => (
               <div className="how__part" key={index}>
                 {block.word ? <span className="how__word" lang={language}>{block.word}</span> : <span className="how__whole">De hele vorm</span>}
@@ -112,7 +113,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
                   {block.steps.map((step, at) => (
                     <li key={at}>
                       <span>
-                        {step.text}
+                        <Rich text={step.text} lang={language} />
                         {step.after && (
                           <span className="how__arrow" lang={language}>{step.before && <>{step.before} →</>} <b>{step.after}</b></span>
                         )}
@@ -135,10 +136,10 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
           {tableOpen ? 'Verberg vervoeging' : 'Toon alle vormen'}
         </button>
         {tableOpen && (
-          <div className="table" lang={language}>
-            <div className="table__title">{question.verb.lemma} · {question.tense.label}</div>
+          <div className="table">
+            <div className="table__title" lang={language}>{question.verb.lemma} · {question.tense.label}</div>
             {rows.map((row, index) => (
-              <div className="table__row" key={index}>
+              <div className="table__row" key={index} lang={language}>
                 {row.map((cell, column) => (
                   <span key={column} className={cell && cell.slot === question.slot ? 'is-asked' : ''}>{cell?.text ?? ''}</span>
                 ))}

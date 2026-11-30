@@ -10,9 +10,13 @@ import { dutchPrompt } from '../src/trainer/prompt';
 import * as questions from '../src/trainer/question';
 import { askable, inPerson } from '../src/trainer/question';
 import type { Question, Random } from '../src/trainer/question';
-import { rule } from '../src/trainer/rules';
+import { plain } from '../src/trainer/rich';
+import { rule as markedRule } from '../src/trainer/rules';
 import { applyAnswer } from '../src/trainer/score';
 import * as selections from '../src/trainer/selection';
+
+/** The rule sentence as the learner reads it; which of its words are set as forms is tested with the marks. */
+const rule = (...args: Parameters<typeof markedRule>): string => plain(markedRule(...args));
 
 // These tests are about French: the same calls as the trainer makes, with the language filled in.
 const TENSES = tensesOf('fr');

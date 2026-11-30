@@ -1,6 +1,8 @@
 import { tenseById } from '../config/tenses';
 import { TENSE } from './kinds';
 import { tenseNote } from './prompt';
+import { mark } from './rich';
+import type { Marked } from './rich';
 import type { Option, Question } from './question';
 
 /** What the feedback says, after a wrong answer, about the tenses involved. Each note has one place, so a learner sees what it belongs to. */
@@ -9,7 +11,7 @@ export interface FeedbackNotes {
    * Why the tense was named with the question: each other tense that shares the Dutch sentence, then
    * what the engine notes about the asked tense and about those. Empty when the sentence was clear.
    */
-  readonly ambiguity: readonly string[];
+  readonly ambiguity: readonly Marked[];
   /** What the engine notes about the asked tense, when its sentence was clear; with an ambiguous one it is part of that. */
   readonly tense: readonly string[];
   /**
@@ -31,7 +33,7 @@ export function feedbackNotes(question: Question, picked: Option): FeedbackNotes
     : null;
   if (!question.twins.length) return { ambiguity: [], tense: unique([question.note]), answered: answered([]) };
   const shared = question.twins.map(twin =>
-    `„${question.prompt}” is ook de vertaling van de ${twin.label} (${twin.text}). Daarom staat de tijd bij de vraag.`);
+    `„${question.prompt}” is ook de vertaling van de ${twin.label} (${mark(twin.text)}). Daarom staat de tijd bij de vraag.`);
   const ambiguity = unique([...shared, question.note, ...question.twins.map(twin => twin.note)]);
   return { ambiguity, tense: [], answered: answered(ambiguity) };
 }

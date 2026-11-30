@@ -10,8 +10,12 @@ import { feedbackNotes } from '../src/trainer/notes';
 import { canPrompt, dutchPrompt, tenseNote } from '../src/trainer/prompt';
 import { askable, makeQuestion, personOf, questionFor, twinsOf } from '../src/trainer/question';
 import type { Question } from '../src/trainer/question';
-import { rule } from '../src/trainer/rules';
+import { mark, plain } from '../src/trainer/rich';
+import { rule as markedRule } from '../src/trainer/rules';
 import { defaultLevel, levelsOf, selectionForLevel, tensesForLevel } from '../src/trainer/selection';
+
+/** The rule sentence as the learner reads it; which of its words are set as forms is tested with the marks. */
+const rule = (...args: Parameters<typeof markedRule>): string => plain(markedRule(...args));
 
 function seeded(seed: number): () => number {
   let state = seed;
@@ -184,7 +188,7 @@ describe('Dutch prompts in the other languages', () => {
   it('gives every note one place: the ambiguity, the asked tense, or the tense answered instead', () => {
     const answer = (text: string, kind: string) => ({ text, correct: false, label: '', nl: null, kind });
     const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
-    const ambiguity = ['„ik sprak” is ook de vertaling van de passato remoto (io parlai). Daarom staat de tijd bij de vraag.', remoto];
+    const ambiguity = [`„ik sprak” is ook de vertaling van de passato remoto (${mark('io parlai')}). Daarom staat de tijd bij de vraag.`, remoto];
     // An ambiguous sentence is explained whatever the wrong answer was.
     expect(feedbackNotes(imperfect, answer('io parlavvo', 'spelling'))).toEqual({ ambiguity, tense: [], answered: null });
     // An answer in another tense always says which tense it is, then what the engine notes about it.

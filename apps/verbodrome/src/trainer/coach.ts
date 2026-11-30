@@ -7,6 +7,8 @@ import type { Lang } from '../config/languages';
 import { askable, kindLabel as labelOf, questionFor } from './question';
 import type { Option, Question, Random, Selection } from './question';
 import { SPELLING } from './typed';
+import { mark } from './rich';
+import type { Marked } from './rich';
 
 /**
  * The coach decides what to ask next. It reads the answer log to learn which
@@ -258,10 +260,12 @@ export function record(
 /** What the feedback says about a repeated question. */
 export interface Recall {
   readonly tone: 'good' | 'bad';
-  readonly text: string;
+  /** The answers it quotes are marked as pieces of the language. */
+  readonly text: Marked;
 }
 
-const quote = (text: string): string => `„${text}”`;
+/** An answer the learner gave, inside a sentence. */
+const quote = mark;
 
 /** Compare this answer with the earlier attempt(s) at the same question. Null when it is not a repeat. */
 export function recall(language: Lang, review: Review | null, option: Option): Recall | null {
