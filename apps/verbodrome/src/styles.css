@@ -236,7 +236,7 @@ button.glass:hover { background: var(--glass-hover); }
 mark { color: inherit; }
 .mark--good { background: var(--good-soft); border-radius: 6px; padding: 0 4px; }
 .mark--bad { background: var(--bad-soft); border-radius: 4px; padding: 0 3px; }
-.sheet__rule, .sheet__note { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; max-width: 72ch; }
+.sheet__note { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; max-width: 72ch; }
 
 /* A titled box in the feedback: how the right form is built (the engine's steps, per word), or why the tense was named. */
 .how { display: grid; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--paper-2); }
