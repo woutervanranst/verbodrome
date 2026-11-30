@@ -219,8 +219,11 @@ describe('built package boundaries', () => {
     expect(paths).toContain('docs/api.md');
     expect(paths?.some(path => /(^|\/)(tests|fixtures|scripts|node_modules|\.cache|\.github)(\/|$)|\.html$/u.test(path))).toBe(false);
     expect(readFileSync(new URL('../dist/cli.js', import.meta.url), 'utf8')).toMatch(/^#!\/usr\/bin\/env node/u);
-    const manifest: { dependencies?: Record<string, string>; private?: boolean } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    const manifest: { dependencies?: Record<string, string>; devDependencies?: Record<string, string>; private?: boolean } =
+      JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
     expect(Object.keys(manifest.dependencies ?? {})).toEqual([]);
+    // The reference data is maintained outside this repository: no HTML parser is needed here.
+    expect(Object.keys(manifest.devDependencies ?? {})).not.toContain('cheerio');
     // Not publishable until the licence of the woordenlijst.org tables is settled.
     expect(manifest.private).toBe(true);
   });
