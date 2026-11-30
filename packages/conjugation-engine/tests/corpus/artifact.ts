@@ -57,13 +57,6 @@ export interface Dataset {
   readonly tables: readonly Table[];
 }
 
-/** Descriptive only: the grammatical variant a table shows (French gendered, auxiliary and second-form tables). */
-export interface TableContext {
-  readonly gender?: string;
-  readonly auxiliary?: string;
-  readonly pattern?: string;
-}
-
 /** The page a Wiktionary table was adapted from. */
 export interface Page {
   readonly title: string;
@@ -76,7 +69,6 @@ export interface Page {
 export interface Table {
   readonly id: string;
   readonly infinitive: string;
-  readonly context?: TableContext;
   readonly page?: Page;
   /** Engine options by label, without `language`; `default` is always there. */
   readonly queries: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
