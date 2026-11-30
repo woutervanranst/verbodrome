@@ -68,7 +68,7 @@ describe('what the feedback sets as forms', () => {
 
   it('marks the answers a repeated question quotes', () => {
     const review = { key: 'k', due: 0, stage: 0, misses: 1, pick: 'ellos han cortado', kind: 'tense:indicative.perfect' };
-    const right = { text: 'ellos cortan', correct: true, label: '', nl: null, kind: '' };
+    const right = { text: 'ellos cortan', correct: true, label: '', nl: null, person: null, kind: '' };
     expect(forms(recall('es', review as never, right)!.text)).toEqual(['ellos han cortado']);
   });
 });

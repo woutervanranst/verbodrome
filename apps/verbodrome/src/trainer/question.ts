@@ -27,6 +27,8 @@ export interface Option {
   readonly label: string;
   /** Dutch meaning when the option is a real form of the verb. */
   readonly nl: string | null;
+  /** The subject whose form this is ("ellos"), when it is the form of another person than the asked one; null otherwise. */
+  readonly person: string | null;
   /**
    * Stable kind of the mistake, for the answer log: `person` (another person's form),
    * `tense:<tense id>` (another tense), or the id of a made-up mistake (see kinds.ts). Empty for the correct one.
@@ -217,6 +219,8 @@ interface Candidate {
   readonly text: string;
   readonly label: string;
   readonly kind?: string;
+  /** The subject of the other person whose form this is, said with the asked subject. */
+  readonly person?: string;
   /** The kind of a made-up mistake; it only counts when the text is no real form of the verb after all. */
   readonly made?: string;
 }
@@ -242,7 +246,7 @@ function recast(forms: VerbForms, target: Form, pool: readonly Form[]): Candidat
     if (form.subject === null || form.slot === target.slot) return [asCandidate(form)];
     const text = inPerson(forms, form, target.slot);
     const tense = form.tense.id === target.tense.id ? '' : `${form.tense.label} · `;
-    return text ? [{ text, label: `${tense}vorm van ${form.subject}`, kind: PERSON }] : [];
+    return text ? [{ text, label: `${tense}vorm van ${form.subject}`, kind: PERSON, person: form.subject }] : [];
   });
 }
 
@@ -254,6 +258,7 @@ function toOption(verb: VerbDef, target: Form, real: ReadonlyMap<string, Form>, 
     correct: false,
     label: match ? describe(match) : candidate.label,
     nl: match ? dutchPrompt(verb, match.tense, match.slot) : null,
+    person: candidate.person ?? (match && match.slot !== target.slot ? (match.subject ?? personOf(verb.language, match.slot)) || null : null),
     kind: candidate.kind ?? (!match ? candidate.made ?? candidate.label : match.tense.id === target.tense.id ? PERSON : `${TENSE}${match.tense.id}`),
   };
 }
@@ -321,7 +326,7 @@ function build(
   for (const level of LEVEL_RANK) take(recast(forms, target, forms.all.filter(form => form.tense.level === level)), 99);
 
   const options: Option[] = picked.map(candidate => toOption(verb, target, real, candidate));
-  options.push({ text: target.text, correct: true, label: '', nl: prompt, kind: '' });
+  options.push({ text: target.text, correct: true, label: '', nl: prompt, person: null, kind: '' });
 
   return {
     verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense, note: tenseNote(target.tense), twins,

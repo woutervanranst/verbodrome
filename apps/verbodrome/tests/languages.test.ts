@@ -186,7 +186,7 @@ describe('Dutch prompts in the other languages', () => {
   });
 
   it('gives every note one place: the ambiguity, the asked tense, or the tense answered instead', () => {
-    const answer = (text: string, kind: string) => ({ text, correct: false, label: '', nl: null, kind });
+    const answer = (text: string, kind: string) => ({ text, correct: false, label: '', nl: null, person: null, kind });
     const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
     const ambiguity = [`„ik sprak” is ook de vertaling van de passato remoto (${mark('io parlai')}). Daarom staat de tijd bij de vraag.`, remoto];
     // An ambiguous sentence is explained whatever the wrong answer was.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { questionFor } from '../src/trainer/question';
 import type { Question } from '../src/trainer/question';
 import { classify } from '../src/trainer/typed';
+import { mistakeLine } from '../src/trainer/notes';
 
 const selection = {
   language: 'fr' as const,
@@ -37,6 +38,21 @@ describe('typed answers', () => {
     expect(check(question, 'je partons')).toMatchObject({ correct: false, kind: 'person', label: 'vorm van nous' });
   });
 
+  it('says once what is wrong with an answer, and whose form it is', () => {
+    const question = ask('partir', 'indicative.present', '1s');
+    // Another person's form, with its own subject or with the asked one: the mistake, then whose form.
+    expect(mistakeLine(check(question, 'nous partons'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van nous' });
+    expect(mistakeLine(check(question, 'je partons'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van nous' });
+    // Another tense of the asked person: only that; the tense itself is named in the line under the answer.
+    expect(check(question, 'je partais')).toMatchObject({ kind: 'tense:indicative.imperfect', person: null });
+    expect(mistakeLine(check(question, 'je partais'))).toEqual({ category: 'verkeerde tijd', detail: null });
+    // Another tense and another person.
+    expect(mistakeLine(check(question, 'nous partions'))).toEqual({ category: 'verkeerde tijd', detail: 'vorm van nous' });
+    // A made-up mistake is its own name.
+    expect(mistakeLine(check(question, 'je parts'))).toMatchObject({ detail: null });
+    expect(check(question, 'je pars').person).toBeNull();
+  });
+
   it('labels a form of another tense with that tense', () => {
     expect(check(ask('aller', 'indicative.perfect', '1p'), 'nous allions'))
       .toMatchObject({ correct: false, kind: 'tense:indicative.imperfect', text: 'nous allions' });
@@ -69,7 +85,7 @@ describe('typed answers', () => {
 
   it('calls anything else a spelling mistake and keeps what was typed', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), 'Je  écris'))
-      .toEqual({ text: 'je écris', correct: false, label: 'spelfout', nl: null, kind: 'spelling' });
+      .toEqual({ text: 'je écris', correct: false, label: 'spelfout', nl: null, person: null, kind: 'spelling' });
   });
 });
 

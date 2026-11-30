@@ -6,9 +6,8 @@ import { explainForm } from '../trainer/explain';
 import { formAt, verbForms } from '../trainer/forms';
 import type { Form } from '../trainer/forms';
 import type { Recall } from '../trainer/coach';
-import { feedbackNotes } from '../trainer/notes';
+import { feedbackNotes, mistakeLine } from '../trainer/notes';
 import type { FeedbackNotes } from '../trainer/notes';
-import { categoryOf } from '../trainer/question';
 import type { Option, Question } from '../trainer/question';
 import { rule } from '../trainer/rules';
 import { Rich } from './Rich';
@@ -41,8 +40,8 @@ function tableRows(forms: readonly Form[]): (Form | null)[][] {
 export function Feedback({ question, picked, recall, cheer, tableOpen, advancing, onToggleTable, onNext }: FeedbackProps) {
   const wrong = !picked.correct;
   const { language } = question.verb;
-  // Named exactly as in the results report.
-  const category = categoryOf(picked.kind);
+  // The kind of mistake, named exactly as in the results report, and whose form it is.
+  const mistake = mistakeLine(picked);
   // Only where a phrase starts with its subject can the highlight skip it: French, as before.
   const hasSubject = language === 'fr' && question.slot !== '-' && question.tense.mood !== 'imperative';
   const correctParts = diff(question.correct, wrong ? picked.text : null, subjectLength(question.correct, hasSubject));
@@ -82,7 +81,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
               <span className="compare__tag">Jij</span>
               {/* Only what is wrong is struck through; when no single part can be pointed at, the whole answer is. */}
               <span className={`compare__form${pickedParts[1] ? '' : ' is-whole'}`} lang={language}><Marked parts={pickedParts} className="mark--bad" /></span>
-              <span className="compare__meta">{picked.nl ? `= ${picked.nl} · ` : ''}{picked.label}{category !== picked.label && <> · <strong>{category}</strong></>}</span>
+              <span className="compare__meta">{picked.nl ? `= ${picked.nl} · ` : ''}<strong>{mistake.category}</strong>{mistake.detail && <> · {mistake.detail}</>}</span>
               {/* Which other tense the answer is a form of, and what there is to know about it: under the answer it belongs to. */}
               {notes.answered && <span className="compare__note">{notes.answered}</span>}
             </div>

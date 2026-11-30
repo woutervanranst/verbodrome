@@ -50,11 +50,11 @@ export function classify(question: Question, typed: string, tenses: readonly str
   const target = formAt(verbForms(question.verb), question.tense.id, question.slot);
   const text = same(typed);
   const accepted = (target?.accepted ?? [question.correct]).map(same);
-  if (accepted.includes(text)) return { text: question.correct, correct: true, label: '', nl: question.prompt, kind: '' };
+  if (accepted.includes(text)) return { text: question.correct, correct: true, label: '', nl: question.prompt, person: null, kind: '' };
 
   // Shown like a card, so the comparison and the report line it up with the right answer.
   const shown = language === 'fr' && question.tense.mood === 'imperative' ? `${normalize(typed)} !` : normalize(typed);
-  const mistake = (kind: MistakeKind): Option => ({ text: shown, correct: false, label: mistakeName(kind), nl: null, kind });
+  const mistake = (kind: MistakeKind): Option => ({ text: shown, correct: false, label: mistakeName(kind), nl: null, person: null, kind });
   const pool = target ? wrongAnswers(question.verb, target, new Set(tenses)) : [];
 
   const exact = pool.find(option => same(option.text) === text);

@@ -3,6 +3,7 @@ import { TENSE } from './kinds';
 import { tenseNote } from './prompt';
 import { mark } from './rich';
 import type { Marked } from './rich';
+import { categoryOf } from './question';
 import type { Option, Question } from './question';
 
 /** What the feedback says, after a wrong answer, about the tenses involved. Each note has one place, so a learner sees what it belongs to. */
@@ -20,6 +21,15 @@ export interface FeedbackNotes {
    * already given with the ambiguity. Null when the answer was no form of another tense.
    */
   readonly answered: string | null;
+}
+
+/**
+ * What stands next to a wrong answer: the kind of mistake, named as in the results, and whose form
+ * it is when that is another person's. Which tense it is a form of is said once, in the line under
+ * it (`answered`).
+ */
+export function mistakeLine(picked: Option): { readonly category: string; readonly detail: string | null } {
+  return { category: categoryOf(picked.kind), detail: picked.person ? `vorm van ${picked.person}` : null };
 }
 
 const unique = (notes: readonly (string | null)[]): string[] => [...new Set(notes.filter((note): note is string => !!note))];
