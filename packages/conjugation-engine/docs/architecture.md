@@ -6,6 +6,9 @@ everything that is not a fact about one language: option validation, target expa
 deduplication, ranking, rendering and explanations. This page describes that machinery as the code has it today; the
 contract a pack is written against, hook by hook, is in [pack-authoring.md](pack-authoring.md).
 
+Comments in the source cite sections of internal design notes as `GD §…` or `design §…`. Those notes are not
+published; the tags are opaque labels.
+
 ```text
 src/
   index.ts            the package root: conjugate, explain, getCatalogue, equivalentTenses, ...
