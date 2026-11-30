@@ -3,7 +3,8 @@ import { APP } from './config/app';
 import { languageDef } from './config/languages';
 import type { Lang } from './config/languages';
 import { levelDef } from './config/levels';
-import { listedVerbs } from './config/verbs';
+import { listedVerbs, setOwnVerbs } from './config/verbs';
+import type { OwnVerb } from './config/verbs';
 import { EMPTY_HISTORY, nextQuestion, recall, record } from './trainer/coach';
 import type { Asked, History, Recall } from './trainer/coach';
 import type { Option, Selection } from './trainer/question';
@@ -135,6 +136,16 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [pickerOpen, reportOpen, question, answer, mode, pick, next]);
 
+  /** The learner's own verbs of a language changed in the picker: they are kept at once, also if the picker is closed without starting. */
+  const changeOwn = useCallback((lang: Lang, verbs: readonly OwnVerb[]) => {
+    setOwnVerbs(lang, verbs);
+    setSettings(current => {
+      const updated = { ...current, own: { ...current.own, [lang]: verbs } };
+      store.saveSettings(updated);
+      return updated;
+    });
+  }, []);
+
   const confirmSelection = (chosen: Selection, chosenMode: AnswerMode) => {
     stopAdvance();
     const switched = chosen.language !== language;
@@ -206,6 +217,7 @@ export function App() {
         <Picker initial={selection} initialMode={mode} canCancel={settings.welcomed}
           selectionOf={lang => lang === language ? selection : selectionOf(settings, lang)}
           progressOf={lang => lang === language ? stats : store.loadProgress(lang)}
+          own={settings.own} onOwnChange={changeOwn}
           onConfirm={confirmSelection} onCancel={() => setPickerOpen(false)} />
       )}
     </div>

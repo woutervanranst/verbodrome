@@ -5,8 +5,8 @@ import type { Lang } from '../config/languages';
 import { LEVELS, levelDef } from '../config/levels';
 import type { Level } from '../config/levels';
 import { ERAS, tensesOf } from '../config/tenses';
-import { listedVerbs, verbBy, verbsOf } from '../config/verbs';
-import type { DutchCounterpart, VerbDef } from '../config/verbs';
+import { listedVerbs, ownVerbs, verbBy, verbsOf } from '../config/verbs';
+import type { DutchCounterpart, OwnVerb as OwnVerbDef, VerbDef } from '../config/verbs';
 import { exampleForm } from '../trainer/forms';
 import { canPrompt, dutchPrompt } from '../trainer/prompt';
 import { askable } from '../trainer/question';
@@ -14,6 +14,7 @@ import type { Selection } from '../trainer/question';
 import { levelsOf, matchingLevel, tensesForLevel, toggle, verbsForLevel } from '../trainer/selection';
 import type { AnswerMode } from '../storage/store';
 import { Flag } from './Flag';
+import { OwnVerb } from './OwnVerb';
 
 interface PickerProps {
   readonly initial: Selection;
@@ -24,6 +25,9 @@ interface PickerProps {
   readonly selectionOf: (language: Lang) => Selection;
   /** XP per language, shown with its flag. */
   readonly progressOf: (language: Lang) => { readonly xp: number };
+  /** The verbs the learner added, per language. */
+  readonly own: Readonly<Partial<Record<Lang, readonly OwnVerbDef[]>>>;
+  readonly onOwnChange: (language: Lang, verbs: readonly OwnVerbDef[]) => void;
   readonly onConfirm: (selection: Selection, mode: AnswerMode) => void;
   readonly onCancel: () => void;
 }
@@ -83,9 +87,9 @@ type Draft = Pick<Selection, 'verbs' | 'tenses'>;
 
 /**
  * Pick what to practise: the language, how to answer, tenses on a time axis and verbs per school
- * level, both with quick-picks.
+ * level, both with quick-picks. A verb that is not in the list can be added from the search.
  */
-export function Picker({ initial, initialMode, canCancel, selectionOf, progressOf, onConfirm, onCancel }: PickerProps) {
+export function Picker({ initial, initialMode, canCancel, selectionOf, progressOf, own, onOwnChange, onConfirm, onCancel }: PickerProps) {
   const [mode, setMode] = useState<AnswerMode>(initialMode);
   const [language, setLanguage] = useState<Lang>(initial.language);
   // What was chosen per language while the picker is open, so looking at another language loses nothing.
@@ -105,6 +109,7 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
   const examples = useMemo(() => tenseExamples(language), [language]);
   const eras = ERAS.filter(era => all.some(tense => tense.era === era.id));
   const levelOrder = LEVELS.map(level => level.id);
+  const mine = own[language] ?? [];
   const listed = listedVerbs(language);
   const listedIds = new Set(listed.map(verb => verb.lemma));
   const tenseLevel = matchingLevel(language, tenses, tensesForLevel);
@@ -119,7 +124,8 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
   const playable = useMemo(() => {
     const set = new Set(tenses);
     return verbsOf(language).some(verb => verbs.includes(verb.lemma) && askable(verb, set).length > 0);
-  }, [language, tenses, verbs]);
+    // `mine` is part of it: an own verb that was just added can be asked.
+  }, [language, tenses, verbs, mine]);
   const problem = !verbs.length ? 'Kies minstens één werkwoord.'
     : !tenses.length ? 'Kies minstens één tijd.'
     : !playable ? 'Deze werkwoorden hebben geen vormen in de gekozen tijden.' : null;
@@ -127,7 +133,17 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
   const setMany = (lemmas: readonly string[], on: boolean) =>
     setVerbs(on ? [...new Set([...verbs, ...lemmas])] : verbs.filter(lemma => !lemmas.includes(lemma)));
 
-  const group = (key: string, title: string, members: readonly VerbDef[]) => {
+  const addOwn = (verb: OwnVerbDef) => {
+    onOwnChange(language, [...mine, verb]);
+    setVerbs([...verbs, verb.lemma]);
+    setSearch('');
+  };
+  const removeOwn = (lemma: string) => {
+    onOwnChange(language, mine.filter(verb => verb.lemma !== lemma));
+    setVerbs(verbs.filter(item => item !== lemma));
+  };
+
+  const group = (key: string, title: string, members: readonly VerbDef[], removable: boolean) => {
     const shown = members.filter(matches);
     if (!shown.length) return null;
     const allOn = members.every(verb => verbs.includes(verb.lemma));
@@ -143,13 +159,19 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
         <div className="verbs">
           {shown.map(verb => {
             const on = verbs.includes(verb.lemma);
-            return (
+            const button = (
               <button key={verb.lemma} type="button" className={`verb${on ? ' is-on' : ''}`} aria-pressed={on}
                 onClick={() => setVerbs(toggle(verbs, verb.lemma))}>
                 <span className="verb__lemma" lang={language}>{verb.lemma}</span>
                 <span className="verb__nl">{gloss(verb.nl)}</span>
               </button>
             );
+            return removable ? (
+              <div className="own" key={verb.lemma}>
+                {button}
+                <button type="button" className="own__x" onClick={() => removeOwn(verb.lemma)} aria-label={`${verb.lemma} verwijderen`}>×</button>
+              </div>
+            ) : button;
           })}
         </div>
       </div>
@@ -243,7 +265,7 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
           <section className="picker__section" aria-labelledby="picker-verbs">
             <div className="picker__section-head">
               <h3 id="picker-verbs">Werkwoorden</h3>
-              <p>Neem de werkwoorden van een graad of stel zelf een lijst samen.</p>
+              <p>Neem de werkwoorden van een graad of stel zelf een lijst samen. Staat je werkwoord er niet bij? Zoek het en voeg het toe.</p>
             </div>
             <div className="verbs__tools">
               <LevelChips language={language} label="Werkwoorden per graad" active={verbLevel}
@@ -252,8 +274,9 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
                 aria-label="Zoek een werkwoord" onChange={event => setSearch(event.target.value)} />
             </div>
 
-            {LEVELS.map(level => group(level.id, level.name, listed.filter(verb => verb.level === level.id)))}
-            {needle && !anyMatch && <p className="verbs__empty">Geen werkwoord gevonden voor „{search}”.</p>}
+            {needle && !anyMatch && <OwnVerb key={`${language}|${needle}`} language={language} query={search} onAdd={addOwn} />}
+            {group('own', 'Eigen werkwoorden', ownVerbs(language), true)}
+            {LEVELS.map(level => group(level.id, level.name, listed.filter(verb => verb.level === level.id), false))}
           </section>
         </div>
 
