@@ -60,7 +60,7 @@ describe('what the feedback sets as forms', () => {
       for (const tense of ['indicative.present', 'indicative.perfect']) {
         for (const step of steps(language, lemma, tense, '3s')) {
           expect(pieces(step).map(piece => piece.text).join(''), step).toBe(plain(step));
-          expect(plain(step)).not.toMatch(/[]/u);
+          expect(plain(step)).not.toMatch(/[\uE000\uE001]/u);
         }
       }
     }

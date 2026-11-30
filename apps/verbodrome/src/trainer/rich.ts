@@ -8,13 +8,13 @@
 export type Marked = string;
 
 /** Private-use characters: they cannot occur in a form or in a sentence. */
-const OPEN = '', CLOSE = '';
+const OPEN = '\uE000', CLOSE = '\uE001';
 
 /** Marks a form, a stem or an ending inside a sentence. Nothing for an empty one. */
 export const mark = (form: string | null | undefined): Marked => form ? `${OPEN}${form}${CLOSE}` : '';
 
 /** The sentence as plain text, for a comparison or a place that cannot set type. */
-export const plain = (text: Marked): string => text.replace(/[]/gu, '');
+export const plain = (text: Marked): string => text.replace(/[\uE000\uE001]/gu, '');
 
 export interface Piece {
   readonly text: string;
@@ -45,8 +45,8 @@ function affixes(text: string): Piece[] {
  */
 export function pieces(text: Marked): Piece[] {
   const joined = text
-    .replace(/-(?![\p{L}\p{N}])/gu, `-${CLOSE}`)
-    .replace(/(?<![\p{L}\p{N}-])-/gu, `${OPEN}-`);
-  return joined.split(/([^]*)/u)
+    .replace(/\uE001-(?![\p{L}\p{N}])/gu, `-${CLOSE}`)
+    .replace(/(?<![\p{L}\p{N}\uE001-])-\uE000/gu, `${OPEN}-`);
+  return joined.split(/\uE000([^\uE001]*)\uE001/u)
     .flatMap((part, at) => at % 2 ? (part ? [{ text: part, form: true }] : []) : affixes(part));
 }
