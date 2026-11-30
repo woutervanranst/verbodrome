@@ -236,7 +236,7 @@ button.glass:hover { background: var(--glass-hover); }
 mark { color: inherit; }
 .mark--good { background: var(--good-soft); border-radius: 6px; padding: 0 4px; }
 .mark--bad { background: var(--bad-soft); border-radius: 4px; padding: 0 3px; }
-.sheet__note { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; max-width: 72ch; }
+.sheet__note { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
 
 /* A titled box in the feedback: how the right form is built (the engine's steps, per word), or why the tense was named. */
 .how { display: grid; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--paper-2); }
@@ -268,7 +268,7 @@ mark { color: inherit; }
 .picker__section + .picker__section { border-top: 1px solid var(--paper-line); }
 .picker__section-head { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; margin-bottom: 14px; }
 .picker__section-head h3 { margin: 0; font-weight: 700; font-size: 20px; }
-.picker__section-head p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); max-width: 64ch; }
+.picker__section-head p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .picker__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px clamp(18px, 3vw, 32px) max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--paper-line); background: var(--surface); }
 .picker__count { margin: 0; font-size: 16px; color: var(--ink-2); }
 .picker__count strong { font-size: 18px; color: var(--ink); }
