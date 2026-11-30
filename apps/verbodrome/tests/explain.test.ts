@@ -29,4 +29,13 @@ describe('how a form is built', () => {
       expect(blocks(language, lemma, 'indicative.present', '1s').length, language).toBeGreaterThan(0);
     }
   });
+
+  it('uses learner-friendly Dutch wording instead of internal lexicon jargon', () => {
+    const texts = [
+      ...blocks('es', 'haber', 'indicative.simple_past', '2p'),
+      ...blocks('it', 'andare', 'indicative.present', '1s'),
+      ...blocks('la', 'esse', 'indicative.present', '1s'),
+    ].flatMap(block => block.steps.map(step => step.text)).join(' ');
+    expect(texts).not.toMatch(/lexicon|woordenlijst|woordenboek/i);
+  });
 });
