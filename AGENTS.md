@@ -4,8 +4,8 @@
 
 - `packages/conjugation-engine`: the rule-first conjugation engine (fr, nl, en, de, es, it, la). Start with
   `docs/architecture.md` and `docs/pack-authoring.md` in that package.
-- `apps/verbodrome`: the trainer app, in six languages. Its README says where a verb, a language's levels or a
-  background picture is added.
+- `apps/verbodrome`: the trainer app. Its README says where a language, a verb, a level or a background picture is
+  added.
 - Gates, from the repository root: `npm run typecheck`, `npm test -w conjugation-engine`, `npm test -w verbodrome`,
   `npm run build`.
 

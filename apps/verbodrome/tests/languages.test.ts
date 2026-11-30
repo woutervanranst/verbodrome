@@ -40,6 +40,7 @@ describe.each(LANGS)('the verb list and tenses of %s', language => {
     for (const verb of verbs) expect(askable(verb, tenses).length, verb.lemma).toBeGreaterThan(0);
   });
 
+  // The doubled u is the engine's (issue 22); the lists avoid those verbs until it is fixed, and this assertion goes with the fix.
   it('conjugates every Dutch counterpart, without the doubled u the engine gives verbs in -uwen', () => {
     for (const verb of verbs) {
       const { infinitive, complement: _complement, tail: _tail, ...hints } = verb.nl;

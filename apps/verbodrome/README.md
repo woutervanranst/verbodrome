@@ -1,6 +1,6 @@
 # verbodrome (trainer app)
 
-A static single-page trainer for Dutch-speaking pupils drilling conjugations in French, English, Latin, Spanish, Italian or German. A Dutch prompt is shown large over a picture of where the language is spoken; the learner picks the right form from ten answer cards (multiple choice) or types it (see [Typing](#typing)), then gets a comparison with their answer, how the right form is built, the formation rule and the full conjugation.
+A static single-page trainer for Dutch-speaking pupils drilling the conjugations of the language they are learning, at the pace of their school level. A Dutch prompt is shown large over a picture of where the language is spoken; the learner picks the right form from ten answer cards (multiple choice) or types it (see [Typing](#typing)), then gets a comparison with their answer, how the right form is built, the formation rule and the full conjugation.
 
 All forms, Dutch and foreign, come from [`conjugation-engine`](../../packages/conjugation-engine/README.md) at runtime, and so do the Dutch tense a form is prompted in and the step-by-step explanation. There is no backend.
 
@@ -10,7 +10,7 @@ Everything a teacher or maintainer would want to change lives in `src/config/`:
 
 | File | Controls |
 |---|---|
-| `languages.ts` | The six languages: name, the verb that illustrates the tenses, the accent buttons under the answer field, the level a first visit starts from, the level at which each tense is introduced, and the regular model verbs. |
+| `languages.ts` | The languages a learner can practise: name, the verb that illustrates the tenses, the accent buttons under the answer field, the level a first visit starts from, the level at which each tense is introduced, and the regular model verbs. |
 | `verbs/<language>.ts` | The verb list of a language: infinitive, Dutch counterpart and school level. Adding a verb is one line. |
 | `tenses.ts` | Nothing to edit: the tenses come from the engine's catalogue, and their place on the time axis from their Dutch equivalent (French has its order in `languages.ts`). |
 | `levels.ts` | The school levels (Lager onderwijs, 1e/2e/3e graad secundair, Extra). Levels are cumulative. |
@@ -24,7 +24,7 @@ The Dutch counterparts in the verb lists and the levels of the five languages ad
 - `tail`: a fixed word after the verb, as in *houden van* for `aimer`;
 - `exclude`: tense ids never asked for that verb, e.g. `{ exclude: ['indicative.near_future'] }` on `aller` to avoid *hij gaat gaan*.
 
-`tests/languages.test.ts` conjugates every verb of every list and its Dutch counterpart. It cannot tell a wrong translation from a right one, and a Dutch verb the engine does not know is conjugated as a weak verb, so read the Dutch forms of a verb you add (the picker shows them when the verb is added there as an own verb). The engine currently doubles the u of Dutch verbs in *-uwen* (*ik waarschuuw*); the lists avoid those verbs and the test refuses them.
+`tests/languages.test.ts` conjugates every verb of every list and its Dutch counterpart. It cannot tell a wrong translation from a right one, and a Dutch verb the engine does not know is conjugated as a weak verb, so read the Dutch forms of a verb you add (the picker shows them when the verb is added there as an own verb). The engine currently doubles the u of Dutch verbs in *-uwen* (*ik waarschuuw*, [issue 22](https://github.com/woutervanranst/verbodrome/issues/22)); until that is fixed the lists avoid those verbs and the test refuses them.
 
 A tense id is `mood.tense` in the engine's identifiers, with `@passive` for the Latin passive voice, which is a tense of its own in the picker. Picking **Extra** selects everything that can be asked. A tense Dutch has no sentence for (the Latin gerundive, supine, future participle and future infinitive) is listed but cannot be selected.
 
@@ -42,9 +42,9 @@ The Latin flag is `src/assets/flags/la.svg`, with its attribution next to it.
 
 ## How it works
 
-`src/trainer/` is plain TypeScript without UI. A verb and a tense carry their language and a selection names it, so one set of modules serves all six:
+`src/trainer/` is plain TypeScript without UI. A verb and a tense carry their language and a selection names it, so one set of modules serves every language:
 
-- `engine.ts`: the one engine, with the six languages, Dutch for the prompts and the Dutch catalog for explanations.
+- `engine.ts`: the one engine, with the practised languages, Dutch for the prompts and the Dutch catalog for explanations.
 - `forms.ts`: the forms of a verb from one wildcard engine query (preferred variant per slot; all accepted variants are remembered so they are never offered as wrong answers). A slot is the person and number (`1s` … `3p`, `-` for non-finite forms); Italian *lei* is `3s.f` next to *lui*.
 - `prompt.ts`: the Dutch prompt. The Dutch tense is the engine's equivalent of the form's tense (`equivalentTenses`), and the Dutch verb forms come from the engine; this arranges them where Dutch has no one-to-one form (a near future, a recent past, a subjunctive as a *dat*-clause, imperatives, the Latin passive with *worden* or *zijn*, non-finite forms). What the engine notes about the correspondence is kept for the feedback.
 - `distractors.ts`: plausible wrong answers, made by recombining or editing the engine's grammatical parts. French has its own (wrong auxiliary, regularised stem, indicative after *que*, ending slips); the other languages get the other auxiliary, the verb conjugated like the regular model verb (*wir fahrten*, *he writed*), a mark left off a letter, for German a prefix left attached or a participle without *ge-*, and for Latin the endings of a neighbouring conjugation. The engine itself never produces wrong forms.

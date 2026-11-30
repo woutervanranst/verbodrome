@@ -1,11 +1,11 @@
 # Verbodrome
 
-Vervoegingen oefenen in het Frans, Engels, Latijn, Spaans, Italiaans en Duits, voor Vlaamse scholen. Two parts in one npm workspace:
+Vervoegingen oefenen, op het tempo van jouw graad, voor Vlaamse scholen. Two parts in one npm workspace:
 
 | Path | What |
 |---|---|
 | [`packages/conjugation-engine`](packages/conjugation-engine/README.md) | Standalone rule-based conjugation engine (TypeScript, browser-safe ESM, CLI). No UI, no exercise logic. Any app can depend on it. |
-| [`apps/verbodrome`](apps/verbodrome/README.md) | The trainer: a static single-page site built on `conjugation-engine`. Dutch prompt, answers in French, English, Latin, Spanish, Italian or German, picker for language, verbs and tenses per school level. |
+| [`apps/verbodrome`](apps/verbodrome/README.md) | The trainer: a static single-page site built on `conjugation-engine`. Dutch prompt, answers in the language the pupil is learning, picker for language, verbs and tenses per school level. |
 
 `conjugation-engine` conjugates French, Dutch, German, English, Spanish, Italian and Latin by rule: every form is derived from a lexicon, endings and spelling rules, explains itself step by step in English and Dutch with the source of each rule, and works for invented verbs, reporting what it assumed. It is checked against reference conjugation tables, corrected before publication against cited grammars and dictionaries. See [its README](packages/conjugation-engine/README.md).
 

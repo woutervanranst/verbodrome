@@ -12,7 +12,7 @@ import { nl } from 'conjugation-engine/locales/nl';
 import type { ConjugatedForm, ConjugationPart, ConjugationResult, Explanation, RenderContext, VerbAnalysis } from 'conjugation-engine';
 
 /**
- * The one engine of the app: the six languages a learner practises, Dutch for the prompts, and the
+ * The one engine of the app: the languages a learner practises, Dutch for the prompts, and the
  * Dutch catalog so that `explain` answers in Dutch. The trainer names a language at run time, so it
  * goes through the engine's run-time validated interface.
  */

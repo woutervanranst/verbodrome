@@ -2,7 +2,7 @@
   "name": "verbodrome",
   "version": "0.1.0",
   "private": true,
-  "description": "Vervoegingen oefenen in zes talen voor Vlaamse scholen, gebouwd op conjugation-engine",
+  "description": "Vervoegingen oefenen op het tempo van jouw graad, gebouwd op conjugation-engine",
   "type": "module",
   "scripts": {
     "predev": "npm run build -w conjugation-engine",
