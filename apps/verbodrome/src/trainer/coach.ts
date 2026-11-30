@@ -192,6 +192,15 @@ export function nextQuestion(
     questionFor(selection, { verb: verb.lemma, tense: form.tense.id, slot: form.slot }, random, optionCount);
   const tenseIds = [...new Set([...index.values()].flatMap(forms => forms.map(form => form.tense.id)))];
   const verbsWith = (tenseId: string): VerbDef[] => [...index.keys()].filter(verb => index.get(verb)!.some(form => form.tense.id === tenseId));
+  const hasFresh = (verb: VerbDef, tenseId: string): boolean =>
+    index.get(verb)!.some(form => form.tense.id === tenseId && fresh({ verb: verb.lemma, tense: tenseId, slot: form.slot }));
+  const freshTenses = tenseIds.filter(id => verbsWith(id).some(verb => hasFresh(verb, id)));
+  const poolTenses = freshTenses.length ? freshTenses : tenseIds;
+  const freshVerbsWith = (tenseId: string): VerbDef[] => {
+    const all = verbsWith(tenseId);
+    const unseen = all.filter(verb => hasFresh(verb, tenseId));
+    return unseen.length ? unseen : all;
+  };
   const formOf = (verb: VerbDef, tenseId: string): Form => {
     const forms = index.get(verb)!.filter(form => form.tense.id === tenseId);
     const unseen = forms.filter(form => fresh({ verb: verb.lemma, tense: tenseId, slot: form.slot }));
@@ -200,11 +209,11 @@ export function nextQuestion(
   };
 
   if (wantsEasy(history.answers)) {
-    const tried = tenseIds.filter(id => tenseSkill(id).asked > 0);
+    const tried = poolTenses.filter(id => tenseSkill(id).asked > 0);
     const tenseId = tried.length
       ? tried.reduce((best, id) => tenseSkill(id).level > tenseSkill(best).level ? id : best)
-      : [...tenseIds].sort((a, b) => levelRank(a) - levelRank(b))[0]!;
-    const verbs = verbsWith(tenseId)
+      : [...poolTenses].sort((a, b) => levelRank(a) - levelRank(b))[0]!;
+    const verbs = freshVerbsWith(tenseId)
       .sort((a, b) => verbSkill(b.lemma).level - verbSkill(a.lemma).level || LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))
       .slice(0, 3);
     const verb = verbs[Math.floor(random() * verbs.length)]!;
@@ -226,8 +235,8 @@ export function nextQuestion(
   }
 
   const need = (skill: Skill): number => COACH.baseWeight + (1 - skill.level);
-  const tenseId = weighted(tenseIds, id => need(tenseSkill(id)) + (tenseSkill(id).asked < COACH.probeUntil ? COACH.probeBonus : 0), random);
-  const verb = weighted(verbsWith(tenseId), candidate => need(verbSkill(candidate.lemma)), random);
+  const tenseId = weighted(poolTenses, id => need(tenseSkill(id)) + (tenseSkill(id).asked < COACH.probeUntil ? COACH.probeBonus : 0), random);
+  const verb = weighted(freshVerbsWith(tenseId), candidate => need(verbSkill(candidate.lemma)), random);
   const question = ask(verb, formOf(verb, tenseId));
   return question ? { question, review: null, easy: false } : null;
 }

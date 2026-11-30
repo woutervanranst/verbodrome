@@ -328,6 +328,15 @@ describe('storage', () => {
     expect(parsedReview.typed).toBe(true);
   });
 
+  it('does not repeat a single-slot tense back to back when another tense is selected', () => {
+    const narrow = { language: 'fr' as const, verbs: ['être'], tenses: ['gerund.present', 'indicative.present'] };
+    const gerund = questionFor(narrow, { verb: 'être', tense: 'gerund.present', slot: '-' })!;
+    for (let seed = 1; seed <= 25; seed++) {
+      const next = nextQuestion(EMPTY_HISTORY, narrow, gerund, seeded(seed))!;
+      expect(`${next.question.tense.id}|${next.question.slot}`).not.toBe('gerund.present|-');
+    }
+  });
+
   it('survives damaged or missing storage', () => {
     expect(parseHistory('nonsense')).toEqual(EMPTY_HISTORY);
     expect(parseHistory({ count: 1, answers: [{ verb: 'parler' }, answer(true)], reviews: [{}] }))
