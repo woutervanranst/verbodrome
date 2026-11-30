@@ -86,6 +86,9 @@ describe('typed answers', () => {
   it('calls anything else a spelling mistake and keeps what was typed', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), 'Je  écris'))
       .toEqual({ text: 'je écris', correct: false, label: 'spelfout', nl: null, person: null, kind: 'spelling' });
+    // Spelling mistakes on French imperatives do not get a fake exclamation mark appended.
+    expect(check(ask('écrire', 'imperative.present', '2s'), 'zzz'))
+      .toEqual({ text: 'zzz', correct: false, label: 'spelfout', nl: null, person: null, kind: 'spelling' });
   });
 });
 
