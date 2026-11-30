@@ -41,9 +41,14 @@ export function feedbackNotes(question: Question, picked: Option): FeedbackNotes
     ? [`Je gaf ${named(instead)}.`, note && !alreadySaid.includes(note) ? note : null]
       .filter(Boolean).join(' ')
     : null;
-  if (!question.twins.length) return { ambiguity: [], tense: unique([question.note]), answered: answered([]) };
+  const sharedVerbs = question.verbTwins.length
+    ? [`„${question.prompt}” kan ook ${question.verbTwins.map(mark).join(' of ')} zijn. Daarom staat het werkwoord bij de vraag.`]
+    : [];
+  if (!question.twins.length) {
+    return { ambiguity: sharedVerbs, tense: unique([question.note]), answered: answered(sharedVerbs) };
+  }
   const shared = question.twins.map(twin =>
     `„${question.prompt}” is ook de vertaling van ${twin.named} (${mark(twin.text)}). Daarom staat de tijd bij de vraag.`);
-  const ambiguity = unique([...shared, question.note, ...question.twins.map(twin => twin.note)]);
+  const ambiguity = unique([...sharedVerbs, ...shared, question.note, ...question.twins.map(twin => twin.note)]);
   return { ambiguity, tense: [], answered: answered(ambiguity) };
 }

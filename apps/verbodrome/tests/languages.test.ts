@@ -288,3 +288,26 @@ describe('rule sentences in the other languages', () => {
     expect(sentence('la', 'esse', 'indicative.present')).toBe('Praesens van esse. Onregelmatige vormen: deze rij leer je best uit het hoofd.');
   });
 });
+
+describe('cross-verb prompt disambiguation', () => {
+  it('shows the infinitive when another selected verb shares the exact Dutch prompt', () => {
+    const esBoth = { language: 'es' as const, verbs: ['ser', 'estar'], tenses: ['indicative.present'] };
+    const q = questionFor(esBoth, { verb: 'estar', tense: 'indicative.present', slot: '3p' })!;
+    expect(q.showVerb).toBe(true);
+    expect(q.verbTwins).toEqual(['ser']);
+    expect(feedbackNotes(q, { text: 'ellos estan', correct: false, label: 'accent vergeten', nl: null, person: null, kind: 'accent-missing' }).ambiguity[0])
+      .toContain('ser');
+
+    // Only one of the pair selected: no verb disambiguation needed.
+    const esOne = { language: 'es' as const, verbs: ['estar'], tenses: ['indicative.present'] };
+    expect(questionFor(esOne, { verb: 'estar', tense: 'indicative.present', slot: '3p' })!.showVerb).toBe(false);
+
+    // Same pattern in English and German.
+    expect(questionFor({ language: 'en', verbs: ['drive', 'ride'], tenses: ['indicative.past'] }, { verb: 'drive', tense: 'indicative.past', slot: '1s' })!.showVerb).toBe(true);
+    expect(questionFor({ language: 'de', verbs: ['müssen', 'sollen'], tenses: ['indicative.present'] }, { verb: 'müssen', tense: 'indicative.present', slot: '1s' })!.showVerb).toBe(true);
+    // Impersonal falloir only collides on prompts it actually has ("gemoeten"), not on "ik moet".
+    const frPair = { language: 'fr' as const, verbs: ['devoir', 'falloir'], tenses: ['indicative.present', 'participle.past'] };
+    expect(questionFor(frPair, { verb: 'devoir', tense: 'indicative.present', slot: '1s' })!.showVerb).toBe(false);
+    expect(questionFor(frPair, { verb: 'devoir', tense: 'participle.past', slot: '-' })!.showVerb).toBe(true);
+  });
+});

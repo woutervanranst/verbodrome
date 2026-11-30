@@ -208,7 +208,8 @@ export function App() {
       <main className="stage" inert={overlay}>
         {question ? (
           <div className="stage__round" key={round}>
-            <Prompt prompt={question.prompt} tense={question.showTense ? question.tense.label : null} language={language} compact={answered} />
+            <Prompt prompt={question.prompt} verb={question.showVerb ? question.verb.lemma : null}
+              tense={question.showTense ? question.tense.label : null} language={language} compact={answered} />
             {mode === 'typing'
               ? <TypeIn language={language} answer={answer} onSubmit={submit} />
               : <Cards language={language} options={question.options} picked={answer ? question.options.indexOf(answer) : null} onPick={pick} />}

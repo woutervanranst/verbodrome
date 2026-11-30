@@ -70,6 +70,8 @@ export interface Question {
   readonly prompt: string;
   /** True when the prompt alone does not identify the tense within the selection. */
   readonly showTense: boolean;
+  /** True when another selected verb produces the exact same Dutch prompt (e.g. ser/estar, drive/ride, müssen/sollen). */
+  readonly showVerb: boolean;
   /** What the engine says about how this tense corresponds to the Dutch one; shown in the feedback. */
   readonly note: string | null;
   /**
@@ -77,6 +79,8 @@ export interface Question {
    * with the question. With what the engine notes about each, for the feedback.
    */
   readonly twins: readonly Twin[];
+  /** Infinitives of other selected verbs that share the same Dutch prompt. */
+  readonly verbTwins: readonly string[];
   readonly options: readonly Option[];
 }
 
@@ -153,6 +157,20 @@ export function twinsOf(verb: VerbDef, target: Form, candidates: readonly Form[]
     .map(other => ({ label: other.tense.label, named: named(other.tense), text: other.text, note: tenseNote(other.tense, other.slot) }));
 }
 
+/** Other selected verbs whose askable forms produce the exact same Dutch prompt (e.g. ser/estar, drive/ride, müssen/sollen). */
+export function verbTwinsOf(verb: VerbDef, prompt: string, selection: Selection, tenses: ReadonlySet<string>): string[] {
+  const out: string[] = [];
+  for (const lemma of selection.verbs) {
+    if (lemma === verb.lemma) continue;
+    const other = verbBy(selection.language, lemma);
+    if (!other || other.nl.infinitive !== verb.nl.infinitive) continue;
+    if (askable(other, tenses).some(form => dutchPrompt(other, form.tense, form.slot) === prompt)) {
+      out.push(other.lemma);
+    }
+  }
+  return out;
+}
+
 const PERSONAL = new Set(['subject', 'reflexivePronoun']);
 
 /**
@@ -195,7 +213,7 @@ export function makeQuestion(
       const repeat = previous && previous.verb.lemma === verb.lemma && previous.tense.id === tenseId && previous.slot === target.slot;
       // First pass avoids repeating the previous question; a one-question selection may repeat.
       if (repeat && attempt === 0) continue;
-      return build(verb, target, candidates, tenses, random, optionCount);
+      return build(verb, target, candidates, selection, tenses, random, optionCount);
     }
   }
   return null;
@@ -211,7 +229,7 @@ export function questionFor(
   const tenses = new Set(selection.tenses);
   const candidates = askable(verb, tenses);
   const target = candidates.find(form => form.tense.id === item.tense && form.slot === item.slot);
-  return target ? build(verb, target, candidates, tenses, random, optionCount, earlier) : null;
+  return target ? build(verb, target, candidates, selection, tenses, random, optionCount, earlier) : null;
 }
 
 const LEVEL_RANK: readonly string[] = ['lager', 'g1', 'g2', 'g3', 'extra'];
@@ -286,12 +304,14 @@ export function wrongAnswers(verb: VerbDef, target: Form, selected: ReadonlySet<
 
 function build(
   verb: VerbDef, target: Form, candidates: readonly Form[],
-  selected: ReadonlySet<string>, random: Random, optionCount: number, earlier: Earlier | null = null,
+  selection: Selection, selected: ReadonlySet<string>, random: Random, optionCount: number, earlier: Earlier | null = null,
 ): Question {
   const forms = verbForms(verb);
   const prompt = dutchPrompt(verb, target.tense, target.slot)!;
   const twins = twinsOf(verb, target, candidates);
   const showTense = twins.length > 0;
+  const verbTwins = verbTwinsOf(verb, prompt, selection, selected);
+  const showVerb = verbTwins.length > 0;
   const real = realForms(forms, selected);
   const finite = target.slot !== '-';
 
@@ -331,7 +351,8 @@ function build(
   options.push({ text: target.text, correct: true, label: '', nl: prompt, person: null, kind: '' });
 
   return {
-    verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense, note: tenseNote(target.tense, target.slot), twins,
+    verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense, showVerb,
+    note: tenseNote(target.tense, target.slot), twins, verbTwins,
     options: shuffle(options, random),
   };
 }
