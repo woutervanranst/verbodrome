@@ -46,7 +46,7 @@ describe('the reference data', () => {
     }
   });
 
-  it('pins the Latin corrections per ledger: forms, then vowel length only', () => {
+  it('pins the Latin corrections per kind: forms, then vowel length only', () => {
     expect(dataset('la', 'reference')?.counts.correctedByKind).toEqual({ form: 107, vowelLength: 147 });
   });
 
