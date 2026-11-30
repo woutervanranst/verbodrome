@@ -41,19 +41,20 @@ export interface Earlier {
 }
 
 export const WRONG_TENSE = 'verkeerde tijd';
+export const WRONG_PERSON = 'verkeerde persoon';
 
 /**
  * The category a mistake is counted under, with the same name in the feedback
  * and in the report. Every mix-up of two tenses is one category.
  */
 export function categoryOf(kind: string): string {
-  if (kind === PERSON) return 'vorm van een andere persoon';
+  if (kind === PERSON) return WRONG_PERSON;
   return kind.startsWith(TENSE) ? WRONG_TENSE : mistakeName(kind);
 }
 
-/** The mistake in detail, naming the tense it was confused with: "verward met imparfait", "vorm van een andere persoon". */
+/** The mistake in detail, naming the tense it was confused with: "verward met imparfait", "verkeerde persoon". */
 export function kindLabel(language: Lang, kind: string): string {
-  if (kind === PERSON) return 'vorm van een andere persoon';
+  if (kind === PERSON) return WRONG_PERSON;
   if (kind.startsWith(TENSE)) return `verward met ${tenseById(language, kind.slice(TENSE.length))?.label ?? 'een andere tijd'}`;
   return mistakeName(kind);
 }

@@ -312,6 +312,7 @@ describe('storage', () => {
     expect(parseHistory({ count: 1, answers: [answer(false, { pick: 'x', want: 'y', kind: 'auxiliary' }), answer(false, { pick: 'x', want: 'y', kind: 'iets nieuws' })], reviews: [] }).answers.map(item => item.kind)).toEqual(['auxiliary', 'iets nieuws']);
     expect(categoryOf('ending')).toBe('verkeerde uitgang');
     expect(categoryOf('tense:indicative.imperfect')).toBe(WRONG_TENSE);
+    expect([WRONG_TENSE, categoryOf('person')]).toEqual(['verkeerde tijd', 'verkeerde persoon']);
   });
 
   it('keeps the typed mark in the answer log', () => {
