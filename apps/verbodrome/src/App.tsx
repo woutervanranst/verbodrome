@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { APP } from './config/app';
+import { pickBackground } from './config/backgrounds';
+import type { Background } from './config/backgrounds';
 import { languageDef } from './config/languages';
 import type { Lang } from './config/languages';
 import { levelDef } from './config/levels';
@@ -21,6 +23,7 @@ import { Picker } from './ui/Picker';
 import { Prompt } from './ui/Prompt';
 import { Report } from './ui/Report';
 import { Scene } from './ui/Scene';
+import { SceneInfo } from './ui/SceneInfo';
 import { applyTheme } from './ui/theme';
 import { TypeIn } from './ui/TypeIn';
 
@@ -68,6 +71,20 @@ export function App() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => applyTheme(theme), [theme]);
+
+  // One picture per language per launch, picked at random, and not the one shown last time.
+  const pictures = useRef<Partial<Record<Lang, Background | null>>>({});
+  if (pictures.current[language] === undefined) pictures.current[language] = pickBackground(language, settings.lastBackground[language] ?? null);
+  const background = pictures.current[language] ?? null;
+  useEffect(() => {
+    if (!background) return;
+    setSettings(current => {
+      if (current.lastBackground[language] === background.id) return current;
+      const updated = { ...current, lastBackground: { ...current.lastBackground, [language]: background.id } };
+      store.saveSettings(updated);
+      return updated;
+    });
+  }, [language, background]);
 
   const save = useCallback((next: Settings) => { setSettings(next); store.saveSettings(next); }, []);
 
@@ -182,7 +199,7 @@ export function App() {
 
   return (
     <div className={`app${answered ? ' is-answered' : ''}`}>
-      <Scene />
+      <Scene background={background} />
       <Header language={language} stats={stats} gain={gain} theme={theme} onTheme={setTheme}
         onOpenPicker={openPicker} onOpenReport={openReport}
         routeLabel={`${languageDef(language).name} · ${routeName(selection)}`}
@@ -208,6 +225,8 @@ export function App() {
         <Feedback question={question} picked={answer} recall={note} cheer={verdict} tableOpen={tableOpen} advancing={advancing}
           onToggleTable={() => { stopAdvance(); setTableOpen(open => !open); }} onNext={next} />
       )}
+
+      {background && !overlay && <SceneInfo background={background} />}
 
       {reportOpen && (
         <Report history={history} selection={selection} stats={stats} onClose={closeReport} onReset={resetResults} />
