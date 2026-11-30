@@ -102,9 +102,17 @@ export function dutchPrompt(verb: VerbDef, tense: TenseDef, slot: string): strin
   return value;
 }
 
+/** Notes that only apply to one grammatical slot (e.g. French 1st-person plural hortative imperative). */
+const SLOT_ONLY_NOTE: Readonly<Record<string, string>> = {
+  'eq.pair.fr-nl.hortative': '1p',
+};
+
 /** What the engine says about how this tense corresponds to the Dutch one, for the learner; null when it says nothing. */
-export function tenseNote(tense: TenseDef): string | null {
-  return dutchTarget(tense.language, tense.mood, tense.tense, tense.voice).notes.join(' ') || null;
+export function tenseNote(tense: TenseDef, slot?: string): string | null {
+  return dutchTarget(tense.language, tense.mood, tense.tense, tense.voice).noteEntries
+    .filter(entry => !slot || !(entry.key in SLOT_ONLY_NOTE) || SLOT_ONLY_NOTE[entry.key] === slot)
+    .map(entry => entry.text)
+    .join(' ') || null;
 }
 
 const promptable = new Map<string, boolean>();

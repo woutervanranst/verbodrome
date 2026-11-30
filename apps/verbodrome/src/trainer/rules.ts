@@ -208,7 +208,7 @@ export function rule(verb: VerbDef, tense: TenseDef, slot?: string): Marked {
       return 'Subjonctif imparfait, een literaire tijd afgeleid van de passé simple. Je moet hem vooral kunnen herkennen.';
     case 'imperative.present':
       return 'Gebiedende wijs, zonder onderwerp. Er zijn drie vormen: tu, nous en vous.'
-        + (regularClass === 'er' ? ' Bij werkwoorden op -er valt de -s van de tu-vorm weg.' : '');
+        + (regularClass === 'er' && (!slot || slot === '2s') ? ' Bij werkwoorden op -er valt de -s van de tu-vorm weg.' : '');
     case 'infinitive.present':
       return `De infinitief is de onvervoegde vorm die je in het woordenboek vindt: ${inf}.`;
     case 'participle.present':

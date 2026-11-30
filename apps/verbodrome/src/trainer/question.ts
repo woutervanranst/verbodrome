@@ -150,7 +150,7 @@ export function twinsOf(verb: VerbDef, target: Form, candidates: readonly Form[]
     .filter(other => other.tense.id !== target.tense.id && other.text !== target.text
       && dutchPrompt(verb, other.tense, other.slot) === prompt
       && !seen.has(other.tense.id) && !!seen.add(other.tense.id))
-    .map(other => ({ label: other.tense.label, named: named(other.tense), text: other.text, note: tenseNote(other.tense) }));
+    .map(other => ({ label: other.tense.label, named: named(other.tense), text: other.text, note: tenseNote(other.tense, other.slot) }));
 }
 
 const PERSONAL = new Set(['subject', 'reflexivePronoun']);
@@ -331,7 +331,7 @@ function build(
   options.push({ text: target.text, correct: true, label: '', nl: prompt, person: null, kind: '' });
 
   return {
-    verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense, note: tenseNote(target.tense), twins,
+    verb, tense: target.tense, slot: target.slot, correct: target.text, prompt, showTense, note: tenseNote(target.tense, target.slot), twins,
     options: shuffle(options, random),
   };
 }

@@ -93,6 +93,8 @@ export interface DutchTarget {
   readonly tense: Equivalent | null;
   /** What the engine says about the correspondence, in Dutch, for the learner. */
   readonly notes: readonly string[];
+  /** Message key paired with each note in `notes`, so slot-specific notes can be filtered. */
+  readonly noteEntries: readonly { readonly key: string; readonly text: string }[];
 }
 
 const targets = new Map<string, DutchTarget>();
@@ -108,7 +110,10 @@ export function dutchTarget(language: EngineLanguage, mood: string, tense: strin
     const result = equivalents(language, 'nl', { mood, tense }, voice === 'passive' ? { voice } : undefined);
     const pick = result.matches.find(match => match.register === 'standard') ?? result.matches[0] ?? null;
     const catalog: Readonly<Record<string, string>> = nl;
-    target = { tense: pick, notes: (pick ? pick.notes : result.notes).map(note => catalog[note]).filter((text): text is string => !!text) };
+    const noteEntries = (pick ? pick.notes : result.notes)
+      .map(noteKey => ({ key: noteKey, text: catalog[noteKey] }))
+      .filter((entry): entry is { readonly key: string; readonly text: string } => !!entry.text);
+    target = { tense: pick, notes: noteEntries.map(entry => entry.text), noteEntries };
     targets.set(key, target);
   }
   return target;

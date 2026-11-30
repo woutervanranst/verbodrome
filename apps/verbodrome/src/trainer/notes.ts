@@ -36,7 +36,7 @@ const unique = (notes: readonly (string | null)[]): string[] => [...new Set(note
 
 export function feedbackNotes(question: Question, picked: Option): FeedbackNotes {
   const instead = picked.kind.startsWith(TENSE) ? tenseById(question.verb.language, picked.kind.slice(TENSE.length)) : undefined;
-  const note = instead ? tenseNote(instead) : null;
+  const note = instead ? tenseNote(instead, question.slot) : null;
   const answered = (alreadySaid: readonly string[]): string | null => instead
     ? [`Je gaf ${named(instead)}.`, note && !alreadySaid.includes(note) ? note : null]
       .filter(Boolean).join(' ')

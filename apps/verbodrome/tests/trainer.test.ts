@@ -374,9 +374,16 @@ describe('feedback helpers', () => {
     expect(rule(verb('être'), tense('indicative.imperfect'))).toContain('Uitzondering: stam ét-');
     expect(rule(verb('aller'), tense('indicative.perfect'))).toBe('Hulpwerkwoord être in de présent + voltooid deelwoord allé. Met être past het deelwoord zich aan het onderwerp aan.');
     expect(rule(verb('parler'), tense('indicative.present'))).toContain('stam parl-');
-    // Stem-changing -er verbs in the lexicon still get the -er present rule.
+    // Stem-changing -er verbs in the lexicon still get the -er present rule and tu-only imperative note.
     expect(rule(verb('envoyer'), tense('indicative.present'))).toContain('Regelmatig werkwoord op -er');
     expect(rule(verb('jeter'), tense('indicative.present'))).toContain('Regelmatig werkwoord op -er');
+    expect(rule(verb('envoyer'), tense('imperative.present'), '2s')).toContain('tu-vorm');
+    expect(rule(verb('envoyer'), tense('imperative.present'), '2p')).not.toContain('tu-vorm');
+    expect(rule(verb('parler'), tense('imperative.present'), '1p')).not.toContain('tu-vorm');
+    // The hortative imperative note only appears on 1p, not on 2s or 2p.
+    expect(questionFor({ verbs: ['envoyer'], tenses: ['imperative.present'] }, { verb: 'envoyer', tense: 'imperative.present', slot: '1p' })!.note).toContain('laten we');
+    expect(questionFor({ verbs: ['envoyer'], tenses: ['imperative.present'] }, { verb: 'envoyer', tense: 'imperative.present', slot: '2s' })!.note).toBeNull();
+    expect(questionFor({ verbs: ['envoyer'], tenses: ['imperative.present'] }, { verb: 'envoyer', tense: 'imperative.present', slot: '2p' })!.note).toBeNull();
     for (const v of VERBS) for (const t of TENSES) expect(rule(v, t).length, `${v.lemma} ${t.id}`).toBeGreaterThan(10);
   });
 
