@@ -473,7 +473,7 @@ mark { color: inherit; }
 .is-hosted.is-answered .stage { flex: 0 0 auto; }
 .is-hosted .prompt.is-compact .prompt__text { font-size: clamp(24px, min(5vw, 6vh), 52px); }
 .is-hosted .sheet { min-height: 0; padding: 0 12px 12px; }
-.is-hosted .sheet__paper { max-width: 860px; gap: 10px; overflow-y: auto; border-radius: 18px; box-shadow: var(--panel-shadow); padding: 16px clamp(16px, 3vw, 28px); }
+.is-hosted .sheet__paper { max-width: 860px; gap: 8px; overflow-y: auto; border-radius: 18px; box-shadow: var(--panel-shadow); padding: 12px clamp(16px, 3vw, 28px); }
 .is-hosted .sheet__paper > * { flex-shrink: 0; }
 .is-hosted .sheet__verdict { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: 0; text-transform: none; }
 .is-hosted .compare__row { padding: 6px 0; }
