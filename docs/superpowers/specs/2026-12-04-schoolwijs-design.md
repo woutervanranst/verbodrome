@@ -28,11 +28,10 @@ Verbodrome becomes one of those apps, from the same code as the website. The rul
 - The app runs in a sandbox: nothing from other websites, and 64 KB of saved data per pupil.
 - Schoolwijs gives the XP, so the app shows none there.
 - The question, the answers, the verdict and the next button fit on one screen, from a phone to a digibord.
-- The ZIP also works when someone opens `index.html` from disk.
 
 ## Approaches
 
-1. **One `main`, two builds, one app with six languages (chosen).** Everything for Schoolwijs is in
+1. **One `main`, one build, one app with six languages (chosen).** The website is also the app for Schoolwijs. Everything for Schoolwijs is in
    `apps/verbodrome/schoolwijs/`. The teacher chooses in the app's own picker, which Schoolwijs gets a setting type for.
 2. One app per language. It needs less from Schoolwijs, but every update means six uploads.
 3. A form that Schoolwijs draws from the manifest. With six languages that is long rows of buttons, and the pupil reads a
