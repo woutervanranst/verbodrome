@@ -12,7 +12,7 @@ import { exampleForm } from '../trainer/forms';
 import { canPrompt, dutchPrompt } from '../trainer/prompt';
 import { askable } from '../trainer/question';
 import type { Selection } from '../trainer/question';
-import { levelsOf, matchingLevel, tensesForLevel, toggle, verbsForLevel } from '../trainer/selection';
+import { levelsOf, matchingLevel, selectionForLevel, selectionLevel, tensesForLevel, toggle, verbsForLevel } from '../trainer/selection';
 import type { AnswerMode } from '../storage/store';
 import { Flag } from './Flag';
 import { OwnVerb } from './OwnVerb';
@@ -20,8 +20,8 @@ import { OwnVerb } from './OwnVerb';
 interface PickerProps {
   readonly initial: Selection;
   readonly initialMode: AnswerMode;
-  /** First visit: there is nothing to go back to, so no close button. */
-  readonly canCancel: boolean;
+  /** Without it there is nothing to go back to, so no close button. */
+  readonly onCancel?: (() => void) | undefined;
   /** What a language starts from when the learner switches to it here. */
   readonly selectionOf: (language: Lang) => Selection;
   /** XP per language, shown with its flag. */
@@ -30,7 +30,8 @@ interface PickerProps {
   readonly own: Readonly<Partial<Record<Lang, readonly OwnVerbDef[]>>>;
   readonly onOwnChange: (language: Lang, verbs: readonly OwnVerbDef[]) => void;
   readonly onConfirm: (selection: Selection, mode: AnswerMode) => void;
-  readonly onCancel: () => void;
+  /** On Schoolwijs a language and a graad are enough: the tenses and the verbs are folded. */
+  readonly compact?: boolean;
 }
 
 const MODES: readonly { readonly id: AnswerMode; readonly label: string }[] = [
@@ -90,7 +91,7 @@ type Draft = Pick<Selection, 'verbs' | 'tenses'>;
  * Pick what to practise: the language, how to answer, tenses on a time axis and verbs per school
  * level, both with quick-picks. A verb that is not in the list can be added from the search.
  */
-export function Picker({ initial, initialMode, canCancel, selectionOf, progressOf, own, onOwnChange, onConfirm, onCancel }: PickerProps) {
+export function Picker({ initial, initialMode, selectionOf, progressOf, own, onOwnChange, onConfirm, onCancel, compact = false }: PickerProps) {
   const [mode, setMode] = useState<AnswerMode>(initialMode);
   const [language, setLanguage] = useState<Lang>(initial.language);
   // What was chosen per language while the picker is open, so looking at another language loses nothing.
@@ -104,10 +105,10 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
   const setVerbs = (next: readonly string[]) => setDrafts({ ...drafts, [language]: { tenses, verbs: next } });
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && canCancel) onCancel(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onCancel?.(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canCancel, onCancel]);
+  }, [onCancel]);
 
   const all = tensesOf(language);
   const examples = useMemo(() => tenseExamples(language), [language]);
@@ -192,6 +193,95 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
     );
   };
 
+  const tiles = (
+    <div className="tiles" role="group" aria-label="Taal">
+      {LANGS.map(id => {
+        const xp = progressOf(id).xp;
+        return (
+          <button key={id} type="button" className={`tile${id === language ? ' is-current' : ''}`} aria-pressed={id === language}
+            disabled={loading !== null} onClick={() => switchTo(id)}>
+            <Flag language={id} width={48} />
+            <span className="tile__text">
+              <span className="tile__name">{languageDef(id).name}</span>
+              <span className="tile__stat">{id === loading ? 'laden…' : id === failed ? 'laden mislukt, probeer opnieuw' : compact ? '' : xp ? `${xp} XP` : 'nieuw'}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const timeline = (
+    <div className="timeline" style={{ '--eras': eras.length } as CSSProperties}>
+      {eras.map(era => {
+        // Within an era the tenses taught first come first.
+        const members = all.filter(tense => tense.era === era.id)
+          .map((tense, at) => ({ tense, at }))
+          .sort((a, b) => levelOrder.indexOf(a.tense.level) - levelOrder.indexOf(b.tense.level) || a.at - b.at)
+          .map(item => item.tense);
+        return (
+          <section className={`era${era.id === 'nu' ? ' is-now' : ''}`} key={era.id} aria-label={era.label}>
+            <h4 className="era__head"><span className="era__dot" aria-hidden="true" />{era.label}</h4>
+            <ul className="era__box">
+              {members.map(tense => {
+                const on = tenses.includes(tense.id);
+                const example = examples.get(tense.id);
+                const askable = canPrompt(tense);
+                return (
+                  <li key={tense.id}>
+                    <button type="button" className={`tense${on ? ' is-on' : ''}`} aria-pressed={on} disabled={!askable}
+                      title={levelDef(tense.level).name}
+                      onClick={() => setTenses(toggle(tenses, tense.id))}>
+                      <span className="tense__check" aria-hidden="true" />
+                      <span className="tense__text">
+                        <span className="tense__name" lang={language}>{tense.label}</span>
+                        {example && <span className="tense__example" lang={language}>{example.text}</span>}
+                        <span className="tense__nl">{askable ? example?.nl : 'geen Nederlandse zin: wordt niet gevraagd'}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+
+  const verbList = (levels: boolean) => (
+    <>
+      <div className="verbs__tools">
+        {levels && <LevelChips language={language} label="Werkwoorden per graad" active={verbLevel}
+          onPick={id => setVerbs([...verbsForLevel(language, id), ...verbs.filter(lemma => !listedIds.has(lemma))])} />}
+        <input className="field verbs__search" type="search" value={search} placeholder="Zoek een werkwoord…"
+          aria-label="Zoek een werkwoord" onChange={event => setSearch(event.target.value)} />
+      </div>
+
+      {needle && !anyMatch && <OwnVerb key={`${language}|${needle}`} language={language} query={search} onAdd={addOwn} />}
+      {group('own', 'Eigen werkwoorden', ownVerbs(language), true)}
+      {LEVELS.map(level => group(level.id, level.name, listed.filter(verb => verb.level === level.id), false))}
+    </>
+  );
+
+  const short = (
+    <>
+      <section className="picker__section">{tiles}</section>
+      <section className="picker__section" aria-labelledby="picker-level">
+        <h3 id="picker-level">Tot en met welke graad?</h3>
+        <LevelChips language={language} label="Graad" active={selectionLevel({ language, tenses, verbs })}
+          onPick={id => setDrafts({ ...drafts, [language]: selectionForLevel(language, id) })} />
+        <p className="picker__now" lang={language}>{all.filter(tense => tenses.includes(tense.id)).map(tense => tense.label).join(', ')}</p>
+        <details><summary>Kies de tijden apart ({tenses.length} gekozen)</summary>{timeline}</details>
+        <details><summary>Kies de werkwoorden apart ({verbs.length} gekozen)</summary>{verbList(false)}</details>
+      </section>
+      <section className="picker__section" aria-labelledby="picker-answers">
+        <h3 id="picker-answers">Antwoorden</h3>
+        <ModeSwitch mode={mode} onChange={setMode} />
+      </section>
+    </>
+  );
+
   return (
     <div className="picker" role="dialog" aria-modal="true" aria-labelledby="picker-title">
       <div className="picker__panel">
@@ -199,30 +289,16 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
           <div>
             <h2 id="picker-title" className="picker__title">Wat wil je oefenen?</h2>
           </div>
-          {canCancel && <button type="button" className="picker__close" onClick={onCancel} aria-label="Sluiten zonder wijzigen">×</button>}
+          {onCancel && <button type="button" className="picker__close" onClick={onCancel} aria-label="Sluiten zonder wijzigen">×</button>}
         </header>
 
-        <div className="picker__body">
+        {compact ? <div className="picker__body">{short}</div> : <div className="picker__body">
           <section className="picker__section" aria-labelledby="picker-language">
             <div className="picker__section-head">
               <h3 id="picker-language">Taal</h3>
               <p>Elke taal heeft haar eigen tijden, werkwoorden en score.</p>
             </div>
-            <div className="tiles" role="group" aria-labelledby="picker-language">
-              {LANGS.map(id => {
-                const xp = progressOf(id).xp;
-                return (
-                  <button key={id} type="button" className={`tile${id === language ? ' is-current' : ''}`} aria-pressed={id === language}
-                    disabled={loading !== null} onClick={() => switchTo(id)}>
-                    <Flag language={id} width={48} />
-                    <span className="tile__text">
-                      <span className="tile__name">{languageDef(id).name}</span>
-                      <span className="tile__stat">{id === loading ? 'laden…' : id === failed ? 'laden mislukt, probeer opnieuw' : xp ? `${xp} XP` : 'nieuw'}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {tiles}
           </section>
 
           <section className="picker__section" aria-labelledby="picker-answers">
@@ -239,41 +315,7 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
               <p>Kies een graad om alles tot en met die graad te nemen, of zet tijden apart aan en uit op de tijdlijn.</p>
             </div>
             <LevelChips language={language} label="Tijden per graad" active={tenseLevel} onPick={id => setTenses(tensesForLevel(language, id))} />
-            <div className="timeline" style={{ '--eras': eras.length } as CSSProperties}>
-              {eras.map(era => {
-                // Within an era the tenses taught first come first.
-                const members = all.filter(tense => tense.era === era.id)
-                  .map((tense, at) => ({ tense, at }))
-                  .sort((a, b) => levelOrder.indexOf(a.tense.level) - levelOrder.indexOf(b.tense.level) || a.at - b.at)
-                  .map(item => item.tense);
-                return (
-                  <section className={`era${era.id === 'nu' ? ' is-now' : ''}`} key={era.id} aria-label={era.label}>
-                    <h4 className="era__head"><span className="era__dot" aria-hidden="true" />{era.label}</h4>
-                    <ul className="era__box">
-                      {members.map(tense => {
-                        const on = tenses.includes(tense.id);
-                        const example = examples.get(tense.id);
-                        const askable = canPrompt(tense);
-                        return (
-                          <li key={tense.id}>
-                            <button type="button" className={`tense${on ? ' is-on' : ''}`} aria-pressed={on} disabled={!askable}
-                              title={levelDef(tense.level).name}
-                              onClick={() => setTenses(toggle(tenses, tense.id))}>
-                              <span className="tense__check" aria-hidden="true" />
-                              <span className="tense__text">
-                                <span className="tense__name" lang={language}>{tense.label}</span>
-                                {example && <span className="tense__example" lang={language}>{example.text}</span>}
-                                <span className="tense__nl">{askable ? example?.nl : 'geen Nederlandse zin: wordt niet gevraagd'}</span>
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
+            {timeline}
           </section>
 
           <section className="picker__section" aria-labelledby="picker-verbs">
@@ -281,18 +323,9 @@ export function Picker({ initial, initialMode, canCancel, selectionOf, progressO
               <h3 id="picker-verbs">Werkwoorden</h3>
               <p>Neem de werkwoorden van een graad of stel zelf een lijst samen. Staat je werkwoord er niet bij? Zoek het en voeg het toe.</p>
             </div>
-            <div className="verbs__tools">
-              <LevelChips language={language} label="Werkwoorden per graad" active={verbLevel}
-                onPick={id => setVerbs([...verbsForLevel(language, id), ...verbs.filter(lemma => !listedIds.has(lemma))])} />
-              <input className="field verbs__search" type="search" value={search} placeholder="Zoek een werkwoord…"
-                aria-label="Zoek een werkwoord" onChange={event => setSearch(event.target.value)} />
-            </div>
-
-            {needle && !anyMatch && <OwnVerb key={`${language}|${needle}`} language={language} query={search} onAdd={addOwn} />}
-            {group('own', 'Eigen werkwoorden', ownVerbs(language), true)}
-            {LEVELS.map(level => group(level.id, level.name, listed.filter(verb => verb.level === level.id), false))}
+            {verbList(true)}
           </section>
-        </div>
+        </div>}
 
         <footer className="picker__foot">
           <p className="picker__count" aria-live="polite">

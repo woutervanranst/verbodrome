@@ -44,8 +44,7 @@ Verbodrome becomes one of those apps, from the same code as the website. The rul
 - **Host.** The app connects to the Schoolwijs player when it starts. Without a player it is the website.
 - **Picker.** The same for the teacher who assigns and the pupil who practises freely: a language and a graad, with separate
   tenses and verbs folded. Schoolwijs asks for the number of questions, for whom, and by when.
-- **Round.** A round has 20 questions, or as many as the teacher chose. Then Schoolwijs shows the result. Another choice in
-  the picker starts a new round.
+- **Round.** A round has 20 questions, or as many as the teacher chose. Then Schoolwijs shows the result.
 - **Milestones**, per language: five different verbs right, a missed question put right, a round without mistakes, and each
   tense of the starting level once 9 of its last 10 answers are right.
 - **Saved data.** The coach needs recent answers only. The languages share the space, and the oldest answers go first.
