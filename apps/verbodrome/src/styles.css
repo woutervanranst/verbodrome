@@ -1,5 +1,12 @@
 /* Verbodrome: a picture of where the language is spoken behind a plain, calm trainer. */
 
+@import '@fontsource/instrument-sans/400.css';
+@import '@fontsource/instrument-sans/500.css';
+@import '@fontsource/instrument-sans/600.css';
+@import '@fontsource/instrument-sans/700.css';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+
 /*
  * Every colour is a token with a light and a dark value. Light is the default; dark applies when the
  * device asks for it (unless the learner chose light) and when the learner chose dark.

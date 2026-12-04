@@ -17,6 +17,8 @@
     "background": "node scripts/add-background.mjs"
   },
   "dependencies": {
+    "@fontsource/instrument-sans": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
     "conjugation-engine": "*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
