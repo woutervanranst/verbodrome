@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { APP } from '../config/app';
 import { diff, subjectLength } from '../trainer/diff';
@@ -20,6 +20,10 @@ interface FeedbackProps {
   readonly cheer: string;
   readonly tableOpen: boolean;
   readonly advancing: boolean;
+  /** Inside Schoolwijs everything fits on one screen, so the steps and the notes about the tense are folded. */
+  readonly hosted: boolean;
+  /** The last question of a round. */
+  readonly last: boolean;
   readonly onToggleTable: () => void;
   readonly onNext: () => void;
 }
@@ -37,7 +41,8 @@ function tableRows(forms: readonly Form[]): (Form | null)[][] {
   return rows.length ? rows : forms.map(form => [form]);
 }
 
-export function Feedback({ question, picked, recall, cheer, tableOpen, advancing, onToggleTable, onNext }: FeedbackProps) {
+export function Feedback({ question, picked, recall, cheer, tableOpen, advancing, hosted, last, onToggleTable, onNext }: FeedbackProps) {
+  const [moreOpen, setMoreOpen] = useState(!hosted);
   const wrong = !picked.correct;
   const { language } = question.verb;
   // The kind of mistake, named exactly as in the results report, and whose form it is.
@@ -79,7 +84,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
           style={{ '--ms': `${APP.autoAdvanceMs}ms` } as CSSProperties} />
         <div className="sheet__head">
           <p className="sheet__verdict">{wrong ? 'Net niet' : cheer}</p>
-          <button type="button" className="btn btn--go" onClick={onNext}>Volgende</button>
+          <button type="button" className="btn btn--go" onClick={onNext}>{last ? 'Bekijk je resultaat' : 'Volgende'}</button>
         </div>
 
         {recall && (
@@ -118,7 +123,12 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
           <div className="how">
             <p className="how__title">Zo kom je eraan</p>
             <p className="how__text"><Rich text={explanation} lang={language} /></p>
-            {blocks.length > 0 && (
+            {hosted && blocks.length + notes.tense.length > 0 && (
+              <button type="button" className="btn btn--link" onClick={() => setMoreOpen(open => !open)} aria-expanded={moreOpen}>
+                {moreOpen ? 'Minder uitleg' : 'Meer uitleg'}
+              </button>
+            )}
+            {moreOpen && blocks.length > 0 && (
               <div className="how__parts">
                 {blocks.map((block, index) => (
                   <div className="how__part" key={index}>
@@ -144,7 +154,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
             )}
           </div>
         )}
-        {notes.tense.length > 0 && (
+        {moreOpen && notes.tense.length > 0 && (
           <div className="how">
             <p className="how__title">Over {question.tense.article} <span lang={language}>{question.tense.label}</span></p>
             {notes.tense.map(note => <p className="how__text" key={note}>{note}</p>)}

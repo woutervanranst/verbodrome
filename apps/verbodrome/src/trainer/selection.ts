@@ -34,6 +34,13 @@ export function matchingLevel(language: Lang, ids: readonly string[], forLevel: 
   return levelsOf(language).find(level => sameSet(ids, forLevel(language, level))) ?? null;
 }
 
+/** The quick-pick a selection is exactly, if any. A learner's own verbs on top of a level leave it that level. */
+export function selectionLevel({ language, tenses, verbs }: Selection): Level | null {
+  const listed = new Set(listedVerbs(language).map(verb => verb.lemma));
+  const known = verbs.filter(lemma => listed.has(lemma));
+  return levelsOf(language).find(id => sameSet(tenses, tensesForLevel(language, id)) && sameSet(known, verbsForLevel(language, id))) ?? null;
+}
+
 /** Drop ids that no longer exist in the configuration (after a config change, or an own verb that was removed). */
 export function sanitize(language: Lang, value: unknown): Selection | null {
   if (!value || typeof value !== 'object') return null;

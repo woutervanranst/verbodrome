@@ -92,6 +92,22 @@ Everything is kept in the browser's `localStorage`, on the learner's own device,
 
 Each document is validated when read, so damaged or outdated data falls back to defaults. What the French-only versions kept (`verbodrome:v2:*`, and before that `fr-conj-v1`, `verbodrome-traject-v1`, `verbodrome-welkom-v1`) is carried over once, as French.
 
+## Schoolwijs
+
+`schoolwijs/` holds everything that makes the trainer an app on [Schoolwijs](https://www.schoolwijs.be/llms.txt). The website and the app are the same build: `index.html` loads the Schoolwijs SDK only inside the player, and without it the page is the website. To upload it, zip the contents of `dist/`, or download what CI attaches to every run.
+
+| File | What |
+|---|---|
+| `Assign.tsx` | The picker a teacher sees when assigning. Schoolwijs keeps the choice. |
+| `assignment.ts` | Turns the teacher's choice into a selection, and back. |
+| `host.ts` | The round of a pupil: every answer, the progress, the milestones and the result go to Schoolwijs. |
+| `milestones.ts` | Which milestones a pupil reached. |
+| `manifest.ts` | `schoolwijs.json`, generated from `src/config/`, so a new tense or language needs no second edit. |
+| `vite-plugin.ts` | Adds `schoolwijs.json` to the build. |
+| `public/` | The picture on the card in Schoolwijs. |
+
+On Schoolwijs the question and the feedback fit on one screen, from a phone to a digibord. That layout is at the end of `src/styles.css`.
+
 ## Scripts
 
 ```sh

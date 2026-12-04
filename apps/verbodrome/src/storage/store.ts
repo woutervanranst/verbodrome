@@ -84,6 +84,8 @@ function parseOwnVerb(value: unknown): OwnVerb | null {
   };
 }
 
+export const parseOwnVerbs = (value: unknown): OwnVerb[] => list(value, parseOwnVerb);
+
 const strings = (value: unknown): string[] | null =>
   Array.isArray(value) && value.every(item => typeof item === 'string') ? value : null;
 
@@ -102,7 +104,7 @@ export function parseSettings(value: unknown): Settings {
   const selections: Partial<Record<Lang, Selection>> = {};
   const lastBackground: Partial<Record<Lang, string>> = {};
   for (const language of LANGS) {
-    const verbs = list(ownStored[language], parseOwnVerb);
+    const verbs = parseOwnVerbs(ownStored[language]);
     setOwnVerbs(language, verbs);
     if (verbs.length) own[language] = verbs;
     const selection = selectionsStored[language];
