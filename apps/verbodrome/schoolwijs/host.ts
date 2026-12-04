@@ -4,7 +4,7 @@ import type { KeyValue } from '../src/storage/local';
 import { createStore } from '../src/storage/store';
 import type { Asked } from '../src/trainer/coach';
 import type { Option } from '../src/trainer/question';
-import { assignedLanguage, assignmentOf, roundLength } from './assignment';
+import { assignmentOf, openingLanguage, roundLength } from './assignment';
 import type { Assignment } from './assignment';
 import { errorTypeOf, skillKey } from './keys';
 import { afterAnswer, afterRound, parseMilestones } from './milestones';
@@ -13,14 +13,12 @@ import { makeRoom, MILESTONES_KEY } from './storage';
 
 /** The Schoolwijs player around the app: it assigns, and gets every answer of a round. */
 export interface Host {
-  /** The language a teacher assigned, to load before anything else. */
+  /** The language to open with, or null when the pupil's own choice counts. */
   readonly language: Lang | null;
   /** Null when the pupil practises freely. The language must be loaded. */
   assignment(): Assignment | null;
   /** Report an answer. Call it after the answer is saved. */
   answered(asked: Asked, option: Option): void;
-  /** The pupil chose something else to practise: a new round. */
-  restart(): void;
   isOver(): boolean;
   score(): { readonly right: number; readonly total: number };
   /** Schoolwijs shows the result after this. */
@@ -61,7 +59,7 @@ export function createHost(session: Session, storage: KeyValue | null): Host {
   };
 
   return {
-    language: assignedLanguage(context),
+    language: openingLanguage(context),
     assignment: () => assignmentOf(context),
     answered({ question, review }, option) {
       const { verb, tense, slot } = question;
@@ -79,11 +77,6 @@ export function createHost(session: Session, storage: KeyValue | null): Host {
       session.progress(done, total);
       reach(afterAnswer(milestones, { language, verb: verb.lemma, tense: tense.id, correct: option.correct, cleared: review?.stage === 1 }));
       if (storage) makeRoom(storage, store);
-    },
-    restart() {
-      done = 0;
-      right = 0;
-      session.progress(0, total);
     },
     isOver: () => done >= total,
     score: () => ({ right, total }),

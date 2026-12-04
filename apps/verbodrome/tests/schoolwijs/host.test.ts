@@ -22,8 +22,8 @@ function player(count: number, broken = false) {
     return broken ? Promise.reject(new Error('UNAVAILABLE')) : Promise.resolve();
   };
   const session: Session = {
-    context: { mode: 'learner', assignment: null, settings: { count } },
-    ready: () => {}, on: () => () => {},
+    context: { mode: 'learner', assignment: null, subject: null, settings: { count } },
+    ready: () => {}, on: () => () => {}, choose: () => Promise.resolve(),
     progress: (done, total) => void calls.push(['progress', [done, total]]),
     evidence: { answer: report('answer'), milestone: report('milestone'), complete: report('complete') },
   };
@@ -86,17 +86,6 @@ describe('a round on Schoolwijs', () => {
     host.answered(asked, right(asked));
     await host.finish();
     expect(calls.map(([name, input]) => name === 'milestone' ? input : name)).toEqual(['answer', 'progress', 'fr-flawless', 'complete']);
-  });
-
-  it('starts over when the pupil chooses something else', () => {
-    const { session, of } = player(2);
-    const host = createHost(session, memory());
-    const asked = ask();
-    host.answered(asked, wrong(asked));
-    host.restart();
-    host.answered(asked, right(asked));
-    expect(host.isOver()).toBe(false);
-    expect(of('progress')).toEqual([[1, 2], [0, 2], [1, 2]]);
   });
 
   it('does not earn a milestone again in a later round', async () => {

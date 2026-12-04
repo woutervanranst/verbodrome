@@ -9,6 +9,10 @@ import { defaultLevel, tensesForLevel } from '../../src/trainer/selection';
 const manifest = buildManifest();
 
 describe('the Schoolwijs manifest', () => {
+  it('is for the last years of primary school and all of secondary school', () => {
+    expect(manifest.grades).toEqual(['5', '6', 's1', 's2', 's3', 's4', 's5', 's6']);
+  });
+
   it('lists the app under the subject of every language', () => {
     expect(manifest.subjects).toEqual(['frans', 'engels', 'latijn', 'spaans', 'italiaans', 'duits']);
   });
@@ -48,26 +52,9 @@ describe('the Schoolwijs manifest', () => {
   });
 });
 
-describe('the assignment form', () => {
-  const { settings } = manifest;
-
-  it('has at most the 20 fields and 50 options Schoolwijs allows', () => {
-    expect(Object.keys(settings).length).toBeLessThanOrEqual(20);
-    for (const field of Object.values(settings)) if ('options' in field) expect(field.options.length).toBeLessThanOrEqual(50);
-  });
-
-  it('offers the tenses of the chosen language only, starting from its starting level', () => {
-    for (const language of LANGS) {
-      const field = settings[`tenses-${language}`];
-      if (field?.type !== 'multi') throw new Error(`no tenses for ${language}`);
-      expect(field.showIf).toEqual({ language });
-      expect(field.default).toEqual(tensesForLevel(language, defaultLevel(language)));
-      expect(field.options.map(option => option.value)).toEqual(expect.arrayContaining([...field.default]));
-    }
-  });
-
-  it('asks for a verb level only where a language has more than one', () => {
-    expect(settings['level-fr']).toMatchObject({ type: 'choice', default: 'g1', showIf: { language: 'fr' } });
-    expect(settings).not.toHaveProperty('level-it');
+describe('what a teacher is asked', () => {
+  it('is what to practise, in the app itself, and the number of questions', () => {
+    expect(Object.entries(manifest.settings).map(([key, field]) => [key, field.type])).toEqual([['practice', 'app'], ['count', 'choice']]);
+    expect(manifest.settings.count).toMatchObject({ default: 20, options: [10, 20, 30, 40].map(value => ({ value, label: `${value} vragen` })) });
   });
 });
