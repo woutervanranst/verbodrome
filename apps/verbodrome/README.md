@@ -92,6 +92,21 @@ Everything is kept in the browser's `localStorage`, on the learner's own device,
 
 Each document is validated when read, so damaged or outdated data falls back to defaults. What the French-only versions kept (`verbodrome:v2:*`, and before that `fr-conj-v1`, `verbodrome-traject-v1`, `verbodrome-welkom-v1`) is carried over once, as French.
 
+## Schoolwijs
+
+`schoolwijs/` holds everything that makes the trainer an app on [Schoolwijs](https://www.schoolwijs.be/llms.txt). The website and the app are built from the same code: `src/main.tsx` asks whether a Schoolwijs player is around the page, and without one it is the website.
+
+| File | What |
+|---|---|
+| `Assign.tsx` | The picker a teacher sees when assigning. Schoolwijs keeps the choice. |
+| `assignment.ts` | Turns the teacher's choice into a selection, and back. |
+| `host.ts` | The round of a pupil: every answer, the progress, the milestones and the result go to Schoolwijs. |
+| `milestones.ts` | Which milestones a pupil reached. |
+| `manifest.ts` | `schoolwijs.json`, generated from `src/config/`, so a new tense or language needs no second edit. |
+| `vite-plugin.ts` | Puts the script, the SDK and the manifest together. |
+
+On Schoolwijs the question and the feedback fit on one screen, from a phone to a digibord. That layout is at the end of `src/styles.css`.
+
 ## Scripts
 
 ```sh
@@ -99,4 +114,5 @@ npm run dev -w verbodrome      # dev server (builds the engine first)
 npm test -w verbodrome         # trainer logic tests
 npm run build -w verbodrome    # static site in dist/
 npm run preview -w verbodrome  # serve the built site
+npm run schoolwijs -w verbodrome  # the ZIP for Schoolwijs, in dist-schoolwijs/
 ```

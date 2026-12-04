@@ -30,3 +30,12 @@ npm run build      # static site in apps/verbodrome/dist
 `apps/verbodrome/dist` is a plain static site with relative paths; it works on any static host and under a sub-path.
 
 `.github/workflows/pages.yml` deploys it to GitHub Pages on every push to `main`. One-time setup: repository **Settings → Pages → Source: GitHub Actions**.
+
+### Schoolwijs
+
+The same code is also an app on [Schoolwijs](https://www.schoolwijs.be). Every CI run builds it and attaches `verbodrome-schoolwijs.zip`:
+
+1. Open the latest run of **CI** on `main` in the **Actions** tab, and download `verbodrome-schoolwijs.zip` under **Artifacts**.
+2. Upload it on Schoolwijs under **Mijn apps**. Do not unpack it.
+
+`npm run schoolwijs -w verbodrome` builds the same ZIP locally. See [the app's README](apps/verbodrome/README.md#schoolwijs).
