@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { assignmentOf, choiceOf, openingLanguage, roundLength } from '../../schoolwijs/assignment';
+import { assignmentOf, choiceOf, earlierChoice, openingLanguage, roundLength } from '../../schoolwijs/assignment';
 import type { Context } from '../../schoolwijs/sdk';
 import { setOwnVerbs } from '../../src/config/verbs';
 import { selectionForLevel } from '../../src/trainer/selection';
@@ -45,6 +45,31 @@ describe('what a pupil gets', () => {
 
   it('is nothing when they practise freely', () => {
     expect(assignmentOf(context({ assignment: null }))).toBeNull();
+  });
+});
+
+describe('a teacher who assigns again', () => {
+  const again = (subject: string | null, practice: unknown): Context => ({ ...assigned(practice), mode: 'assign', assignment: null, subject });
+  const selection = { ...selectionForLevel('de', 'g3'), tenses: ['indicative.perfect'] };
+  afterEach(() => setOwnVerbs('de', []));
+
+  it('starts from the last choice', () => {
+    const own = { lemma: 'zocken', nl: { infinitive: 'gamen' } };
+    setOwnVerbs('de', [own]);
+    const practice = choiceOf({ ...selection, verbs: ['zocken'] }, 'typing', [own]);
+    setOwnVerbs('de', []);
+    expect(openingLanguage(again(null, practice))).toBe('de');
+    expect(earlierChoice(again('duits', practice))).toEqual({ selection: { ...selection, verbs: ['zocken'] }, mode: 'typing', own: [own] });
+  });
+
+  it('starts in the language of the subject, not in another one they chose there', () => {
+    const context = again('engels', choiceOf(selection, 'cards', []));
+    expect(openingLanguage(context)).toBe('en');
+    expect(earlierChoice(context)).toBeNull();
+  });
+
+  it('starts empty the first time', () => {
+    expect(earlierChoice(again('duits', null))).toBeNull();
   });
 });
 

@@ -37,24 +37,35 @@ function dataOf({ settings }: Context): Record<string, unknown> {
   return isRecord(practice) && isRecord(practice.data) ? practice.data : {};
 }
 
-const assignedLanguage = (context: Context): Lang => {
+const languageOf = (context: Context): Lang | null => {
   const { language } = dataOf(context);
-  return isLang(language) ? language : 'fr';
+  return isLang(language) ? language : null;
 };
 
-/** The language to load first: of the assignment, else of the subject the app was opened under. Null when the pupil's own choice counts. */
+/** The language to load first. The subject comes before an earlier choice of the teacher. Null when the pupil's own choice counts. */
 export function openingLanguage(context: Context): Lang | null {
-  if (context.assignment) return assignedLanguage(context);
-  return LANGS.find(language => languageDef(language).name.toLowerCase() === context.subject) ?? null;
+  const subject = LANGS.find(language => languageDef(language).name.toLowerCase() === context.subject) ?? null;
+  return context.assignment ? languageOf(context) ?? subject ?? 'fr' : subject ?? languageOf(context);
 }
 
-/** Null when the pupil practises freely. The language must be loaded. */
+/** What was chosen in a language, with the verbs the teacher added. The language must be loaded. */
+function read(language: Lang, context: Context): Assignment & { readonly own: readonly OwnVerb[] } {
+  const data = dataOf(context), own = parseOwnVerbs(data.own);
+  if (own.length) setOwnVerbs(language, own);
+  return { selection: sanitize(language, data) ?? selectionForLevel(language, defaultLevel(language)), mode: data.mode === 'typing' ? 'typing' : 'cards', own };
+}
+
+/** Null when the pupil practises freely. */
 export function assignmentOf(context: Context): Assignment | null {
   if (!context.assignment) return null;
-  const language = assignedLanguage(context), data = dataOf(context);
-  const own = parseOwnVerbs(data.own);
-  if (own.length) setOwnVerbs(language, own);
-  return { selection: sanitize(language, data) ?? selectionForLevel(language, defaultLevel(language)), mode: data.mode === 'typing' ? 'typing' : 'cards' };
+  const { selection, mode } = read(openingLanguage(context)!, context);
+  return { selection, mode };
+}
+
+/** What a teacher who assigns again starts from. Null when they never chose anything in this language. */
+export function earlierChoice(context: Context): ReturnType<typeof read> | null {
+  const language = languageOf(context);
+  return language && language === openingLanguage(context) ? read(language, context) : null;
 }
 
 /** How many questions a round has. */
