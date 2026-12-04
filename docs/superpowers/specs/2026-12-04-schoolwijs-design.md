@@ -33,14 +33,17 @@ Verbodrome becomes one of those apps, from the same code as the website. The rul
 ## Approaches
 
 1. **One `main`, two builds, one app with six languages (chosen).** Everything for Schoolwijs is in
-   `apps/verbodrome/schoolwijs/`. The assignment form needs settings that depend on the chosen language, which Schoolwijs
-   gets for this.
+   `apps/verbodrome/schoolwijs/`. The teacher chooses in the app's own picker, which Schoolwijs gets a setting type for.
 2. One app per language. It needs less from Schoolwijs, but every update means six uploads.
-3. A Schoolwijs branch, or a copy of the repository in the Schoolwijs organisation. Both must be synchronised again and again.
+3. A form that Schoolwijs draws from the manifest. With six languages that is long rows of buttons, and the pupil reads a
+   list of settings.
+4. A Schoolwijs branch, or a copy of the repository in the Schoolwijs organisation. Both must be synchronised again and again.
 
 ## Design
 
 - **Host.** The app connects to the Schoolwijs player when it starts. Without a player it is the website.
+- **Picker.** The same for the teacher who assigns and the pupil who practises freely: a language and a graad, with separate
+  tenses and verbs folded. Schoolwijs asks for the number of questions, for whom, and by when.
 - **Round.** A round has 20 questions, or as many as the teacher chose. Then Schoolwijs shows the result. Another choice in
   the picker starts a new round.
 - **Milestones**, per language: five different verbs right, a missed question put right, a round without mistakes, and each
