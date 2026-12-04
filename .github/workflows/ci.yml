@@ -23,8 +23,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npm run schoolwijs -w verbodrome
+      # The website is also the app for Schoolwijs: download this and upload it there.
       - uses: actions/upload-artifact@v7
         with:
-          path: apps/verbodrome/dist-schoolwijs/verbodrome-schoolwijs.zip
-          archive: false # download the ZIP itself, not a ZIP in a ZIP
+          name: verbodrome-schoolwijs
+          path: apps/verbodrome/dist

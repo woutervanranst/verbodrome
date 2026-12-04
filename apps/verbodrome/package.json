@@ -10,8 +10,6 @@
     "prebuild": "npm run build -w conjugation-engine",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "preschoolwijs": "npm run build -w conjugation-engine",
-    "schoolwijs": "rm -rf dist-schoolwijs && vite build --mode schoolwijs && cd dist-schoolwijs/app && zip -qr ../verbodrome-schoolwijs.zip .",
     "pretypecheck": "npm run build -w conjugation-engine",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run build -w conjugation-engine",

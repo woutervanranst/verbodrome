@@ -6,6 +6,10 @@
     <meta name="description" content="Oefen vervoegingen, op het tempo van jouw graad." />
     <title>Verbodrome · vervoegingen oefenen</title>
     <script>
+      // Inside the Schoolwijs player. The SDK brings localStorage to the sandbox, so it comes before everything else.
+      if (/[#&]sw=/.test(location.hash)) document.write('<script src="/_sdk/v1.js"><\/script>');
+    </script>
+    <script>
       // The chosen theme, before the first paint: without it a dark choice would flash light.
       try {
         var theme = JSON.parse(localStorage.getItem('verbodrome:v3:settings') || '{}').theme;
