@@ -14,7 +14,7 @@ import { milestoneKey, skillKey } from './keys';
 
 type Setting =
   | { type: 'app'; label: string }
-  | { type: 'choice'; label: string; options: { value: number; label: string }[]; default: number };
+  | { type: 'choice'; label: string; options: number[]; default: number };
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const named = (language: Lang, text: string): string => `${languageDef(language).name}: ${text}`;
@@ -42,7 +42,7 @@ function milestones(): Record<string, string> {
 /** The teacher chooses what to practise in the picker of the app. Schoolwijs asks for the rest. */
 const SETTINGS: Record<string, Setting> = {
   practice: { type: 'app', label: 'Wat oefenen ze?' },
-  count: { type: 'choice', label: 'Hoeveel vragen?', options: [10, 20, 30, 40].map(value => ({ value, label: `${value} vragen` })), default: 20 },
+  count: { type: 'choice', label: 'Aantal vragen', options: [10, 20, 30, 40], default: 20 },
 };
 
 export function buildManifest() {

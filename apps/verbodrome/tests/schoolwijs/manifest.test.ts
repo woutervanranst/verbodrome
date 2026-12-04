@@ -55,6 +55,6 @@ describe('the Schoolwijs manifest', () => {
 describe('what a teacher is asked', () => {
   it('is what to practise, in the app itself, and the number of questions', () => {
     expect(Object.entries(manifest.settings).map(([key, field]) => [key, field.type])).toEqual([['practice', 'app'], ['count', 'choice']]);
-    expect(manifest.settings.count).toMatchObject({ default: 20, options: [10, 20, 30, 40].map(value => ({ value, label: `${value} vragen` })) });
+    expect(manifest.settings.count).toMatchObject({ default: 20, options: [10, 20, 30, 40] });
   });
 });
