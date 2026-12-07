@@ -77,8 +77,8 @@
     "equivalence:matrix": "vitest run tests/equivalence/matrix.test.ts -u"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
