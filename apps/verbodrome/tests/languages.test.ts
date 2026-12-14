@@ -241,6 +241,13 @@ describe('the feedback about an answer that sounds like the right one', () => {
   });
 });
 
+describe('made-up answers that sound like the right one', () => {
+  it('drops the Spanish h and swaps b for v', () => {
+    expect(wrong('es', 'haber', 'indicative.present', '3s')).toContainEqual({ text: 'él a', kind: 'h-missing' });
+    expect(wrong('es', 'ir', 'indicative.imperfect', '1s')).toContainEqual({ text: 'yo iva', kind: 'b-v' });
+  });
+});
+
 describe('typical mistakes in the other languages', () => {
   it('conjugates an irregular verb like a regular one', () => {
     expect(wrong('de', 'fahren', 'indicative.past', '1p')).toContainEqual({ text: 'wir fahrten', kind: 'regularised' });

@@ -25,6 +25,12 @@ export const MISTAKES = {
   'accent-missing': 'accent vergeten',
   'accent-wrong': 'verkeerd accent',
   'umlaut-missing': 'umlaut vergeten',
+  // Spellings that sound like the right one.
+  'h-missing': 'h vergeten',
+  'b-v': 'b en v verward',
+  'll-y': 'll en y verward',
+  'g-j': 'g en j verward',
+  'c-z': 'c en z verward',
   spelling: 'spelfout',
 } as const;
 

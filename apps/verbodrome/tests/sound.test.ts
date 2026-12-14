@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Lang } from '../src/config/languages';
 import { formAt, verbForms } from '../src/trainer/forms';
 import { plain } from '../src/trainer/rich';
 import { soundNote, soundsAlike } from '../src/trainer/sound';
@@ -63,5 +64,34 @@ describe('French answers that sound like the right one', () => {
       .toBe('Klinkt hetzelfde als je parle: -e, -es en -ent achteraan hoor je niet. Je en il krijgen -e, tu -es, ils -ent.');
     expect(plain(soundNote('fr', 'je parlai', at('parler', 'indicative.imperfect', '1s'))!)).toMatch(/^Klinkt voor ons oor hetzelfde als je parlais: /);
     expect(soundNote('fr', 'je parlons', at('parler', 'indicative.present', '1s'))).toBeNull();
+  });
+});
+
+const in_ = (language: Lang, lemma: string, tense: string, slot: string) => formAt(verbForms({ language, lemma }), tense, slot)!;
+const heard = (language: Lang, lemma: string, tense: string, slot: string, wrong: string) => soundsAlike(language, wrong, in_(language, lemma, tense, slot))?.ear ?? null;
+
+describe('Spanish answers that sound like the right one', () => {
+  const es = (lemma: string, tense: string, slot: string, wrong: string) => heard('es', lemma, tense, slot, wrong);
+
+  it('does not hear h, b against v, ll against y, g against j or c against z before e and i', () => {
+    expect(es('haber', 'indicative.present', '3s', 'él a')).toBe('native');
+    expect(es('haber', 'indicative.present', '3s', 'a')).toBe('native');
+    expect(es('ir', 'indicative.imperfect', '1s', 'yo iva')).toBe('native');
+    expect(es('tener', 'indicative.simple_past', '1s', 'yo tube')).toBe('native');
+    expect(es('decir', 'indicative.simple_past', '1s', 'yo dige')).toBe('native');
+    expect(es('hacer', 'indicative.simple_past', '1s', 'yo hize')).toBe('native');
+    expect(es('caer', 'indicative.simple_past', '3s', 'él calló')).toBe('native');
+    expect(es('empezar', 'indicative.simple_past', '1s', 'yo empezé')).toBe('native');
+  });
+
+  it('does not hear the accent on a word of one syllable', () => {
+    expect(es('haber', 'indicative.present', '2s', 'tu has')).toBe('native');
+  });
+
+  it('hears the accent that moves the stress, and a c that stops being one before e', () => {
+    expect(es('hablar', 'indicative.simple_past', '3s', 'él hablo')).toBeNull();
+    expect(es('empezar', 'indicative.simple_past', '1s', 'yo empeze')).toBeNull();
+    // A y at the end of a word is a vowel.
+    expect(es('estar', 'indicative.present', '1s', 'yo estoll')).toBeNull();
   });
 });
