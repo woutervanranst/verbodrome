@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { LANGS, languageDef } from '../config/languages';
 import type { Lang } from '../config/languages';
-import { LEVELS, levelDef } from '../config/levels';
+import { LEVELS, levelDef, levelIncludes } from '../config/levels';
 import type { Level } from '../config/levels';
 import { ERAS, tensesOf } from '../config/tenses';
 import { listedVerbs, ownVerbs, verbBy, verbsOf } from '../config/verbs';
@@ -36,6 +36,12 @@ interface PickerProps {
   readonly title?: string;
   /** On Schoolwijs a language and a graad are enough: the tenses and the verbs are folded. */
   readonly compact?: boolean;
+  /** Hide the language switcher when a Schoolwijs variant already fixes the language. */
+  readonly lockedLanguage?: boolean;
+  /** Restrict levels, tenses and verbs to what the active Schoolwijs variant teaches. */
+  readonly allowedLevels?: readonly Level[] | undefined;
+  /** Optional app version shown subtly in the header corner inside Schoolwijs. */
+  readonly version?: string | null | undefined;
 }
 
 const MODES: readonly { readonly id: AnswerMode; readonly label: string }[] = [
@@ -73,10 +79,11 @@ function tenseExamples(language: Lang): Map<string, { text: string; nl: string |
   return examples;
 }
 
-function LevelChips({ language, label, active, onPick }: { language: Lang; label: string; active: Level | null; onPick: (level: Level) => void }) {
+function LevelChips({ language, levels, label, active, onPick }: { language: Lang; levels?: readonly Level[] | undefined; label: string; active: Level | null; onPick: (level: Level) => void }) {
+  const shown = levels ?? levelsOf(language);
   return (
     <div className="levels" role="group" aria-label={label}>
-      {levelsOf(language).map(id => {
+      {shown.map(id => {
         const level = levelDef(id);
         return (
           <button key={id} type="button" className={`chip${active === id ? ' is-active' : ''}`}
@@ -95,7 +102,7 @@ type Draft = Pick<Selection, 'verbs' | 'tenses'>;
  * Pick what to practise: the language, how to answer, tenses on a time axis and verbs per school
  * level, both with quick-picks. A verb that is not in the list can be added from the search.
  */
-export function Picker({ initial, initialMode, selectionOf, progressOf, own, onOwnChange, onConfirm, onCancel, onChange, title = 'Wat wil je oefenen?', compact = false }: PickerProps) {
+export function Picker({ initial, initialMode, selectionOf, progressOf, own, onOwnChange, onConfirm, onCancel, onChange, title = 'Wat wil je oefenen?', compact = false, lockedLanguage = false, allowedLevels, version }: PickerProps) {
   const [mode, setMode] = useState<AnswerMode>(initialMode);
   const [language, setLanguage] = useState<Lang>(initial.language);
   // What was chosen per language while the picker is open, so looking at another language loses nothing.
@@ -114,20 +121,26 @@ export function Picker({ initial, initialMode, selectionOf, progressOf, own, onO
     return () => window.removeEventListener('keydown', onKey);
   }, [onCancel]);
 
-  const all = tensesOf(language);
+  const availableLevels = allowedLevels ?? levelsOf(language);
+  const allowExtra = !allowedLevels || allowedLevels.includes('extra');
+  const maxSchool = allowedLevels ? allowedLevels.filter(level => level !== 'extra').at(-1) : undefined;
+  const withinScope = (level: Level): boolean => allowExtra || (maxSchool !== undefined && levelIncludes(maxSchool, level));
+
+  const all = tensesOf(language).filter(tense => withinScope(tense.level));
   const examples = useMemo(() => tenseExamples(language), [language]);
   const eras = ERAS.filter(era => all.some(tense => tense.era === era.id));
   const levelOrder = LEVELS.map(level => level.id);
   const mine = own[language] ?? [];
-  const listed = listedVerbs(language);
+  const listed = listedVerbs(language).filter(verb => withinScope(verb.level));
   const listedIds = new Set(listed.map(verb => verb.lemma));
+  const visibleVerbs = [...ownVerbs(language), ...listed];
   const tenseLevel = matchingLevel(language, tenses, tensesForLevel);
   const verbLevel = matchingLevel(language, verbs.filter(lemma => listedIds.has(lemma)), verbsForLevel);
 
   const needle = search.trim().toLowerCase();
   const matches = (verb: VerbDef): boolean =>
     !needle || verb.lemma.toLowerCase().includes(needle) || gloss(verb.nl).toLowerCase().includes(needle);
-  const anyMatch = verbsOf(language).some(matches);
+  const anyMatch = visibleVerbs.some(matches);
 
   // The selection must yield at least one question before the learner can leave.
   const playable = useMemo(() => {
@@ -273,11 +286,13 @@ export function Picker({ initial, initialMode, selectionOf, progressOf, own, onO
 
   const short = (
     <>
-      <section className="picker__section">{tiles}</section>
+      {!lockedLanguage && <section className="picker__section">{tiles}</section>}
       <section className="picker__section" aria-labelledby="picker-level">
-        <h3 id="picker-level">Tot en met welke graad?</h3>
-        <LevelChips language={language} label="Graad" active={selectionLevel({ language, tenses, verbs })}
-          onPick={id => setDrafts({ ...drafts, [language]: selectionForLevel(language, id) })} />
+        <h3 id="picker-level">{availableLevels.length > 1 ? 'Tot en met welke graad?' : levelDef(availableLevels[0]!).name}</h3>
+        {availableLevels.length > 1 && (
+          <LevelChips language={language} levels={availableLevels} label="Graad" active={selectionLevel({ language, tenses, verbs })}
+            onPick={id => setDrafts({ ...drafts, [language]: selectionForLevel(language, id) })} />
+        )}
         <p className="picker__now" lang={language}>{all.filter(tense => tenses.includes(tense.id)).map(tense => tense.label).join(', ')}</p>
         <details><summary>Kies de tijden apart ({tenses.length} gekozen)</summary>{timeline}</details>
         <details><summary>Kies de werkwoorden apart ({verbs.length} gekozen)</summary>{verbList(false)}</details>
@@ -296,6 +311,7 @@ export function Picker({ initial, initialMode, selectionOf, progressOf, own, onO
           <div>
             <h2 id="picker-title" className="picker__title">{title}</h2>
           </div>
+          {version && <span className="picker__version">{version.startsWith('v') ? version : `v${version}`}</span>}
           {onCancel && <button type="button" className="picker__close" onClick={onCancel} aria-label="Sluiten zonder wijzigen">×</button>}
         </header>
 

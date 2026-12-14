@@ -1,42 +1,92 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { errorTypeOf, milestoneKey, skillKey } from '../../schoolwijs/keys';
 import { buildManifest } from '../../schoolwijs/manifest';
-import { LANGS } from '../../src/config/languages';
+import { SCHOOLWIJS_LANGS, VARIANTS, variantMasteryTenses, variantSchoolTenses } from '../../schoolwijs/variants';
 import { tensesOf } from '../../src/config/tenses';
 import { MISTAKES } from '../../src/trainer/kinds';
-import { defaultLevel, tensesForLevel } from '../../src/trainer/selection';
 
 const manifest = buildManifest();
+const PUBLIC_DIR = resolve(import.meta.dirname, '../../schoolwijs/public');
 
-describe('the Schoolwijs manifest', () => {
-  it('is for the last years of primary school and all of secondary school', () => {
-    expect(manifest.grades).toEqual(['5', '6', 's1', 's2', 's3', 's4', 's5', 's6']);
+describe('the Schoolwijs v2 bundle manifest', () => {
+  it('uses schemaVersion 2 with the werkwoordstrainer bundle id and six variants', () => {
+    expect(manifest.schemaVersion).toBe(2);
+    expect(manifest.id).toBe('werkwoordstrainer');
+    expect(manifest.variants.map(v => v.id)).toEqual([
+      'werkwoordstrainer-fr-lager',
+      'werkwoordstrainer-fr-secundair',
+      'werkwoordstrainer-en',
+      'werkwoordstrainer-de',
+      'werkwoordstrainer-la',
+      'werkwoordstrainer-es',
+    ]);
   });
 
-  it('lists the app under the subject of every language', () => {
-    expect(manifest.subjects).toEqual(['frans', 'engels', 'latijn', 'spaans', 'italiaans', 'duits']);
+  it('excludes Italian from the Schoolwijs bundle and every variant', () => {
+    expect(manifest.subjects).not.toContain('italiaans');
+    expect(manifest.subjects).toEqual(['frans', 'engels', 'duits', 'latijn', 'spaans']);
+    for (const variant of manifest.variants) {
+      expect(variant.subjects).not.toContain('italiaans');
+      expect(Object.keys(variant.skills).every(key => !key.startsWith('it-'))).toBe(true);
+    }
+  });
+
+  it('covers primary grades 5-6 and all secondary grades across the bundle', () => {
+    expect(manifest.grades).toEqual(['5', '6', 's1', 's2', 's3', 's4', 's5', 's6']);
+    expect(manifest.variants[0]!.grades).toEqual(['5', '6']);
+    expect(manifest.variants[1]!.grades).toEqual(['s1', 's2', 's3', 's4', 's5', 's6']);
   });
 
   // The limits of the upload check: a key or label outside them makes Schoolwijs refuse the ZIP.
-  it('keeps every key and label within what Schoolwijs accepts', () => {
-    const labels = { ...manifest.errorTypes, ...manifest.milestones, ...Object.fromEntries(Object.entries(manifest.skills).map(([key, skill]) => [key, skill.label])) };
-    for (const [key, label] of Object.entries(labels)) {
+  it('keeps every key, label, title and summary within what Schoolwijs accepts', () => {
+    expect(manifest.title.length).toBeLessThanOrEqual(60);
+    expect(manifest.summary.length).toBeLessThanOrEqual(160);
+    for (const [key, label] of Object.entries(manifest.errorTypes)) {
       expect(key).toMatch(/^[a-z0-9][a-z0-9_-]{0,39}$/);
       expect(label.length, label).toBeLessThanOrEqual(80);
     }
-    expect(manifest.title.length).toBeLessThanOrEqual(60);
-    expect(manifest.summary.length).toBeLessThanOrEqual(160);
-  });
-
-  it('has a skill for every tense that is taught at school and can be asked', () => {
-    expect(manifest.skills['fr-indicative-perfect']).toEqual({ label: 'Frans: passé composé', goals: [] });
-    for (const language of LANGS) {
-      for (const id of tensesForLevel(language, 'g3')) expect(manifest.skills, `${language} ${id}`).toHaveProperty(skillKey(language, id));
+    for (const variant of manifest.variants) {
+      expect(variant.id.startsWith(`${manifest.id}-`)).toBe(true);
+      expect(variant.title.length).toBeLessThanOrEqual(60);
+      expect(variant.summary.length).toBeLessThanOrEqual(160);
+      const labels = {
+        ...variant.milestones,
+        ...Object.fromEntries(Object.entries(variant.skills).map(([key, skill]) => [key, skill.label])),
+      };
+      for (const [key, label] of Object.entries(labels)) {
+        expect(key).toMatch(/^[a-z0-9][a-z0-9_-]{0,39}$/);
+        expect(label.length, label).toBeLessThanOrEqual(80);
+      }
     }
   });
 
+  it('gives every variant its own existing cover file, distinct across variants', () => {
+    expect(existsSync(resolve(PUBLIC_DIR, manifest.cover))).toBe(true);
+    const covers = manifest.variants.map(v => v.cover);
+    expect(new Set(covers).size).toBe(covers.length);
+    for (const cover of covers) expect(existsSync(resolve(PUBLIC_DIR, cover)), cover).toBe(true);
+  });
+
+  it('gives every skill in every variant at least one official Flemish goal code', () => {
+    for (const def of VARIANTS) {
+      const variant = manifest.variants.find(v => v.id === def.id)!;
+      for (const tense of variantSchoolTenses(def)) {
+        const key = skillKey(def.language, tense.id);
+        const skill = variant.skills[key];
+        expect(skill, `${def.id} ${tense.id}`).toBeDefined();
+        expect(skill!.goals.length, `${def.id} ${key}`).toBeGreaterThan(0);
+        for (const goal of skill!.goals) expect(goal).toMatch(/^(lo|so1|so2|so3):[a-z0-9-]+$/);
+      }
+    }
+    expect(manifest.variants[0]!.skills['fr-indicative-perfect']!.goals).toContain('lo:l6-10-3-6');
+    expect(manifest.variants[0]!.skills).not.toHaveProperty('fr-indicative-imperfect');
+    expect(manifest.variants[1]!.skills['fr-indicative-imperfect']!.goals).toContain('so1:a-stroom-03-07');
+  });
+
   it('never gives two tenses the same key', () => {
-    const keys = LANGS.flatMap(language => tensesOf(language).map(tense => skillKey(language, tense.id)));
+    const keys = SCHOOLWIJS_LANGS.flatMap(language => tensesOf(language).map(tense => skillKey(language, tense.id)));
     expect(new Set(keys).size).toBe(keys.length);
   });
 
@@ -44,10 +94,11 @@ describe('the Schoolwijs manifest', () => {
     for (const kind of [...Object.keys(MISTAKES), 'person', 'tense:indicative.present']) expect(manifest.errorTypes, kind).toHaveProperty(errorTypeOf(kind));
   });
 
-  it('has the milestones of every language, with one per tense of its starting level', () => {
-    for (const language of LANGS) {
-      for (const name of ['start', 'fixed', 'flawless'] as const) expect(manifest.milestones).toHaveProperty(milestoneKey(language, name));
-      for (const id of tensesForLevel(language, defaultLevel(language))) expect(manifest.milestones).toHaveProperty(skillKey(language, id));
+  it('gives each variant its own language milestones and mastery milestones for its starting level', () => {
+    for (const def of VARIANTS) {
+      const variant = manifest.variants.find(v => v.id === def.id)!;
+      for (const name of ['start', 'fixed', 'flawless'] as const) expect(variant.milestones).toHaveProperty(milestoneKey(def.language, name));
+      for (const id of variantMasteryTenses(def)) expect(variant.milestones).toHaveProperty(skillKey(def.language, id));
     }
   });
 });

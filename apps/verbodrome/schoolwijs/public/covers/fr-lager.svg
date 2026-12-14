@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="44%" r="48%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="balloon">
+      <path d="M480 68c-82 0-136 58-136 138 0 74 48 134 94 176h84c46-42 94-102 94-176 0-80-54-138-136-138z"/>
+    </clipPath>
+    <clipPath id="flag">
+      <circle cx="480" cy="206" r="54"/>
+    </clipPath>
+  </defs>
+
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <rect width="960" height="540" fill="url(#glow)"/>
+
+  <!-- Sweeping Verbodrome sky tracks -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-linecap="round">
+    <path d="M-40 430 Q 480 260 1000 430" stroke-width="18"/>
+    <path d="M-40 474 Q 480 318 1000 474" stroke-width="10"/>
+    <circle cx="480" cy="235" r="215" stroke-width="4" stroke-dasharray="14 14"/>
+  </g>
+
+  <!-- Soft clouds -->
+  <g fill="#ffffff" fill-opacity="0.22">
+    <circle cx="155" cy="395" r="46"/><circle cx="205" cy="380" r="58"/><circle cx="258" cy="398" r="40"/>
+    <circle cx="718" cy="148" r="34"/><circle cx="758" cy="136" r="46"/><circle cx="802" cy="152" r="32"/>
+    <circle cx="750" cy="410" r="48"/><circle cx="804" cy="396" r="56"/><circle cx="854" cy="414" r="38"/>
+  </g>
+
+  <!-- Three tense beads along the rainbow arc (présent, passé composé, futur proche) -->
+  <path d="M250 326 Q 480 434 710 326" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="250" cy="326" r="24" fill="#fb7185" stroke="#ffffff" stroke-width="6"/>
+  <circle cx="480" cy="380" r="24" fill="#fde047" stroke="#ffffff" stroke-width="6"/>
+  <circle cx="710" cy="326" r="24" fill="#34d399" stroke="#ffffff" stroke-width="6"/>
+
+  <!-- Hot-air balloon body in French tricolore -->
+  <g clip-path="url(#balloon)">
+    <rect x="344" y="68" width="272" height="314" fill="#ffffff"/>
+    <path d="M344 68h98c-14 96-10 202 10 314H344z" fill="#1d4ed8"/>
+    <path d="M518 68h98v314H508c20-112 24-218 10-314z" fill="#ef4444"/>
+    <path d="M442 68c-14 96-10 202 10 314" fill="none" stroke="#dbeafe" stroke-width="4"/>
+    <path d="M518 68c14 96 10 202-10 314" fill="none" stroke="#fee2e2" stroke-width="4"/>
+  </g>
+  <path d="M480 68c-82 0-136 58-136 138 0 74 48 134 94 176h84c46-42 94-102 94-176 0-80-54-138-136-138z" fill="none" stroke="#ffffff" stroke-width="8"/>
+
+  <!-- Ropes & basket -->
+  <g stroke="#fde68a" stroke-width="5" stroke-linecap="round">
+    <line x1="452" y1="382" x2="458" y2="424"/>
+    <line x1="508" y1="382" x2="502" y2="424"/>
+  </g>
+  <rect x="442" y="422" width="76" height="44" rx="12" fill="#f59e0b" stroke="#ffffff" stroke-width="6"/>
+  <line x1="448" y1="444" x2="512" y2="444" stroke="#fef3c7" stroke-width="4"/>
+
+  <!-- Center French flag badge -->
+  <g clip-path="url(#flag)">
+    <rect x="426" y="152" width="108" height="108" fill="#ffffff"/>
+    <rect x="426" y="152" width="36" height="108" fill="#0055a4"/>
+    <rect x="498" y="152" width="36" height="108" fill="#ef4135"/>
+  </g>
+  <circle cx="480" cy="206" r="54" fill="none" stroke="#ffffff" stroke-width="8"/>
+
+  <!-- Playful sparkles -->
+  <g fill="#fef08a">
+    <path d="M236 144l8 18 18 8-18 8-8 18-8-18-18-8 18-8z"/>
+    <path d="M726 236l6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/>
+    <circle cx="290" cy="222" r="7"/>
+    <circle cx="668" cy="148" r="8"/>
+  </g>
+</svg>

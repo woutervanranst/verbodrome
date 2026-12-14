@@ -461,6 +461,24 @@ mark { color: inherit; }
   .sheet__bar.is-running { animation-duration: var(--ms) !important; }
 }
 
+/* Schoolwijs reading & motion preferences */
+html[data-sw-reduced-motion="true"] *,
+html[data-sw-reduced-motion="true"] *::before,
+html[data-sw-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+}
+html[data-sw-reduced-motion="true"] .sheet__bar.is-running { animation-duration: var(--ms) !important; }
+html[data-sw-reading="large"] { font-size: 118%; }
+html[data-sw-reading="large"] body { line-height: 1.5; }
+html[data-sw-reading="dyslexia"] {
+  --serif: var(--sans);
+  letter-spacing: 0.04em;
+  word-spacing: 0.14em;
+}
+html[data-sw-reading="dyslexia"] body { line-height: 1.6; }
+
 /* ── Inside Schoolwijs ─────────────────────────────────────────────────────
    The player gives the app a part of the screen. The question, the answers, the verdict and the next button fit in it. */
 .app.is-hosted { height: 100vh; height: 100dvh; min-height: 0; }
@@ -485,6 +503,10 @@ mark { color: inherit; }
 @media (min-width: 1600px) and (min-height: 800px) {
   .app.is-hosted { zoom: 1.5; height: calc(100vh / 1.5); }
 }
+
+/* Subtle version label shown in Schoolwijs when `sw.context.app.version` is provided. */
+.picker__version { font-size: 11px; color: var(--ink-2); opacity: 0.6; font-variant-numeric: tabular-nums; margin-left: auto; }
+.sw-version { position: fixed; right: 10px; bottom: 6px; z-index: 2; font-size: 11px; color: var(--ink-2); opacity: 0.55; pointer-events: none; font-variant-numeric: tabular-nums; }
 
 /* The picker that starts from a language and a graad */
 .picker__section > h3 { margin: 0 0 10px; font-weight: 700; font-size: 18px; }

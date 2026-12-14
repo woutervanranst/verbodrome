@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="55%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="48%" r="45%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="flag">
+      <circle cx="480" cy="252" r="78"/>
+    </clipPath>
+  </defs>
+
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <rect width="960" height="540" fill="url(#halo)"/>
+
+  <!-- Three ascending Verbodrome tracks (1e, 2e, 3e graad) -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-30 442 Q 480 232 990 442" stroke="#93c5fd" stroke-opacity="0.22" stroke-width="18"/>
+    <path d="M-30 482 Q 480 288 990 482" stroke="#f87171" stroke-opacity="0.24" stroke-width="12"/>
+    <path d="M-30 516 Q 480 340 990 516" stroke="#ffffff" stroke-opacity="0.14" stroke-width="8"/>
+  </g>
+
+  <!-- Stylized Eiffel Tower silhouette -->
+  <g fill="#0f172a" fill-opacity="0.45" stroke="#93c5fd" stroke-opacity="0.4" stroke-width="4" stroke-linejoin="round">
+    <path d="M480 50 L494 128 L538 290 L618 462 L542 462 Q 480 364 418 462 L342 462 L422 290 L466 128 Z"/>
+  </g>
+  <!-- Eiffel horizontal decks -->
+  <g fill="#dbeafe" fill-opacity="0.32">
+    <rect x="386" y="344" width="188" height="14" rx="7"/>
+    <rect x="424" y="246" width="112" height="12" rx="6"/>
+    <rect x="454" y="138" width="52" height="10" rx="5"/>
+  </g>
+
+  <!-- Outer arena ring -->
+  <circle cx="480" cy="252" r="142" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="4"/>
+  <circle cx="480" cy="252" r="112" fill="none" stroke="#93c5fd" stroke-opacity="0.45" stroke-width="6" stroke-dasharray="28 16"/>
+
+  <!-- Progression markers for 3 degrees -->
+  <circle cx="344" cy="296" r="16" fill="#60a5fa" stroke="#ffffff" stroke-width="5"/>
+  <circle cx="480" cy="110" r="16" fill="#ffffff" stroke="#93c5fd" stroke-width="5"/>
+  <circle cx="616" cy="296" r="16" fill="#ef4444" stroke="#ffffff" stroke-width="5"/>
+
+  <!-- French tricolore medallion -->
+  <g clip-path="url(#flag)">
+    <rect x="402" y="174" width="156" height="156" fill="#ffffff"/>
+    <rect x="402" y="174" width="52" height="156" fill="#0055a4"/>
+    <rect x="506" y="174" width="52" height="156" fill="#ef4135"/>
+  </g>
+  <circle cx="480" cy="252" r="78" fill="none" stroke="#ffffff" stroke-width="10"/>
+
+  <!-- Ground horizon bar -->
+  <rect x="270" y="458" width="420" height="10" rx="5" fill="#ffffff" fill-opacity="0.32"/>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="52%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#1e3a5f"/>
+    </linearGradient>
+    <radialGradient id="goldGlow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="flag">
+      <circle cx="480" cy="258" r="74"/>
+    </clipPath>
+  </defs>
+
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <rect width="960" height="540" fill="url(#goldGlow)"/>
+
+  <!-- Sweeping Verbodrome arena curves -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-40 436 Q 480 250 1000 436" stroke="#fbbf24" stroke-opacity="0.2" stroke-width="18"/>
+    <path d="M-40 478 Q 480 308 1000 478" stroke="#f87171" stroke-opacity="0.22" stroke-width="10"/>
+  </g>
+
+  <!-- Stylized Big Ben clock tower silhouette -->
+  <g fill="#0b1222" fill-opacity="0.58" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="4" stroke-linejoin="round">
+    <path d="M480 42 L512 126 L532 142 L532 162 L554 176 L554 470 L406 470 L406 176 L428 162 L428 142 L448 126 Z"/>
+  </g>
+  <!-- Decorative vertical ribs on lower tower -->
+  <g stroke="#fbbf24" stroke-opacity="0.26" stroke-width="4">
+    <line x1="432" y1="366" x2="432" y2="458"/>
+    <line x1="456" y1="366" x2="456" y2="458"/>
+    <line x1="480" y1="366" x2="480" y2="458"/>
+    <line x1="504" y1="366" x2="504" y2="458"/>
+    <line x1="528" y1="366" x2="528" y2="458"/>
+  </g>
+
+  <!-- Outer golden clock dial & ticks -->
+  <circle cx="480" cy="258" r="126" fill="none" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="8"/>
+  <circle cx="480" cy="258" r="106" fill="none" stroke="#fef3c7" stroke-opacity="0.3" stroke-width="3"/>
+  <g stroke="#fde68a" stroke-width="6" stroke-linecap="round">
+    <line x1="480" y1="138" x2="480" y2="156"/>
+    <line x1="480" y1="360" x2="480" y2="378"/>
+    <line x1="360" y1="258" x2="378" y2="258"/>
+    <line x1="582" y1="258" x2="600" y2="258"/>
+    <line x1="395" y1="173" x2="408" y2="186"/>
+    <line x1="552" y1="330" x2="565" y2="343"/>
+    <line x1="565" y1="173" x2="552" y2="186"/>
+    <line x1="408" y1="330" x2="395" y2="343"/>
+  </g>
+
+  <!-- Union Jack medallion -->
+  <g clip-path="url(#flag)">
+    <rect x="406" y="184" width="148" height="148" fill="#012169"/>
+    <path stroke="#ffffff" stroke-width="28" d="M406 184 L554 332 M554 184 L406 332"/>
+    <path stroke="#c8102e" stroke-width="10" d="M406 184 L554 332 M554 184 L406 332"/>
+    <path stroke="#ffffff" stroke-width="44" d="M480 184 V332 M406 258 H554"/>
+    <path stroke="#c8102e" stroke-width="24" d="M480 184 V332 M406 258 H554"/>
+  </g>
+  <circle cx="480" cy="258" r="74" fill="none" stroke="#ffffff" stroke-width="10"/>
+
+  <!-- Clock-hand accents flanking the dial (tenses in time) -->
+  <circle cx="290" cy="258" r="14" fill="#fbbf24" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="670" cy="258" r="14" fill="#ef4444" stroke="#ffffff" stroke-width="4"/>
+
+  <rect x="276" y="466" width="408" height="10" rx="5" fill="#fde68a" fill-opacity="0.4"/>
+</svg>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHost } from '../../schoolwijs/host';
 import { buildManifest } from '../../schoolwijs/manifest';
-import type { Session } from '../../schoolwijs/sdk';
+import type { Context, ExploreTarget, Preferences, Session } from '../../schoolwijs/sdk';
 import type { KeyValue } from '../../src/storage/local';
 import type { Asked } from '../../src/trainer/coach';
 import { questionFor } from '../../src/trainer/question';
@@ -15,19 +15,39 @@ function memory(): KeyValue {
 }
 
 /** A player that keeps what the app reports, and refuses everything when it is `broken`. */
-function player(count: number, broken = false) {
+function player(count: number, broken = false, contextOver: Partial<Context> = {}) {
   const calls: [string, unknown][] = [];
+  const listeners = new Map<string, Set<(value: unknown) => void>>();
   const report = (name: string) => (input: unknown) => {
     calls.push([name, input]);
     return broken ? Promise.reject(new Error('UNAVAILABLE')) : Promise.resolve();
   };
   const session: Session = {
-    context: { mode: 'learner', assignment: null, subject: null, settings: { count } },
-    ready: () => {}, on: () => () => {}, choose: () => Promise.resolve(),
+    context: {
+      mode: 'learner',
+      assignment: null,
+      subject: null,
+      variant: 'werkwoordstrainer-fr-secundair',
+      app: { id: 'werkwoordstrainer', version: '4' },
+      settings: { count },
+      ...contextOver,
+    },
+    ready: () => {},
+    on: (event, handler) => {
+      const set = listeners.get(event) ?? new Set();
+      set.add(handler as (value: unknown) => void);
+      listeners.set(event, set);
+      return () => set.delete(handler as (value: unknown) => void);
+    },
+    choose: () => Promise.resolve(),
     progress: (done, total) => void calls.push(['progress', [done, total]]),
     evidence: { answer: report('answer'), milestone: report('milestone'), complete: report('complete') },
+    explore: { offer: offer => void calls.push(['explore.offer', offer]) },
   };
-  return { session, calls, of: (name: string) => calls.filter(call => call[0] === name).map(call => call[1]) };
+  const emit = (event: 'preferences' | 'explore', value: Preferences | ExploreTarget) => {
+    for (const handler of listeners.get(event) ?? []) handler(value);
+  };
+  return { session, calls, emit, of: (name: string) => calls.filter(call => call[0] === name).map(call => call[1]) };
 }
 
 const ask = (verb = 'parler', tense = 'indicative.perfect'): Asked =>
@@ -59,11 +79,34 @@ describe('a round on Schoolwijs', () => {
     }
   });
 
-  it('sends no skill for a tense that is not taught at school, because Schoolwijs does not know it', () => {
-    const { session, of } = player(20);
-    const asked = ask('parler', 'subjunctive.imperfect');
+  it('sends no skill for a tense outside the active variant', () => {
+    const { session, of } = player(20, false, { variant: 'werkwoordstrainer-fr-lager' });
+    const asked = ask('parler', 'indicative.imperfect');
     createHost(session, memory()).answered(asked, right(asked));
     expect(of('answer')[0]).not.toHaveProperty('skills');
+  });
+
+  it('disables auto-advance on a classroom digibord and exposes app version & class grade level', () => {
+    const { session } = player(20, false, { mode: 'classroom', class: { grade: 's3' } });
+    const host = createHost(session, memory());
+    expect(host.autoAdvance).toBe(false);
+    expect(host.version).toBe('4');
+    expect(host.initialLevel).toBe('g2');
+  });
+
+  it('offers variant skills, levels and screen states for Schoolwijs Verkennen', () => {
+    const { session, of, emit } = player(20, false, { variant: 'werkwoordstrainer-fr-lager' });
+    const host = createHost(session, memory());
+    host.offerExplore();
+    const offer = of('explore.offer')[0] as { skills: string[]; levels: { id: string }[]; states: { id: string }[] };
+    expect(offer.skills).toEqual(['fr-indicative-perfect', 'fr-indicative-present', 'fr-indicative-near_future']);
+    expect(offer.levels.map(l => l.id)).toEqual(['lager']);
+    expect(offer.states.map(s => s.id)).toContain('wrong');
+
+    const received: ExploreTarget[] = [];
+    host.onExplore(target => received.push(target));
+    emit('explore', { state: 'wrong' });
+    expect(received).toEqual([{ state: 'wrong' }]);
   });
 
   it('ends after the last question, and completes once', async () => {

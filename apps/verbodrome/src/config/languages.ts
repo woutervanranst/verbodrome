@@ -48,10 +48,10 @@ const fr: LanguageDef = {
   accentKeys: ['é', 'è', 'ê', 'ë', 'à', 'â', 'î', 'ï', 'ô', 'û', 'ù', 'ç', 'œ'],
   startLevel: 'g1',
   tenseLevels: {
-    lager: ['indicative.present'],
-    g1: ['imperative.present', 'indicative.near_future', 'indicative.recent_past', 'indicative.perfect', 'indicative.imperfect'],
-    g2: ['indicative.future', 'conditional.present', 'indicative.pluperfect', 'gerund.present', 'participle.present'],
-    g3: ['subjunctive.present', 'conditional.past', 'indicative.future_perfect', 'indicative.simple_past'],
+    lager: ['indicative.present', 'indicative.perfect', 'indicative.near_future'],
+    g1: ['imperative.present', 'indicative.recent_past', 'indicative.imperfect'],
+    g2: ['indicative.future', 'conditional.present', 'indicative.pluperfect'],
+    g3: ['subjunctive.present', 'conditional.past', 'gerund.present', 'participle.present', 'indicative.future_perfect', 'indicative.simple_past'],
   },
   timeline: [
     ['voorverleden', ['indicative.pluperfect', 'indicative.past_anterior', 'subjunctive.pluperfect']],
@@ -78,9 +78,9 @@ const en: LanguageDef = {
   accentKeys: [], typingHint: 'Engels heeft geen accenten.',
   startLevel: 'g1',
   tenseLevels: {
-    g1: ['indicative.present', 'indicative.present_progressive', 'indicative.past', 'indicative.future', 'imperative.present'],
-    g2: ['indicative.perfect', 'indicative.past_progressive', 'conditional.present', 'infinitive.present', 'participle.present', 'participle.past'],
-    g3: ['indicative.pluperfect', 'indicative.future_perfect', 'indicative.perfect_progressive', 'indicative.future_progressive', 'conditional.past'],
+    g1: ['indicative.present', 'indicative.present_progressive', 'indicative.past', 'indicative.future', 'imperative.present', 'infinitive.present'],
+    g2: ['indicative.perfect', 'indicative.perfect_progressive', 'indicative.past_progressive', 'indicative.pluperfect', 'conditional.present', 'participle.present', 'participle.past'],
+    g3: ['indicative.future_perfect', 'indicative.future_progressive', 'conditional.past'],
   },
   models: { '': 'walk' },
   lowercaseLabels: true,
@@ -147,8 +147,8 @@ const de: LanguageDef = {
   accentKeys: ['ä', 'ö', 'ü', 'ß'],
   startLevel: 'g2',
   tenseLevels: {
-    g2: ['indicative.present', 'indicative.perfect', 'indicative.past', 'imperative.present', 'infinitive.present', 'participle.past'],
-    g3: ['indicative.future', 'indicative.pluperfect', 'conditional.present', 'subjunctive.past'],
+    g2: ['indicative.present', 'indicative.perfect', 'indicative.future', 'imperative.present', 'infinitive.present', 'participle.past'],
+    g3: ['indicative.past', 'indicative.pluperfect', 'conditional.present', 'subjunctive.past'],
   },
   models: { n: 'machen' },
   auxiliaries: ['haben', 'sein'],
