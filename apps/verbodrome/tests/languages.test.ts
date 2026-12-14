@@ -209,25 +209,35 @@ describe('Dutch prompts in the other languages', () => {
     const imperfect = questionFor(italian, { verb: 'parlare', tense: 'indicative.imperfect', slot: '1s' })!;
     const ambiguity = [`„ik sprak” is ook de vertaling van het passato remoto (${mark('io parlai')}). Daarom staat de tijd bij de vraag.`, remoto];
     // An ambiguous sentence is explained whatever the wrong answer was.
-    expect(feedbackNotes(imperfect, answer('io parlavvo', 'spelling'))).toEqual({ ambiguity, tense: [], answered: null });
+    expect(feedbackNotes(imperfect, answer('io parlavvo', 'spelling'))).toEqual({ ambiguity, tense: [], answered: null, alike: null });
     // An answer in another tense always says which tense it is, then what the engine notes about it.
     expect(feedbackNotes(imperfect, answer('io ho parlato', 'tense:indicative.perfect'))).toEqual({
       ambiguity, tense: [],
       answered: 'Je gaf het passato prossimo. In Noord-Italië en in de spreektaal vervangt het passato prossimo het passato remoto.',
+      alike: null,
     });
     // The engine's note is not repeated when the ambiguity gives it: answered with the very tense that shares the sentence.
     expect(feedbackNotes(imperfect, answer('io parlai', 'tense:indicative.simple_past')))
-      .toEqual({ ambiguity, tense: [], answered: 'Je gaf het passato remoto.' });
+      .toEqual({ ambiguity, tense: [], answered: 'Je gaf het passato remoto.', alike: null });
     // A tense the engine notes nothing about is named all the same.
     expect(feedbackNotes(imperfect, answer('io parlo', 'tense:indicative.present')).answered)
       .toBe('Je gaf het presente.');
     // A clear sentence has no ambiguity to explain: only the note about the tense itself, if there is one.
     const future = questionFor(italian, { verb: 'parlare', tense: 'indicative.future', slot: '1s' })!;
     expect(feedbackNotes(future, answer('io parlerà', 'person')))
-      .toEqual({ ambiguity: [], tense: ['De toekomende tijd drukt ook een vermoeden uit (sarà vero).'], answered: null });
+      .toEqual({ ambiguity: [], tense: ['De toekomende tijd drukt ook een vermoeden uit (sarà vero).'], answered: null, alike: null });
     const present = questionFor({ ...italian, tenses: ['indicative.present'] }, { verb: 'parlare', tense: 'indicative.present', slot: '1s' })!;
     expect(feedbackNotes(present, answer('io parlai', 'tense:indicative.simple_past')))
-      .toEqual({ ambiguity: [], tense: [], answered: `Je gaf het passato remoto. ${remoto}` });
+      .toEqual({ ambiguity: [], tense: [], answered: `Je gaf het passato remoto. ${remoto}`, alike: null });
+  });
+});
+
+describe('the feedback about an answer that sounds like the right one', () => {
+  it('says so for a French answer that sounds the same, and not for one that does not', () => {
+    const question = questionFor({ language: 'fr', verbs: ['parler'], tenses: ['indicative.present'] }, { verb: 'parler', tense: 'indicative.present', slot: '1s' })!;
+    const answer = (text: string) => ({ text, correct: false, label: '', nl: null, person: null, kind: 'person' });
+    expect(plain(feedbackNotes(question, answer('je parles')).alike!)).toMatch(/^Klinkt hetzelfde als je parle/);
+    expect(feedbackNotes(question, answer('je parlons')).alike).toBeNull();
   });
 });
 

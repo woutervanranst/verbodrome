@@ -1,10 +1,12 @@
 import { named, tenseById } from '../config/tenses';
+import { formAt, verbForms } from './forms';
 import { TENSE } from './kinds';
 import { tenseNote } from './prompt';
 import { mark } from './rich';
 import type { Marked } from './rich';
 import { categoryOf } from './question';
 import type { Option, Question } from './question';
+import { soundNote } from './sound';
 
 /** What the feedback says, after a wrong answer, about the tenses involved. Each note has one place, so a learner sees what it belongs to. */
 export interface FeedbackNotes {
@@ -21,6 +23,8 @@ export interface FeedbackNotes {
    * already given with the ambiguity. Null when the answer was no form of another tense.
    */
   readonly answered: string | null;
+  /** That the answer sounds like the right one, what is not heard, and how to tell them apart. Null when it does not. */
+  readonly alike: Marked | null;
 }
 
 /**
@@ -41,14 +45,16 @@ export function feedbackNotes(question: Question, picked: Option): FeedbackNotes
     ? [`Je gaf ${named(instead)}.`, note && !alreadySaid.includes(note) ? note : null]
       .filter(Boolean).join(' ')
     : null;
+  const target = formAt(verbForms(question.verb), question.tense.id, question.slot);
+  const alike = target ? soundNote(question.verb.language, picked.text, target) : null;
   const sharedVerbs = question.verbTwins.length
     ? [`„${question.prompt}” kan ook ${question.verbTwins.map(mark).join(' of ')} zijn. Daarom staat het werkwoord bij de vraag.`]
     : [];
   if (!question.twins.length) {
-    return { ambiguity: sharedVerbs, tense: unique([question.note]), answered: answered(sharedVerbs) };
+    return { ambiguity: sharedVerbs, tense: unique([question.note]), answered: answered(sharedVerbs), alike };
   }
   const shared = question.twins.map(twin =>
     `„${question.prompt}” is ook de vertaling van ${twin.named} (${mark(twin.text)}). Daarom staat de tijd bij de vraag.`);
   const ambiguity = unique([...sharedVerbs, ...shared, question.note, ...question.twins.map(twin => twin.note)]);
-  return { ambiguity, tense: [], answered: answered(ambiguity) };
+  return { ambiguity, tense: [], answered: answered(ambiguity), alike };
 }

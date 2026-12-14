@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { formAt, verbForms } from '../src/trainer/forms';
+import { plain } from '../src/trainer/rich';
+import { soundNote, soundsAlike } from '../src/trainer/sound';
+
+const at = (lemma: string, tense: string, slot: string) => formAt(verbForms({ language: 'fr', lemma }), tense, slot)!;
+const ear = (lemma: string, tense: string, slot: string, wrong: string) => soundsAlike('fr', wrong, at(lemma, tense, slot))?.ear ?? null;
+
+describe('French answers that sound like the right one', () => {
+  it('hears silent endings and the é sound as the same', () => {
+    expect(ear('parler', 'indicative.present', '1s', 'je parles')).toBe('native');
+    expect(ear('parler', 'indicative.present', '1s', 'je parlent')).toBe('native');
+    expect(ear('parler', 'indicative.present', '3p', 'ils parle')).toBe('native');
+    expect(ear('parler', 'indicative.present', '2p', 'vous parlé')).toBe('native');
+    expect(ear('parler', 'indicative.present', '2p', 'vous parler')).toBe('native');
+    expect(ear('parler', 'indicative.perfect', '1s', "j'ai parlez")).toBe('native');
+    expect(ear('parler', 'indicative.perfect', '1s', "j'ai parlée")).toBe('native');
+    expect(ear('finir', 'indicative.present', '3s', 'il finis')).toBe('native');
+    expect(ear('finir', 'indicative.present', '3s', 'il fini')).toBe('native');
+    expect(ear('prendre', 'indicative.present', '3s', 'il prends')).toBe('native');
+    expect(ear('venir', 'indicative.present', '1s', 'je vient')).toBe('native');
+    expect(ear('pouvoir', 'indicative.present', '1s', 'je peut')).toBe('native');
+    expect(ear('parler', 'indicative.imperfect', '1s', 'je parlait')).toBe('native');
+    expect(ear('parler', 'indicative.imperfect', '1s', 'je parlaient')).toBe('native');
+    expect(ear('parler', 'subjunctive.imperfect', '3s', "qu'il parlat")).toBe('native');
+  });
+
+  it('hears -ai and -ais as the same only with a Flemish ear', () => {
+    expect(ear('parler', 'indicative.imperfect', '1s', 'je parlai')).toBe('flemish');
+    expect(ear('parler', 'indicative.future', '1s', 'je parlerais')).toBe('flemish');
+    expect(ear('parler', 'conditional.present', '1s', 'je parlerai')).toBe('flemish');
+  });
+
+  it('never claims a false sound-alike', () => {
+    expect(ear('sentir', 'indicative.present', '3s', 'il se')).toBeNull();
+    expect(ear('sentir', 'indicative.present', '3s', 'il ses')).toBeNull();
+    expect(ear('venir', 'indicative.present', '3s', 'il vie')).toBeNull();
+    expect(ear('tenir', 'indicative.present', '3s', 'il tie')).toBeNull();
+    expect(ear('parler', 'indicative.present', '1s', 'je parlé')).toBeNull();
+    expect(ear('parler', 'participle.past', '-', 'parlais')).toBeNull();
+    // é and ais do not chain through ai.
+    expect(ear('parler', 'indicative.imperfect', '1s', 'je parlé')).toBeNull();
+    expect(ear('parler', 'indicative.perfect', '1s', "j'ai parlait")).toBeNull();
+    expect(ear('parler', 'indicative.perfect', '1s', 'je parlais')).toBeNull();
+    expect(ear('aimer', 'indicative.present', '3s', 'ils aiment')).toBeNull();
+    // The right answer itself is no mistake.
+    expect(ear('parler', 'indicative.present', '1s', 'je parle')).toBeNull();
+  });
+
+  it('reads typed text and imperatives the way the cards are written', () => {
+    expect(ear('parler', 'indicative.perfect', '1s', 'J’ai  Parler')).toBe('native');
+    expect(ear('parler', 'imperative.present', '2p', 'parlé !')).toBe('native');
+    expect(ear('parler', 'imperative.present', '2p', 'parlé')).toBe('native');
+  });
+
+  it('knows no sound-alikes in Latin', () => {
+    const amare = verbForms({ language: 'la', lemma: 'amare' });
+    expect(soundsAlike('la', 'amas', amare.all[0]!)).toBeNull();
+  });
+
+  it('says what is not heard, and the tip', () => {
+    expect(plain(soundNote('fr', 'je parles', at('parler', 'indicative.present', '1s'))!))
+      .toBe('Klinkt hetzelfde als je parle: -e, -es en -ent achteraan hoor je niet. Je en il krijgen -e, tu -es, ils -ent.');
+    expect(plain(soundNote('fr', 'je parlai', at('parler', 'indicative.imperfect', '1s'))!)).toMatch(/^Klinkt voor ons oor hetzelfde als je parlais: /);
+    expect(soundNote('fr', 'je parlons', at('parler', 'indicative.present', '1s'))).toBeNull();
+  });
+});

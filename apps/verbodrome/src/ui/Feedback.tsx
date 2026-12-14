@@ -32,7 +32,7 @@ function Marked({ parts, className }: { parts: [string, string, string]; classNa
   return <>{parts[0]}{parts[1] && <mark className={className}>{parts[1]}</mark>}{parts[2]}</>;
 }
 
-const NO_NOTES: FeedbackNotes = { ambiguity: [], tense: [], answered: null };
+const NO_NOTES: FeedbackNotes = { ambiguity: [], tense: [], answered: null, alike: null };
 
 /** The tense laid out like a classic table: singular left, plural right. */
 function tableRows(forms: readonly Form[]): (Form | null)[][] {
