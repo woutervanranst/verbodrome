@@ -9,4 +9,6 @@ export const APP = {
   autoAdvanceMs: 1800,
   /** XP for a right answer is multiplied by this when it was typed instead of picked. */
   typedXpFactor: 1.5,
+  /** Share of the wrong cards that sound like the right answer, when there are such forms; 0 turns it off. */
+  alikeShare: 1 / 3,
 } as const;
