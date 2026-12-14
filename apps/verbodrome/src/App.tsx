@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { sanitizeForVariant } from '../schoolwijs/assignment';
+import { applyPreferences } from '../schoolwijs/host';
 import type { Host } from '../schoolwijs/host';
+import { skillKey } from '../schoolwijs/keys';
+import type { ExploreTarget } from '../schoolwijs/sdk';
+import { variantAllowedVerbs, variantSchoolTenses } from '../schoolwijs/variants';
 import { APP } from './config/app';
 import { pickBackground } from './config/backgrounds';
 import type { Background } from './config/backgrounds';
 import { languageDef } from './config/languages';
 import type { Lang } from './config/languages';
 import { levelDef } from './config/levels';
+import type { Level } from './config/levels';
 import { setOwnVerbs } from './config/verbs';
 import type { OwnVerb } from './config/verbs';
 import { EMPTY_HISTORY, nextQuestion, recall, record } from './trainer/coach';
@@ -13,7 +19,7 @@ import type { Asked, History, Recall } from './trainer/coach';
 import type { Option, Selection } from './trainer/question';
 import { applyAnswer } from './trainer/score';
 import type { Stats } from './trainer/score';
-import { defaultLevel, sanitize, selectionForLevel, selectionLevel } from './trainer/selection';
+import { defaultLevel, sanitize, selectionForLevel, selectionLevel, verbsForLevel } from './trainer/selection';
 import { classify } from './trainer/typed';
 import { createStore } from './storage/store';
 import type { AnswerMode, Settings, Theme } from './storage/store';
@@ -42,22 +48,46 @@ function routeName(selection: Selection): string {
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
 /** What a language starts from: what the learner chose there before, else its default level. */
-const selectionOf = (settings: Settings, language: Lang): Selection =>
-  sanitize(language, settings.selections[language]) ?? selectionForLevel(language, defaultLevel(language));
+const selectionOf = (settings: Settings, language: Lang, host: Host | null): Selection =>
+  host
+    ? sanitizeForVariant(host.variant, settings.selections[language]) ?? selectionForLevel(language, host.initialLevel)
+    : sanitize(language, settings.selections[language]) ?? selectionForLevel(language, defaultLevel(language));
+
+/** Builds a selection matching a Schoolwijs Verkennen target (skill or level). */
+function exploreSelection(host: Host, target: ExploreTarget, fallback: Selection): Selection {
+  const { variant, language } = host;
+  if (target.skill) {
+    const tense = variantSchoolTenses(variant).find(item => skillKey(language, item.id) === target.skill);
+    if (tense) {
+      const level = tense.level === 'extra' ? variant.defaultLevel : tense.level;
+      const byLevel: Selection = { language, tenses: [tense.id], verbs: verbsForLevel(language, level) };
+      return nextQuestion(EMPTY_HISTORY, byLevel, null, Math.random, APP.optionCount)
+        ? byLevel
+        : { language, tenses: [tense.id], verbs: variantAllowedVerbs(variant).map(verb => verb.lemma) };
+    }
+  }
+  if (target.level && variant.levels.includes(target.level as Level)) {
+    return selectionForLevel(language, target.level as Level);
+  }
+  return fallback;
+}
 
 /** `host` is the Schoolwijs player around the app; null on the website. */
 export function App({ host }: { readonly host: Host | null }) {
   const [settings, setSettings] = useState<Settings>(() => {
     const stored = store.loadSettings();
-    // Free practice on Schoolwijs starts with the subject the app was opened under.
-    return host?.language && !host.assignment() ? { ...stored, language: host.language } : stored;
+    // Free practice on Schoolwijs starts with the active variant's language.
+    return host && !host.assignment() ? { ...stored, language: host.language } : stored;
   });
   // What a teacher assigned goes before the learner's own choices, and never replaces them.
   const [assignment] = useState(() => host?.assignment() ?? null);
+  const [exploreMode, setExploreMode] = useState<AnswerMode | null>(null);
   const language = assignment?.selection.language ?? settings.language;
-  const mode = assignment?.mode ?? settings.mode;
+  const mode = exploreMode ?? assignment?.mode ?? settings.mode;
   const { theme } = settings;
-  const [selection, setSelection] = useState<Selection>(() => assignment?.selection ?? selectionOf(settings, language));
+  const [selection, setSelection] = useState<Selection>(() => assignment?.selection ?? selectionOf(settings, language, host));
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
   const [history, setHistory] = useState<History>(() => store.loadHistory(language));
   // The auto-advance timer outlives a render, so it reads the latest history from a ref.
   const historyRef = useRef(history);
@@ -102,7 +132,48 @@ export function App({ host }: { readonly host: Host | null }) {
     setAdvancing(false);
   }, []);
 
-  useEffect(() => host?.onPause(stopAdvance), [host, stopAdvance]);
+  useEffect(() => host?.onPreferences(applyPreferences), [host]);
+
+  useEffect(() => {
+    if (!host) return;
+    host.offerExplore();
+    return host.onExplore(target => {
+      stopAdvance();
+      const nextSelection = exploreSelection(host, target, selectionRef.current);
+      if (nextSelection !== selectionRef.current) {
+        selectionRef.current = nextSelection;
+        setSelection(nextSelection);
+      }
+      if (target.state === 'picker') {
+        setFinished(false);
+        setAnswer(null);
+        setTableOpen(false);
+        setPickerOpen(true);
+        return;
+      }
+      if (target.state === 'done') {
+        setPickerOpen(false);
+        setAnswer(null);
+        setTableOpen(false);
+        setFinished(true);
+        return;
+      }
+      if (target.state === 'cards' || target.state === 'typing') setExploreMode(target.state);
+      const nextAsked = nextQuestion(historyRef.current, nextSelection, null, Math.random, APP.optionCount);
+      setAsked(nextAsked);
+      setRound(value => value + 1);
+      setFinished(false);
+      setPickerOpen(false);
+      setTableOpen(false);
+      if (target.state === 'wrong') {
+        const wrong = nextAsked?.question.options.find(option => !option.correct) ?? null;
+        setNote(null);
+        setAnswer(wrong);
+      } else {
+        setAnswer(null);
+      }
+    });
+  }, [host, stopAdvance]);
 
   const next = useCallback(() => {
     stopAdvance();
@@ -132,8 +203,8 @@ export function App({ host }: { readonly host: Host | null }) {
     store.saveProgress(language, result);
     setVerdict(cheer());
     setGain(result.gain ? { amount: result.gain, key: Date.now() } : null);
-    // A repeat is never rushed: the learner reads the comparison and moves on when ready.
-    if (option.correct && APP.autoAdvance && !asked.review) {
+    // A repeat is never rushed, and on the interactive whiteboard (`classroom`) the teacher always controls the pace.
+    if (option.correct && APP.autoAdvance && (host?.autoAdvance ?? true) && !asked.review) {
       setAdvancing(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(next, APP.autoAdvanceMs);
@@ -183,6 +254,7 @@ export function App({ host }: { readonly host: Host | null }) {
 
   const confirmSelection = (chosen: Selection, chosenMode: AnswerMode) => {
     stopAdvance();
+    setExploreMode(null);
     const switched = chosen.language !== language;
     // Results are kept per language: another language brings its own log and score.
     const log = switched ? store.loadHistory(chosen.language) : historyRef.current;
@@ -252,13 +324,18 @@ export function App({ host }: { readonly host: Host | null }) {
 
       {background && !overlay && <SceneInfo background={background} />}
 
+      {host?.version && !overlay && (
+        <span className="sw-version" aria-hidden="true">{host.version.startsWith('v') ? host.version : `v${host.version}`}</span>
+      )}
+
       {reportOpen && (
         <Report history={history} selection={selection} stats={stats} onClose={closeReport} onReset={resetResults} />
       )}
 
       {pickerOpen && (
         <Picker initial={selection} initialMode={mode} compact={host !== null}
-          selectionOf={lang => lang === language ? selection : selectionOf(settings, lang)}
+          lockedLanguage={host !== null} allowedLevels={host?.variant.levels} version={host?.version}
+          selectionOf={lang => lang === language ? selection : selectionOf(settings, lang, host)}
           progressOf={lang => lang === language ? stats : store.loadProgress(lang)}
           own={settings.own} onOwnChange={changeOwn}
           onConfirm={confirmSelection} onCancel={settings.welcomed && !host ? () => setPickerOpen(false) : undefined} />

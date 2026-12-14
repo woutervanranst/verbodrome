@@ -35,6 +35,12 @@ describe('milestones', () => {
     expect(play(times(10, right({ tense: 'indicative.future' }))).earned).toEqual([]);
   });
 
+  it('respects variant-specific mastery tenses', () => {
+    const primaryOnly = ['indicative.present', 'indicative.perfect', 'indicative.near_future'];
+    expect(play(times(10, right({ tense: 'indicative.imperfect', masteryTenses: primaryOnly }))).earned).toEqual([]);
+    expect(play(times(10, right({ tense: 'indicative.near_future', masteryTenses: primaryOnly }))).earned).toEqual(['fr-indicative-near_future']);
+  });
+
   it('gives one for a missed question that was put right', () => {
     expect(play([right({ cleared: true })]).earned).toEqual(['fr-fixed']);
   });

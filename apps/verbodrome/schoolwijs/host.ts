@@ -1,20 +1,43 @@
 import type { Lang } from '../src/config/languages';
+import { levelDef } from '../src/config/levels';
+import type { Level } from '../src/config/levels';
 import { read, write } from '../src/storage/local';
 import type { KeyValue } from '../src/storage/local';
 import { createStore } from '../src/storage/store';
 import type { Asked } from '../src/trainer/coach';
 import type { Option } from '../src/trainer/question';
-import { assignmentOf, openingLanguage, roundLength } from './assignment';
+import { assignmentOf, roundLength } from './assignment';
 import type { Assignment } from './assignment';
 import { errorTypeOf, skillKey } from './keys';
 import { afterAnswer, afterRound, parseMilestones } from './milestones';
-import type { Session } from './sdk';
+import type { Context, ExploreOption, ExploreTarget, Preferences, Session } from './sdk';
 import { makeRoom, MILESTONES_KEY } from './storage';
+import { initialLevelOf, resolveVariant, variantMasteryTenses, variantSkillKeys } from './variants';
+import type { VariantDef } from './variants';
 
-/** The Schoolwijs player around the app: it assigns, and gets every answer of a round. */
+/** Screen states a teacher or reviewer can jump to in Schoolwijs Verkennen mode. */
+export const EXPLORE_STATES: readonly ExploreOption[] = [
+  { id: 'picker', label: 'Keuzescherm' },
+  { id: 'cards', label: 'Oefenen (multiple choice)' },
+  { id: 'typing', label: 'Oefenen (typen)' },
+  { id: 'wrong', label: 'Fout antwoord + uitleg' },
+  { id: 'done', label: 'Eindscherm' },
+];
+
+/** The Schoolwijs player around the app: it resolves the active variant, assigns, and gets every answer of a round. */
 export interface Host {
-  /** The language to open with, or null when the pupil's own choice counts. */
-  readonly language: Lang | null;
+  /** The active Schoolwijs variant (locks language, levels, skills and milestones). */
+  readonly variant: VariantDef;
+  /** The language of the active variant. */
+  readonly language: Lang;
+  /** The initial level inside the variant (uses class.grade when it fits). */
+  readonly initialLevel: Level;
+  /** The Schoolwijs session mode. */
+  readonly mode: Context['mode'];
+  /** App version from Schoolwijs context, shown subtly on the start screen. */
+  readonly version: string | null;
+  /** Disabled on the interactive whiteboard (`classroom`) so the teacher controls the pace. */
+  readonly autoAdvance: boolean;
   /** Null when the pupil practises freely. The language must be loaded. */
   assignment(): Assignment | null;
   /** Report an answer. Call it after the answer is saved. */
@@ -23,11 +46,25 @@ export interface Host {
   score(): { readonly right: number; readonly total: number };
   /** Schoolwijs shows the result after this. */
   finish(): Promise<void>;
-  onPause(handler: () => void): () => void;
+  /** Announce the variant's skills, levels and screen states to Schoolwijs Verkennen. */
+  offerExplore(): void;
+  onExplore(handler: (target: ExploreTarget) => void): () => void;
+  onPreferences(handler: (preferences: Preferences) => void): () => void;
 }
 
 const MAX_ITEM = 64;
 const MAX_TEXT = 200;
+
+/** Reflects Schoolwijs reading and motion preferences on `<html>` so CSS can react immediately. */
+export function applyPreferences(preferences: Preferences | null | undefined, root?: HTMLElement | null): void {
+  const target = root ?? (typeof document !== 'undefined' ? document.documentElement : null);
+  if (!target) return;
+  const reading = preferences?.reading;
+  if (reading === 'large' || reading === 'dyslexia') target.dataset.swReading = reading;
+  else delete target.dataset.swReading;
+  if (preferences?.reducedMotion) target.dataset.swReducedMotion = 'true';
+  else delete target.dataset.swReducedMotion;
+}
 
 /** The player, or null when the app runs on its own: on the website, or opened from disk. */
 export async function connect(): Promise<Session | null> {
@@ -39,13 +76,15 @@ export async function connect(): Promise<Session | null> {
   }
 }
 
-export function createHost(session: Session, storage: KeyValue | null): Host {
+export function createHost(session: Session, storage: KeyValue | null, search = ''): Host {
   const { context, evidence } = session;
+  const variant = resolveVariant(context, search);
+  const initialLevel = initialLevelOf(variant, context);
   const total = roundLength(context);
   const store = createStore(storage);
   let milestones = parseMilestones(read(storage, MILESTONES_KEY));
   let done = 0, right = 0;
-  let language: Lang | null = null;
+  let answeredAny = false;
   let completed = false;
   const sent: Promise<unknown>[] = [];
 
@@ -59,23 +98,38 @@ export function createHost(session: Session, storage: KeyValue | null): Host {
   };
 
   return {
-    language: openingLanguage(context),
-    assignment: () => assignmentOf(context),
+    variant,
+    language: variant.language,
+    initialLevel,
+    mode: context.mode,
+    version: context.app?.version ?? null,
+    autoAdvance: context.mode !== 'classroom',
+    assignment: () => assignmentOf(context, variant),
     answered({ question, review }, option) {
       const { verb, tense, slot } = question;
-      language = verb.language;
+      const language = verb.language;
+      answeredAny = true;
       done += 1;
       if (option.correct) right += 1;
+      const key = skillKey(language, tense.id);
+      const declaredSkills = variantSkillKeys(variant);
       send(evidence.answer({
         item: `${language}:${verb.lemma}:${tense.id}:${slot}`.slice(0, MAX_ITEM),
-        ...(tense.level === 'extra' ? {} : { skills: [skillKey(language, tense.id)] }),
+        ...(declaredSkills.has(key) ? { skills: [key] } : {}),
         correct: option.correct,
         response: option.text.slice(0, MAX_TEXT),
         expected: question.correct.slice(0, MAX_TEXT),
         ...(option.correct ? {} : { errorType: errorTypeOf(option.kind) }),
       }));
       session.progress(done, total);
-      reach(afterAnswer(milestones, { language, verb: verb.lemma, tense: tense.id, correct: option.correct, cleared: review?.stage === 1 }));
+      reach(afterAnswer(milestones, {
+        language,
+        verb: verb.lemma,
+        tense: tense.id,
+        correct: option.correct,
+        cleared: review?.stage === 1,
+        masteryTenses: variantMasteryTenses(variant),
+      }));
       if (storage) makeRoom(storage, store);
     },
     isOver: () => done >= total,
@@ -83,11 +137,19 @@ export function createHost(session: Session, storage: KeyValue | null): Host {
     async finish() {
       if (completed) return;
       completed = true;
-      if (language) reach(afterRound(milestones, language, right === total));
+      if (answeredAny) reach(afterRound(milestones, variant.language, right === total));
       await Promise.all(sent);
       send(evidence.complete({ score: right, max: total }));
       await Promise.all(sent);
     },
-    onPause: handler => session.on('pause', handler),
+    offerExplore() {
+      session.explore?.offer({
+        skills: [...variantSkillKeys(variant)],
+        levels: variant.levels.map(id => ({ id, label: levelDef(id).name })),
+        states: EXPLORE_STATES,
+      });
+    },
+    onExplore: handler => session.on('explore', handler),
+    onPreferences: handler => session.on('preferences', handler),
   };
 }

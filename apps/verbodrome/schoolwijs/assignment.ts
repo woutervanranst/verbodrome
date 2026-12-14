@@ -1,14 +1,16 @@
-import { isLang, languageDef, LANGS } from '../src/config/languages';
+import { isLang, languageDef } from '../src/config/languages';
 import type { Lang } from '../src/config/languages';
 import { levelDef } from '../src/config/levels';
-import { setOwnVerbs } from '../src/config/verbs';
+import { ownVerbs, setOwnVerbs } from '../src/config/verbs';
 import type { OwnVerb } from '../src/config/verbs';
 import { tensesOf } from '../src/config/tenses';
 import { parseOwnVerbs } from '../src/storage/store';
 import type { AnswerMode } from '../src/storage/store';
 import type { Selection } from '../src/trainer/question';
-import { defaultLevel, sanitize, selectionForLevel, selectionLevel } from '../src/trainer/selection';
+import { sanitize, selectionForLevel, selectionLevel } from '../src/trainer/selection';
 import type { Choice, Context } from './sdk';
+import { initialLevelOf, resolveVariant, variantAllowedTenses, variantAllowedVerbs } from './variants';
+import type { VariantDef } from './variants';
 
 /** What a teacher assigned: the pupil practises this and has no picker. */
 export interface Assignment {
@@ -42,30 +44,57 @@ const languageOf = (context: Context): Lang | null => {
   return isLang(language) ? language : null;
 };
 
-/** The language to load first. The subject comes before an earlier choice of the teacher. Null when the pupil's own choice counts. */
-export function openingLanguage(context: Context): Lang | null {
-  const subject = LANGS.find(language => languageDef(language).name.toLowerCase() === context.subject) ?? null;
-  return context.assignment ? languageOf(context) ?? subject ?? 'fr' : subject ?? languageOf(context);
+/** Keeps only tenses and verbs permitted inside the given Schoolwijs variant (plus own verbs). */
+export function sanitizeForVariant(variant: VariantDef, stored: unknown): Selection | null {
+  const base = sanitize(variant.language, stored);
+  if (!base) return null;
+  const allowedTenses = new Set(variantAllowedTenses(variant).map(tense => tense.id));
+  const allowedVerbs = new Set([
+    ...variantAllowedVerbs(variant).map(verb => verb.lemma),
+    ...ownVerbs(variant.language).map(verb => verb.lemma),
+  ]);
+  const tenses = base.tenses.filter(id => allowedTenses.has(id));
+  const verbs = base.verbs.filter(lemma => allowedVerbs.has(lemma));
+  return tenses.length && verbs.length ? { language: variant.language, tenses, verbs } : null;
 }
 
-/** What was chosen in a language, with the verbs the teacher added. The language must be loaded. */
-function read(language: Lang, context: Context): Assignment & { readonly own: readonly OwnVerb[] } {
+/** Default selection for a variant, using the class grade when it fits the variant. */
+export function defaultSelectionForVariant(variant: VariantDef, context?: Pick<Context, 'class'>): Selection {
+  const level = context ? initialLevelOf(variant, context) : variant.defaultLevel;
+  return selectionForLevel(variant.language, level);
+}
+
+/** The language to load first for a Schoolwijs context. */
+export function openingLanguage(context: Context, search = ''): Lang {
+  return resolveVariant(context, search).language;
+}
+
+/** What was chosen in a variant, with the verbs the teacher added. The language must be loaded. */
+function read(variant: VariantDef, context: Context): Assignment & { readonly own: readonly OwnVerb[] } {
   const data = dataOf(context), own = parseOwnVerbs(data.own);
-  if (own.length) setOwnVerbs(language, own);
-  return { selection: sanitize(language, data) ?? selectionForLevel(language, defaultLevel(language)), mode: data.mode === 'typing' ? 'typing' : 'cards', own };
+  if (own.length) setOwnVerbs(variant.language, own);
+  return {
+    selection: sanitizeForVariant(variant, data) ?? defaultSelectionForVariant(variant, context),
+    mode: data.mode === 'typing' ? 'typing' : 'cards',
+    own,
+  };
 }
 
 /** Null when the pupil practises freely. */
-export function assignmentOf(context: Context): Assignment | null {
+export function assignmentOf(context: Context, variant = resolveVariant(context)): Assignment | null {
   if (!context.assignment) return null;
-  const { selection, mode } = read(openingLanguage(context)!, context);
+  const { selection, mode } = read(variant, context);
   return { selection, mode };
 }
 
-/** What a teacher who assigns again starts from. Null when they never chose anything in this language. */
-export function earlierChoice(context: Context): ReturnType<typeof read> | null {
+/** What a teacher who assigns again starts from. Null when they never chose anything for this variant's language. */
+export function earlierChoice(context: Context, variant = resolveVariant(context)): ReturnType<typeof read> | null {
   const language = languageOf(context);
-  return language && language === openingLanguage(context) ? read(language, context) : null;
+  if (!language || language !== variant.language) return null;
+  const data = dataOf(context), own = parseOwnVerbs(data.own);
+  if (own.length) setOwnVerbs(variant.language, own);
+  const selection = sanitizeForVariant(variant, data);
+  return selection ? { selection, mode: data.mode === 'typing' ? 'typing' : 'cards', own } : null;
 }
 
 /** How many questions a round has. */

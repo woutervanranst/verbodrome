@@ -18,6 +18,8 @@ export interface Answered {
   readonly correct: boolean;
   /** A missed question that has now been answered right both times it came back. */
   readonly cleared: boolean;
+  /** Tenses eligible for mastery milestones in the active variant. Defaults to the language's default level. */
+  readonly masteryTenses?: readonly string[];
 }
 
 interface Outcome { readonly milestones: Milestones; readonly earned: readonly string[] }
@@ -33,7 +35,7 @@ function reach(milestones: Milestones, ids: readonly string[]): Outcome {
   return { earned, milestones: earned.length ? { ...milestones, reached: [...milestones.reached, ...earned] } : milestones };
 }
 
-export function afterAnswer(before: Milestones, { language, verb, tense, correct, cleared }: Answered): Outcome {
+export function afterAnswer(before: Milestones, { language, verb, tense, correct, cleared, masteryTenses }: Answered): Outcome {
   const ids: string[] = [];
   let { recent, verbs } = before;
 
@@ -45,7 +47,8 @@ export function afterAnswer(before: Milestones, { language, verb, tense, correct
   }
 
   const mastery = skillKey(language, tense);
-  if (tensesForLevel(language, defaultLevel(language)).includes(tense) && !before.reached.includes(mastery)) {
+  const eligible = masteryTenses ?? tensesForLevel(language, defaultLevel(language));
+  if (eligible.includes(tense) && !before.reached.includes(mastery)) {
     const results = ((recent[mastery] ?? '') + (correct ? '1' : '0')).slice(-WINDOW);
     if (results.length === WINDOW && results.replaceAll('0', '').length >= MASTERED) ids.push(mastery);
     recent = { ...recent, [mastery]: results };
