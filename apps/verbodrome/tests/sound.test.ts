@@ -129,6 +129,8 @@ describe('Italian answers that sound like the right one', () => {
   it('hears a stressed last vowel, and a single s that sounds like z', () => {
     expect(it_('parlare', 'indicative.present', '1s', 'io parlò')).toBeNull();
     expect(it_('dire', 'indicative.simple_past', '1s', 'io disi')).toBeNull();
+    expect(it_('essere', 'indicative.simple_past', '1p', 'noi fummmo')).toBeNull();
+    expect(it_('dormire', 'indicative.present', '1s', 'io dormmo')).toBeNull();
   });
 });
 

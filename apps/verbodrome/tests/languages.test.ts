@@ -250,6 +250,7 @@ describe('made-up answers that sound like the right one', () => {
   it('drops the Italian h and a double consonant', () => {
     expect(wrong('it', 'avere', 'indicative.present', '1s')).toContainEqual({ text: 'io o', kind: 'h-missing' });
     expect(wrong('it', 'parlare', 'conditional.present', '3s')).toContainEqual({ text: 'lui parlerebe', kind: 'double-consonant' });
+    expect(wrong('it', 'essere', 'indicative.simple_past', '1p').map(mistake => mistake.text)).not.toContain('noi fummmo');
   });
 
   it('writes a German final d as t and ä as e', () => {

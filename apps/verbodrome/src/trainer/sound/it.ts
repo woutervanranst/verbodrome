@@ -36,7 +36,7 @@ export const ITALIAN: readonly Contrast[] = [
     ...double, spellings: [consonant + consonant, consonant], from: [consonant + consonant], before: VOWEL_BEFORE, after: VOWEL_AFTER,
   })),
   // Both ways at the end of a "we" form: parliamo is also misspelled as parliammo.
-  { ...double, spellings: ['mmo', 'mo'], where: 'end' },
+  { ...double, spellings: ['mmo', 'mo'], where: 'end', before: VOWEL_BEFORE },
   {
     id: 'it.e-grave', spellings: ['è', 'e'], from: ['è'], where: 'word', ear: 'flemish', kind: 'accent-missing',
     explain: `${mark('è')} (is) klinkt open en ${mark('e')} (en) gesloten: een Italiaan hoort dat verschil, wij meestal niet`,
