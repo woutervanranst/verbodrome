@@ -257,6 +257,12 @@ describe('made-up answers that sound like the right one', () => {
     expect(wrong('de', 'werden', 'indicative.present', '3s')).toContainEqual({ text: 'er wirt', kind: 'final-devoicing' });
     expect(wrong('de', 'fahren', 'indicative.present', '3s')).toContainEqual({ text: 'er fehrt', kind: 'umlaut-e' });
   });
+
+  it('writes an English past as the word that sounds the same, or with -t', () => {
+    expect(wrong('en', 'pass', 'indicative.past', '3s')).toEqual(expect.arrayContaining([
+      { text: 'he past', kind: 'sound-word' }, { text: 'he passt', kind: 'ed-t' },
+    ]));
+  });
 });
 
 describe('typical mistakes in the other languages', () => {

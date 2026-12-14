@@ -38,6 +38,8 @@ export const MISTAKES = {
   'umlaut-eu': 'äu en eu verward',
   'ss-sz': 'ss en ß verward',
   'silent-h': 'stomme h vergeten',
+  'ed-t': '-ed als -t geschreven',
+  'sound-word': 'ander woord, zelfde klank',
   spelling: 'spelfout',
 } as const;
 

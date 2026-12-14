@@ -144,3 +144,25 @@ describe('German answers that sound like the right one', () => {
     expect(de('lesen', 'indicative.present', '3s', 'er list')).toBeNull();
   });
 });
+
+describe('English answers that sound like the right one', () => {
+  const en = (lemma: string, tense: string, slot: string, wrong: string) => heard('en', lemma, tense, slot, wrong);
+
+  it('hears -ed as t after a voiceless sound, and words that sound the same', () => {
+    expect(en('pass', 'indicative.past', '3s', 'he passt')).toBe('native');
+    expect(en('pass', 'indicative.past', '3s', 'he past')).toBe('native');
+    expect(en('work', 'indicative.past', '1s', 'I workt')).toBe('native');
+    expect(en('read', 'indicative.past', '1s', 'I red')).toBe('native');
+    expect(en('throw', 'indicative.past', '1s', 'I through')).toBe('native');
+    expect(en('know', 'indicative.past', '1s', 'I new')).toBe('native');
+    expect(en('win', 'indicative.past', '1s', 'I one')).toBe('native');
+  });
+
+  it('hears read in the present, a vowel that loses its silent e, and a voiced s', () => {
+    expect(en('read', 'indicative.present', '1s', 'I red')).toBeNull();
+    expect(en('bake', 'indicative.past', '1s', 'I bakt')).toBeNull();
+    expect(en('use', 'indicative.past', '1s', 'I ust')).toBeNull();
+    // In shed and sped the -ed is no ending.
+    expect(en('shed', 'indicative.past', '1s', 'I sht')).toBeNull();
+  });
+});
