@@ -8,6 +8,12 @@ const at = (lemma: string, tense: string, slot: string) => formAt(verbForms({ la
 const ear = (lemma: string, tense: string, slot: string, wrong: string) => soundsAlike('fr', wrong, at(lemma, tense, slot))?.ear ?? null;
 
 describe('French answers that sound like the right one', () => {
+  it('hears -ient as a nasal outside the third person plural', () => {
+    expect(ear('vivre', 'indicative.present', '3s', 'il vient')).toBeNull();
+    expect(ear('finir', 'indicative.present', '3s', 'il finient')).toBeNull();
+    expect(ear('voir', 'indicative.present', '3p', 'ils voit')).toBe('native');
+  });
+
   it('does not hear -ai as é after c or g, which it would harden', () => {
     expect(ear('manger', 'indicative.perfect', '1s', "j'ai mangai")).toBeNull();
     expect(ear('placer', 'indicative.present', '2p', 'vous placai')).toBeNull();

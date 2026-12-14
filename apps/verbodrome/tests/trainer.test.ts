@@ -239,6 +239,12 @@ describe('sound-alike mistakes', () => {
     expect(made('venir', 'indicative.present', '3s').map(m => m.text).filter(t => /^il vies?$/.test(t))).toEqual([]);
   });
 
+  it('adds -ent after i or u only to a verb in the third person plural', () => {
+    expect(made('finir', 'indicative.present', '3s').map(m => m.text)).not.toContain('il finient');
+    expect(made('partir', 'indicative.perfect', '1s').map(m => m.text)).not.toContain('je suis partient');
+    expect(made('finir', 'indicative.perfect', '3p').map(m => m.text)).not.toContain('ils ont finient');
+  });
+
   it('makes no -ai after c or g: "j\'ai mangai" would not sound like mangé', () => {
     expect(made('manger', 'indicative.perfect', '1s').map(m => m.text)).not.toContain("j'ai mangai");
     expect(made('placer', 'indicative.present', '2p').map(m => m.text)).not.toContain('vous placai');

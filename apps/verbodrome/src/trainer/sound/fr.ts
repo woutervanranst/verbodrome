@@ -34,8 +34,9 @@ const eSound = {
 export const FRENCH: readonly Contrast[] = [
   { ...silentE, from: ['e', 'es'] },
   { ...silentE, from: ['ent'], applies: thirdPlural },
-  { ...silentVowel, from: ['', 'e', 's', 'es', 't'] },
-  { ...silentVowel, from: ['ent'], applies: thirdPlural },
+  // -ent only in the third person plural, both ways, and only on the verb: -ient is a nasal in il vient, il tient.
+  { ...silentVowel, spellings: ['', 'e', 's', 'es', 't'] },
+  { ...silentVowel, applies: thirdPlural, respells: ['finite'] },
   {
     // Not after on (nous parlons), and not in the third person plural, where -ent is silent as a whole.
     id: 'fr.silent-nasal', spellings: ['s', 't', 'd', 'ds'], where: 'end', before: /[aei]n$/, ear: 'native', kind: 'ending',
