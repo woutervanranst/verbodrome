@@ -1,6 +1,7 @@
 import type { Lang } from '../config/languages';
 import { named, tenseById } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
+import { APP } from '../config/app';
 import type { VerbDef } from '../config/verbs';
 import { verbBy } from '../config/verbs';
 import { getSubjects, renderParts } from './engine';
@@ -10,6 +11,7 @@ import { mistakeName, PERSON, TENSE } from './kinds';
 import { formAt, verbForms } from './forms';
 import type { Form, VerbForms } from './forms';
 import { dutchPrompt, tenseNote } from './prompt';
+import { soundsAlike } from './sound';
 
 export interface Selection {
   /** The language that is practised; verbs and tenses are its ids. */
@@ -320,13 +322,21 @@ function build(
   const otherTenses = sameSlot.filter(form => selected.has(form.tense.id)).map(asCandidate);
   const imperative = target.tense.mood === 'imperative';
   const otherPersons = recast(forms, target, (forms.byTense.get(target.tense.id) ?? []).filter(form => form.slot !== target.slot));
-  const errors = mistakes(forms, target).map(asMade);
+  const top = Math.max(...[...selected].map(id => LEVEL_RANK.indexOf(tenseById(verb.language, id)?.level ?? 'extra')));
+  // A made-up card can be a real form of a tense above the pupil's level (noi mangiammo next to noi mangiamo): not those.
+  const withinLevel = (candidate: Candidate): boolean => {
+    const match = real.get(candidate.text);
+    return !match || selected.has(match.tense.id) || LEVEL_RANK.indexOf(match.tense.level) <= top;
+  };
+  const errors = mistakes(forms, target).map(asMade).filter(withinLevel);
 
   const seen = new Set<string>(target.accepted);
   const picked: Candidate[] = [];
-  const take = (pool: readonly Candidate[], count: number): void => {
+  /** Adds up to `count` cards from the pool, in random order, and says how many it added. */
+  const take = (pool: readonly Candidate[], count: number): number => {
+    let taken = 0;
     for (const candidate of shuffle(pool, random)) {
-      if (picked.length >= optionCount - 1 || count <= 0) return;
+      if (picked.length >= optionCount - 1 || taken >= count) break;
       if (seen.has(candidate.text)) continue;
       seen.add(candidate.text);
       // A real form that means the same in Dutch would be a second right answer,
@@ -334,11 +344,22 @@ function build(
       const match = real.get(candidate.text);
       if (match && !showTense && dutchPrompt(verb, match.tense, match.slot) === prompt) continue;
       picked.push(candidate);
-      count--;
+      taken++;
     }
+    return taken;
   };
 
   if (earlier) take([{ text: earlier.text, label: kindLabel(verb.language, earlier.kind), kind: earlier.kind }], 1);
+  // Cards that sound like the right answer, so that hearing it is not enough: real forms of what is practised first,
+  // then made-up spellings, then other tenses up to the highest school level of the selection.
+  const alike = (candidate: Candidate): boolean => soundsAlike(verb.language, candidate.text, target) !== null;
+  const tiers = [
+    recast(forms, target, forms.all.filter(form => form !== target && selected.has(form.tense.id))),
+    errors,
+    recast(forms, target, forms.all.filter(form => !selected.has(form.tense.id) && LEVEL_RANK.indexOf(form.tense.level) <= top)),
+  ];
+  let left = Math.floor(APP.alikeShare * (optionCount - 1));
+  for (const tier of tiers) left -= take(tier.filter(alike), left);
   // A balanced first draw from what the learner is practising, then the rest of it.
   if (imperative) { take(errors, 5); take(otherPersons, 2); take(otherTenses, 2); }
   else { take(otherTenses, 4); take(otherPersons, 3); take(errors, 2); }

@@ -11,6 +11,7 @@ import * as questions from '../src/trainer/question';
 import { askable, inPerson } from '../src/trainer/question';
 import type { Question, Random } from '../src/trainer/question';
 import { plain } from '../src/trainer/rich';
+import { soundsAlike } from '../src/trainer/sound';
 import { rule as markedRule } from '../src/trainer/rules';
 import { applyAnswer } from '../src/trainer/score';
 import * as selections from '../src/trainer/selection';
@@ -220,6 +221,87 @@ describe('wrong answers', () => {
         for (const mistake of mistakes(forms, form)) expect(form.accepted, `${v.lemma} ${form.text}`).not.toContain(mistake.text);
       }
     }
+  });
+});
+
+describe('sound-alike mistakes', () => {
+  const made = (lemma: string, tense: string, slot: string) => { const f = verbForms(lemma); return mistakes(f, formAt(f, tense, slot)!); };
+
+  it('respells the verb the way it sounds', () => {
+    expect(made('parler', 'indicative.present', '2p')).toEqual(expect.arrayContaining([{ text: 'vous parler', kind: 'ending' }]));
+    expect(made('parler', 'indicative.perfect', '1s')).toEqual(expect.arrayContaining([
+      { text: "j'ai parlez", kind: 'ending' }, { text: "j'ai parler", kind: 'infinitive-for-participle' },
+    ]));
+  });
+
+  it('never makes up a respelling that does not sound the same', () => {
+    expect(made('sentir', 'indicative.present', '3s').map(m => m.text)).not.toContain('il se');
+    expect(made('venir', 'indicative.present', '3s').map(m => m.text).filter(t => /^il vies?$/.test(t))).toEqual([]);
+  });
+
+  it('adds -ent after i or u only to a verb in the third person plural', () => {
+    expect(made('finir', 'indicative.present', '3s').map(m => m.text)).not.toContain('il finient');
+    expect(made('partir', 'indicative.perfect', '1s').map(m => m.text)).not.toContain('je suis partient');
+    expect(made('finir', 'indicative.perfect', '3p').map(m => m.text)).not.toContain('ils ont finient');
+  });
+
+  it('makes no -ai after c or g: "j\'ai mangai" would not sound like mangé', () => {
+    expect(made('manger', 'indicative.perfect', '1s').map(m => m.text)).not.toContain("j'ai mangai");
+    expect(made('placer', 'indicative.present', '2p').map(m => m.text)).not.toContain('vous placai');
+  });
+
+  it('lets only a past participle agree: no "vous parlées" or "vous avées parlé"', () => {
+    const texts = [...made('parler', 'indicative.present', '2p'), ...made('parler', 'indicative.perfect', '2p')].map(m => m.text);
+    const agreeing = ['vous parlée', 'vous parlés', 'vous parlées', 'vous avée parlé', 'vous avés parlé', 'vous avées parlé'];
+    expect(texts.filter(t => agreeing.includes(t))).toEqual([]);
+    expect(made('parler', 'indicative.perfect', '1s').map(m => m.text)).toEqual(expect.arrayContaining(["j'ai parlée", "j'ai parlés"]));
+  });
+});
+
+describe('sound-alike cards', () => {
+  const sel = { verbs: ['parler'], tenses: ['indicative.present', 'indicative.imperfect', 'indicative.perfect'] };
+  const seeds = Array.from({ length: 20 }, (_, i) => i + 1);
+  const ask = (tense: string, slot: string, seed: number, choice: Choice = sel) => questionFor(choice, { verb: 'parler', tense, slot }, seeded(seed))!;
+  const wrong = (question: Question) => question.options.filter(option => !option.correct);
+  // Many tenses: other tenses and persons fill most cards unless sound-alikes are put forward.
+  const g2 = () => ({ ...selectionForLevel('g2'), verbs: ['parler'] });
+
+  it('puts three sound-alike cards forward when there are enough', () => {
+    const target = formAt(verbForms('parler'), 'indicative.present', '2p')!;
+    for (const seed of seeds) {
+      expect(wrong(ask('indicative.present', '2p', seed, g2())).filter(option => soundsAlike('fr', option.text, target)).length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('offers every sound-alike real form when there are fewer', () => {
+    for (const seed of seeds) expect(ask('indicative.present', '1s', seed, g2()).options.map(o => o.text)).toEqual(expect.arrayContaining(['je parles', 'je parlent']));
+  });
+
+  it('never adds a hidden tense with the same Dutch sentence', () => {
+    for (const seed of seeds) expect(ask('indicative.imperfect', '1s', seed).options.map(o => o.text)).not.toContain('je parlai');
+  });
+
+  it("stays within the pupil's level", () => {
+    const lager = { ...selectionForLevel('lager'), verbs: ['parler'] };
+    for (const seed of seeds) {
+      expect(ask('indicative.present', '1s', seed, lager).options.filter(o => /passé simple|subjonctif/.test(o.label))).toEqual([]);
+    }
+  });
+
+  it("keeps made-up cards that are real forms within the pupil's level", () => {
+    // At the Italian start level the passato remoto and the condizionale are not taught yet.
+    const selection = { ...selections.selectionForLevel('it', 'g3'), verbs: ['mangiare', 'parlare'] };
+    for (const seed of seeds) {
+      const texts = (verb: string, tense: string) => questions.questionFor(selection, { verb, tense, slot: '1p' }, seeded(seed))!.options.map(option => option.text);
+      expect(texts('mangiare', 'indicative.present')).not.toContain('noi mangiammo');
+      expect(texts('parlare', 'indicative.future')).not.toContain('noi parleremmo');
+    }
+  });
+
+  it('still builds a small set of cards', () => {
+    const question = questions.questionFor({ language: 'fr', ...sel }, { verb: 'parler', tense: 'indicative.present', slot: '2p' }, seeded(1), 4)!;
+    expect(new Set(question.options.map(o => o.text)).size).toBe(4);
+    expect(question.options.filter(o => o.correct)).toHaveLength(1);
   });
 });
 

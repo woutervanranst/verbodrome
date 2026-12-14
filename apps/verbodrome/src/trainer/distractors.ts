@@ -5,6 +5,7 @@ import type { Lang } from '../config/languages';
 import { formAt, verbForms } from './forms';
 import type { MistakeKind } from './kinds';
 import type { Form, VerbForms } from './forms';
+import { respell, soundsAlike } from './sound';
 
 /** A deliberately wrong answer and the kind of mistake it represents. */
 export interface Mistake {
@@ -63,9 +64,31 @@ function otherAuxiliary(auxiliary: ConjugationPart): ConjugationPart | null {
  * wrong forms; that is this module's job.
  */
 export function mistakes(forms: VerbForms, target: Form): Mistake[] {
-  const made = forms.language === 'fr' ? french(forms, target) : general(forms, target);
+  // The language's own mistakes first: on the same text their kind says more than a respelling's.
+  const made = [...(forms.language === 'fr' ? french(forms, target) : general(forms, target)), ...soundAlikes(forms, target)];
   const seen = new Set<string>(target.accepted);
   return made.filter(mistake => !seen.has(mistake.text) && !!seen.add(mistake.text));
+}
+
+/**
+ * Respellings of the verb words that sound like the right form: "vous parlé", "io o parlato", "ihr seit".
+ * The subject is never respelled, so the asked person stays as it is.
+ */
+function soundAlikes(forms: VerbForms, target: Form): Mistake[] {
+  const { language } = forms;
+  const parts = target.form.parts;
+  const out: Mistake[] = [];
+  parts.forEach((part, index) => {
+    const verbForm = part.features.verbForm;
+    if ((part.role !== 'lexicalVerb' && part.role !== 'auxiliary') || !verbForm) return;
+    for (const { text, contrast } of respell(language, part.text, target, verbForm)) {
+      const phrase = language === 'fr'
+        ? render(target, swap(parts, index, text))
+        : renderParts(language, parts.map((old, at) => at === index ? { ...old, text } : old));
+      if (soundsAlike(language, phrase, target)) out.push({ text: phrase, kind: contrast.kind });
+    }
+  });
+  return out;
 }
 
 /** The infinitive ending a regular class is recognised by, longest first. */

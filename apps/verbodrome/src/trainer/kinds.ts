@@ -25,6 +25,21 @@ export const MISTAKES = {
   'accent-missing': 'accent vergeten',
   'accent-wrong': 'verkeerd accent',
   'umlaut-missing': 'umlaut vergeten',
+  // Spellings that sound like the right one.
+  'h-missing': 'h vergeten',
+  'b-v': 'b en v verward',
+  'll-y': 'll en y verward',
+  'g-j': 'g en j verward',
+  'c-z': 'c en z verward',
+  'double-consonant': 'enkele en dubbele medeklinker verward',
+  'silent-i': 'stomme i verkeerd',
+  'final-devoicing': 'd/t, b/p of g/k achteraan verward',
+  'umlaut-e': 'ä en e verward',
+  'umlaut-eu': 'äu en eu verward',
+  'ss-sz': 'ss en ß verward',
+  'silent-h': 'stomme h vergeten',
+  'ed-t': '-ed als -t geschreven',
+  'sound-word': 'ander woord, zelfde klank',
   spelling: 'spelfout',
 } as const;
 

@@ -63,6 +63,10 @@ describe('typed answers', () => {
       .toMatchObject({ correct: false, kind: 'auxiliary', label: 'verkeerd hulpwerkwoord', nl: null });
   });
 
+  it('recognises a made-up sound-alike, as on the cards', () => {
+    expect(check(ask('aller', 'indicative.perfect', '1s'), 'je suis allez')).toMatchObject({ correct: false, kind: 'ending' });
+  });
+
   it('counts a missing accent as "accent vergeten", the same category as the card', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), "j'ecris"))
       .toMatchObject({ correct: false, kind: 'accent-missing', label: 'accent vergeten', text: "j'ecris" });
@@ -98,6 +102,8 @@ describe('pro-drop typed answers in Spanish and Italian', () => {
     const itSel = { language: 'it' as const, verbs: ['stare', 'parlare'], tenses: ['indicative.present', 'indicative.future', 'subjunctive.present'] };
 
     expect(classify(questionFor(esSel, { verb: 'haber', tense: 'indicative.simple_past', slot: '2p' })!, 'hubisteis', esSel.tenses).correct).toBe(true);
+    // A Spanish answer without its silent h is a sound-alike, not a spelling mistake.
+    expect(classify(questionFor(esSel, { verb: 'haber', tense: 'indicative.present', slot: '3s' })!, 'a', esSel.tenses).kind).toBe('h-missing');
     expect(classify(questionFor(esSel, { verb: 'hablar', tense: 'subjunctive.present', slot: '1s' })!, 'que hable', esSel.tenses).correct).toBe(true);
     expect(classify(questionFor(esSel, { verb: 'levantarse', tense: 'indicative.present', slot: '1s' })!, 'me levanto', esSel.tenses).correct).toBe(true);
     expect(classify(questionFor(itSel, { verb: 'stare', tense: 'indicative.future', slot: '1s' })!, 'starò', itSel.tenses).correct).toBe(true);

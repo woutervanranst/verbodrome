@@ -32,7 +32,7 @@ function Marked({ parts, className }: { parts: [string, string, string]; classNa
   return <>{parts[0]}{parts[1] && <mark className={className}>{parts[1]}</mark>}{parts[2]}</>;
 }
 
-const NO_NOTES: FeedbackNotes = { ambiguity: [], tense: [], answered: null };
+const NO_NOTES: FeedbackNotes = { ambiguity: [], tense: [], answered: null, alike: null };
 
 /** The tense laid out like a classic table: singular left, plural right. */
 function tableRows(forms: readonly Form[]): (Form | null)[][] {
@@ -100,6 +100,8 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
               {/* Only what is wrong is struck through; when no single part can be pointed at, the whole answer is. */}
               <span className={`compare__form${pickedParts[1] ? '' : ' is-whole'}`} lang={language}><Marked parts={pickedParts} className="mark--bad" /></span>
               <span className="compare__meta">{picked.nl ? `= ${picked.nl} · ` : ''}<strong>{mistake.category}</strong>{mistake.detail && <> · {mistake.detail}</>}</span>
+              {/* That the answer sounds like the right one: what is not heard, and how to tell them apart. */}
+              {notes.alike && <span className="compare__sound"><span><Rich text={notes.alike} lang={language} /></span></span>}
               {/* Which other tense the answer is a form of, and what there is to know about it: under the answer it belongs to. */}
               {notes.answered && <span className="compare__note">{notes.answered}</span>}
             </div>
