@@ -41,15 +41,17 @@ describe('typed answers', () => {
   it('says once what is wrong with an answer, and whose form it is', () => {
     const question = ask('partir', 'indicative.present', '1s');
     // Another person's form, with its own subject or with the asked one: the mistake, then whose form.
-    expect(mistakeLine(check(question, 'nous partons'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van nous' });
-    expect(mistakeLine(check(question, 'je partons'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van nous' });
+    expect(mistakeLine(check(question, 'nous partons'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van nous', phonetic: false });
+    expect(mistakeLine(check(question, 'je partons'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van nous', phonetic: false });
+    // Another person's form that sounds the same keeps its grammatical category and adds the phonetic badge.
+    expect(mistakeLine(check(question, 'je part'))).toEqual({ category: 'verkeerde persoon', detail: 'vorm van il', phonetic: true });
     // Another tense of the asked person: only that; the tense itself is named in the line under the answer.
     expect(check(question, 'je partais')).toMatchObject({ kind: 'tense:indicative.imperfect', person: null });
-    expect(mistakeLine(check(question, 'je partais'))).toEqual({ category: 'verkeerde tijd', detail: null });
+    expect(mistakeLine(check(question, 'je partais'))).toEqual({ category: 'verkeerde tijd', detail: null, phonetic: false });
     // Another tense and another person.
-    expect(mistakeLine(check(question, 'nous partions'))).toEqual({ category: 'verkeerde tijd', detail: 'vorm van nous' });
-    // A made-up mistake is its own name.
-    expect(mistakeLine(check(question, 'je parts'))).toMatchObject({ detail: null });
+    expect(mistakeLine(check(question, 'nous partions'))).toEqual({ category: 'verkeerde tijd', detail: 'vorm van nous', phonetic: false });
+    // A pure phonetic trap names "klinkt hetzelfde" as its category without repeating the badge.
+    expect(mistakeLine(check(question, 'je parts'))).toEqual({ category: 'klinkt hetzelfde', detail: null, phonetic: false });
     expect(check(question, 'je pars').person).toBeNull();
   });
 
@@ -83,12 +85,27 @@ describe('typed answers', () => {
       .toMatchObject({ correct: false, kind: 'tense:indicative.imperfect', text: "j'ecrivais" });
   });
 
-  it('calls anything else a spelling mistake and keeps what was typed', () => {
+  it('calls anything else that sounds the same "klinkt hetzelfde", and other errors a spelling mistake', () => {
+    expect(check(ask('partir', 'indicative.present', '1s'), 'je parre'))
+      .toMatchObject({ correct: false, kind: 'phonetic', label: 'klinkt hetzelfde', phonetic: true, text: 'je parre' });
     expect(check(ask('écrire', 'indicative.present', '1s'), 'Je  écris'))
       .toEqual({ text: 'je écris', correct: false, label: 'spelfout', nl: null, person: null, kind: 'spelling' });
     // Spelling mistakes on French imperatives do not get a fake exclamation mark appended.
     expect(check(ask('écrire', 'imperative.present', '2s'), 'zzz'))
       .toEqual({ text: 'zzz', correct: false, label: 'spelfout', nl: null, person: null, kind: 'spelling' });
+
+    const deSel = { language: 'de' as const, verbs: ['sein', 'gehen'], tenses: ['indicative.present'] };
+    // "ihr seit" is a regularised form of sein that also sounds identical: keeps its grammatical kind + phonetic badge.
+    expect(classify(questionFor(deSel, { verb: 'sein', tense: 'indicative.present', slot: '2p' })!, 'ihr seit', deSel.tenses))
+      .toMatchObject({ correct: false, kind: 'regularised', phonetic: true });
+    expect(classify(questionFor(deSel, { verb: 'gehen', tense: 'indicative.present', slot: '1p' })!, 'wir geen', deSel.tenses))
+      .toMatchObject({ correct: false, kind: 'phonetic', phonetic: true });
+    const esSel = { language: 'es' as const, verbs: ['hablar'], tenses: ['indicative.present'] };
+    expect(classify(questionFor(esSel, { verb: 'hablar', tense: 'indicative.present', slot: '1s' })!, 'ablo', esSel.tenses))
+      .toMatchObject({ correct: false, kind: 'phonetic', phonetic: true, text: 'ablo' });
+    const itSel = { language: 'it' as const, verbs: ['parlare'], tenses: ['indicative.perfect'] };
+    expect(classify(questionFor(itSel, { verb: 'parlare', tense: 'indicative.perfect', slot: '1s' })!, 'o parlato', itSel.tenses))
+      .toMatchObject({ correct: false, kind: 'phonetic', phonetic: true, text: 'o parlato' });
   });
 });
 

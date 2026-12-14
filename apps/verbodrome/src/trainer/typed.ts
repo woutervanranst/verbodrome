@@ -1,7 +1,8 @@
 import { comparisonKey } from './engine';
 import { formAt, PRO_DROP, verbForms } from './forms';
-import { mistakeName } from './kinds';
+import { mistakeName, PHONETIC } from './kinds';
 import type { MistakeKind } from './kinds';
+import { soundsAlike } from './phonetic';
 import { wrongAnswers } from './question';
 import type { Option, Question } from './question';
 
@@ -55,8 +56,8 @@ export function classify(question: Question, typed: string, tenses: readonly str
   const clean = normalize(typed);
   // Shown like a card for accent slips and known traps on French imperatives, so the comparison lines up.
   const shown = language === 'fr' && question.tense.mood === 'imperative' ? `${clean} !` : clean;
-  const mistake = (kind: MistakeKind, displayText = shown): Option =>
-    ({ text: displayText, correct: false, label: mistakeName(kind), nl: null, person: null, kind });
+  const mistake = (kind: MistakeKind, displayText = shown, phonetic = false): Option =>
+    ({ text: displayText, correct: false, label: mistakeName(kind), nl: null, person: null, kind, ...(phonetic ? { phonetic: true } : {}) });
   const pool = target ? wrongAnswers(question.verb, target, new Set(tenses)) : [];
 
   // In pro-drop languages (Spanish, Italian), a wrong answer typed without a subject pronoun still matches its trap.
@@ -77,12 +78,24 @@ export function classify(question: Question, typed: string, tenses: readonly str
     const bareSubject = subjects.length ? dropSubject(full) : null;
     return bareSubject ? [full, bareSubject] : [full];
   };
+  const soundTargets = (target?.accepted ?? [question.correct]).flatMap(variant => {
+    const bareSubject = subjects.length ? dropSubject(same(variant)) : null;
+    return bareSubject ? [variant, bareSubject] : [variant];
+  });
+  const homophone = soundTargets.some(variant => soundsAlike(language, clean, variant));
 
   const exact = pool.find(option => keysOf(option).includes(text));
   if (exact) return same(exact.text) === text ? exact : { ...exact, text: clean };
   const right = accepted.find(variant => bare(variant) === bare(text));
-  if (right !== undefined) return mistake(onlyLeftOut(text, right) ? FORGOTTEN_ACCENT : WRONG_ACCENT);
+  if (right !== undefined) return mistake(onlyLeftOut(text, right) ? FORGOTTEN_ACCENT : WRONG_ACCENT, shown, homophone);
   const near = pool.find(option => keysOf(option).some(key => bare(key) === bare(text)));
-  if (near) return { ...near, text: same(near.text) === text || !subjects.length ? shown : clean };
+  if (near) {
+    return {
+      ...near,
+      text: same(near.text) === text || !subjects.length ? shown : clean,
+      ...(homophone ? { phonetic: true } : {}),
+    };
+  }
+  if (homophone) return mistake(PHONETIC, shown, true);
   return mistake(SPELLING, clean);
 }
