@@ -288,6 +288,16 @@ describe('sound-alike cards', () => {
     }
   });
 
+  it("keeps made-up cards that are real forms within the pupil's level", () => {
+    // At the Italian start level the passato remoto and the condizionale are not taught yet.
+    const selection = { ...selections.selectionForLevel('it', 'g3'), verbs: ['mangiare', 'parlare'] };
+    for (const seed of seeds) {
+      const texts = (verb: string, tense: string) => questions.questionFor(selection, { verb, tense, slot: '1p' }, seeded(seed))!.options.map(option => option.text);
+      expect(texts('mangiare', 'indicative.present')).not.toContain('noi mangiammo');
+      expect(texts('parlare', 'indicative.future')).not.toContain('noi parleremmo');
+    }
+  });
+
   it('still builds a small set of cards', () => {
     const question = questions.questionFor({ language: 'fr', ...sel }, { verb: 'parler', tense: 'indicative.present', slot: '2p' }, seeded(1), 4)!;
     expect(new Set(question.options.map(o => o.text)).size).toBe(4);

@@ -322,7 +322,13 @@ function build(
   const otherTenses = sameSlot.filter(form => selected.has(form.tense.id)).map(asCandidate);
   const imperative = target.tense.mood === 'imperative';
   const otherPersons = recast(forms, target, (forms.byTense.get(target.tense.id) ?? []).filter(form => form.slot !== target.slot));
-  const errors = mistakes(forms, target).map(asMade);
+  const top = Math.max(...[...selected].map(id => LEVEL_RANK.indexOf(tenseById(verb.language, id)?.level ?? 'extra')));
+  // A made-up card can be a real form of a tense above the pupil's level (noi mangiammo next to noi mangiamo): not those.
+  const withinLevel = (candidate: Candidate): boolean => {
+    const match = real.get(candidate.text);
+    return !match || selected.has(match.tense.id) || LEVEL_RANK.indexOf(match.tense.level) <= top;
+  };
+  const errors = mistakes(forms, target).map(asMade).filter(withinLevel);
 
   const seen = new Set<string>(target.accepted);
   const picked: Candidate[] = [];
@@ -347,7 +353,6 @@ function build(
   // Cards that sound like the right answer, so that hearing it is not enough: real forms of what is practised first,
   // then made-up spellings, then other tenses up to the highest school level of the selection.
   const alike = (candidate: Candidate): boolean => soundsAlike(verb.language, candidate.text, target) !== null;
-  const top = Math.max(...[...selected].map(id => LEVEL_RANK.indexOf(tenseById(verb.language, id)?.level ?? 'extra')));
   const tiers = [
     recast(forms, target, forms.all.filter(form => form !== target && selected.has(form.tense.id))),
     errors,
