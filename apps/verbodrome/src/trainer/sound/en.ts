@@ -31,6 +31,6 @@ export const ENGLISH: readonly Contrast[] = [
   ...[...WORDS.map(words => ({ words, applies: undefined })), { words: ['read', 'red'], applies: pastRead }].map(({ words, applies }): Contrast => ({
     id: 'en.words', spellings: words, where: 'word', ...(applies ? { applies } : {}), ear: 'native', kind: 'sound-word',
     explain: `${listed(words)} klinken hetzelfde, maar het zijn verschillende woorden`,
-    tip: `Alleen de vorm van het werkwoord past in de zin: ${mark('passed')} van ${mark('pass')}, ${mark('knew')} van ${mark('know')}, ${mark('threw')} van ${mark('throw')}.`,
+    tip: `Alleen de vorm van het werkwoord past in de zin: ${mark('knew')} van ${mark('know')}, ${mark('threw')} van ${mark('throw')}, ${mark('won')} van ${mark('win')}.`,
   })),
 ];
