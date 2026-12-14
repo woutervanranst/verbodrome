@@ -10,12 +10,16 @@ import type { Contrast } from './index';
 
 const VOWEL_BEFORE = /[aeiouäöü]$/;
 
+const finalDt = {
+  id: 'de.final-dt', where: 'end', before: /[aeiouäöüyhlnr]$/, ear: 'native', kind: 'final-devoicing',
+  explain: `${mark('d')}, ${mark('t')} en ${mark('dt')} klinken achteraan allemaal als t`,
+  tip: `Kijk naar de stam: ${mark('laden')} → ${mark('er lädt')} (stam + t); ${mark('ihr seid')} is van ${mark('sein')}, ${mark('seit')} betekent sinds.`,
+} as const;
+
 export const GERMAN: readonly Contrast[] = [
-  {
-    id: 'de.final-dt', spellings: ['d', 't', 'dt'], where: 'end', before: /[aeiouäöüyhlnr]$/, ear: 'native', kind: 'final-devoicing',
-    explain: `${mark('d')}, ${mark('t')} en ${mark('dt')} klinken achteraan allemaal als t`,
-    tip: `Kijk naar de stam: ${mark('laden')} → ${mark('er lädt')} (stam + t); ${mark('ihr seid')} is van ${mark('sein')}, ${mark('seit')} betekent sinds.`,
-  },
+  { ...finalDt, spellings: ['d', 't'] },
+  // dt only where the stem has its d (er lädt): "ihr hattedt" is no mistake anyone makes.
+  { ...finalDt, spellings: ['dt', 'd', 't'], from: ['dt'] },
   {
     id: 'de.final-bp', spellings: ['b', 'p'], where: 'any', before: VOWEL_BEFORE, after: /^(?:s?t)?$/, ear: 'native', kind: 'final-devoicing',
     explain: `een ${mark('b')} klinkt achteraan en voor t als p`,

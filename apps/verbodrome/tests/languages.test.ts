@@ -257,6 +257,10 @@ describe('made-up answers that sound like the right one', () => {
     // "ihr seit" is also sei + t, and keeps that kind; the feedback still says it sounds the same.
     expect(wrong('de', 'werden', 'indicative.present', '3s')).toContainEqual({ text: 'er wirt', kind: 'final-devoicing' });
     expect(wrong('de', 'fahren', 'indicative.present', '3s')).toContainEqual({ text: 'er fehrt', kind: 'umlaut-e' });
+    // -dt only where the stem has it: nobody writes "ihr hattedt" or "gekonndt".
+    expect(wrong('de', 'laden', 'indicative.present', '3s').map(mistake => mistake.text)).toContain('er lät');
+    expect(wrong('de', 'haben', 'indicative.past', '2p').map(mistake => mistake.text)).not.toContain('ihr hattedt');
+    expect(wrong('de', 'können', 'indicative.perfect', '1s').map(mistake => mistake.text)).not.toContain('ich habe gekonndt');
   });
 
   it('writes an English past as the word that sounds the same, or with -t', () => {
