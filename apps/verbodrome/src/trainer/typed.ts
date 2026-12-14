@@ -4,6 +4,7 @@ import { mistakeName } from './kinds';
 import type { MistakeKind } from './kinds';
 import { wrongAnswers } from './question';
 import type { Option, Question } from './question';
+import { normalize } from './text';
 
 /**
  * A typed answer, turned into the same Option a card would be, so the log, the
@@ -16,16 +17,6 @@ import type { Option, Question } from './question';
 export const FORGOTTEN_ACCENT: MistakeKind = 'accent-missing';
 export const WRONG_ACCENT: MistakeKind = 'accent-wrong';
 export const SPELLING: MistakeKind = 'spelling';
-
-/** What does not count when comparing: capitals, spacing, the kind of apostrophe and a closing "!". */
-export function normalize(text: string): string {
-  return text.normalize('NFC').toLowerCase()
-    .replace(/[’‘ʼ`´]/g, "'")
-    .replace(/\s+/g, ' ')
-    .replace(/' /g, "'")
-    .trim()
-    .replace(/\s*!$/, '');
-}
 
 const strip = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
 /** The letters without their accents, for "right but for the accents". */
