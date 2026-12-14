@@ -223,6 +223,29 @@ describe('wrong answers', () => {
   });
 });
 
+describe('sound-alike mistakes', () => {
+  const made = (lemma: string, tense: string, slot: string) => { const f = verbForms(lemma); return mistakes(f, formAt(f, tense, slot)!); };
+
+  it('respells the verb the way it sounds', () => {
+    expect(made('parler', 'indicative.present', '2p')).toEqual(expect.arrayContaining([{ text: 'vous parler', kind: 'ending' }]));
+    expect(made('parler', 'indicative.perfect', '1s')).toEqual(expect.arrayContaining([
+      { text: "j'ai parlez", kind: 'ending' }, { text: "j'ai parler", kind: 'infinitive-for-participle' },
+    ]));
+  });
+
+  it('never makes up a respelling that does not sound the same', () => {
+    expect(made('sentir', 'indicative.present', '3s').map(m => m.text)).not.toContain('il se');
+    expect(made('venir', 'indicative.present', '3s').map(m => m.text).filter(t => /^il vies?$/.test(t))).toEqual([]);
+  });
+
+  it('lets only a past participle agree: no "vous parlées" or "vous avées parlé"', () => {
+    const texts = [...made('parler', 'indicative.present', '2p'), ...made('parler', 'indicative.perfect', '2p')].map(m => m.text);
+    const agreeing = ['vous parlée', 'vous parlés', 'vous parlées', 'vous avée parlé', 'vous avés parlé', 'vous avées parlé'];
+    expect(texts.filter(t => agreeing.includes(t))).toEqual([]);
+    expect(made('parler', 'indicative.perfect', '1s').map(m => m.text)).toEqual(expect.arrayContaining(["j'ai parlée", "j'ai parlés"]));
+  });
+});
+
 describe('questions', () => {
   it('builds ten unique options with exactly one correct answer, for every level', () => {
     for (const level of ['lager', 'g1', 'g2', 'g3'] as const) {

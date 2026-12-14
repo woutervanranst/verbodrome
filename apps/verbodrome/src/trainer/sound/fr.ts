@@ -25,6 +25,12 @@ const silentVowel = {
   tip: `Je en tu krijgen ${mark('-s')}, il ${mark('-t')}; een voltooid deelwoord eindigt op de klinker (${mark('fini')}, ${mark('vu')}).`,
 } as const;
 
+const eSound = {
+  id: 'fr.e-sound', where: 'end', before: CONSONANT, ear: 'native', kind: 'ending',
+  explain: `${mark('-é')}, ${mark('-er')}, ${mark('-ez')} en ${mark('-ai')} klinken allemaal als é`,
+  tip: `Vervang het door ${mark('vendre')}: hoor je ${mark('vendu')}, dan schrijf je ${mark('-é')}; hoor je ${mark('vendre')}, dan ${mark('-er')}; na ${mark('vous')} ${mark('-ez')}.`,
+} as const;
+
 export const FRENCH: readonly Contrast[] = [
   { ...silentE, from: ['e', 'es'] },
   { ...silentE, from: ['ent'], applies: thirdPlural },
@@ -43,12 +49,9 @@ export const FRENCH: readonly Contrast[] = [
     explain: `na eu en au hoor je ${mark('-s')}, ${mark('-t')} en ${mark('-x')} achteraan niet`,
     tip: `Je en tu krijgen ${mark('-x')} (${mark('je peux')}, ${mark('je veux')}), il ${mark('-t')}.`,
   },
-  {
-    id: 'fr.e-sound', spellings: ['é', 'ée', 'és', 'ées', 'er', 'ez', 'ai'], where: 'end', before: CONSONANT, ear: 'native', kind: 'ending',
-    respells: ['finite', 'pastParticiple', 'infinitive'],
-    explain: `${mark('-é')}, ${mark('-er')}, ${mark('-ez')} en ${mark('-ai')} klinken allemaal als é`,
-    tip: `Vervang het door ${mark('vendre')}: hoor je ${mark('vendu')}, dan schrijf je ${mark('-é')}; hoor je ${mark('vendre')}, dan ${mark('-er')}; na ${mark('vous')} ${mark('-ez')}.`,
-  },
+  // Only a past participle is respelled as if it agreed (parlée, parlés): "vous parlées" is no mistake anyone makes.
+  { ...eSound, spellings: ['é', 'ée', 'és', 'ées', 'er', 'ez', 'ai'], respells: ['pastParticiple'] },
+  { ...eSound, spellings: ['é', 'er', 'ez', 'ai'], respells: ['finite', 'infinitive'] },
   {
     id: 'fr.ais-sound', spellings: ['ais', 'ait', 'aient'], where: 'end', before: CONSONANT, ear: 'native', kind: 'ending',
     explain: `${mark('-ais')}, ${mark('-ait')} en ${mark('-aient')} klinken hetzelfde`,

@@ -63,6 +63,10 @@ describe('typed answers', () => {
       .toMatchObject({ correct: false, kind: 'auxiliary', label: 'verkeerd hulpwerkwoord', nl: null });
   });
 
+  it('recognises a made-up sound-alike, as on the cards', () => {
+    expect(check(ask('aller', 'indicative.perfect', '1s'), 'je suis allez')).toMatchObject({ correct: false, kind: 'ending' });
+  });
+
   it('counts a missing accent as "accent vergeten", the same category as the card', () => {
     expect(check(ask('écrire', 'indicative.present', '1s'), "j'ecris"))
       .toMatchObject({ correct: false, kind: 'accent-missing', label: 'accent vergeten', text: "j'ecris" });
