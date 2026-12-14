@@ -31,6 +31,8 @@ export const MISTAKES = {
   'll-y': 'll en y verward',
   'g-j': 'g en j verward',
   'c-z': 'c en z verward',
+  'double-consonant': 'enkele en dubbele medeklinker verward',
+  'silent-i': 'stomme i verkeerd',
   spelling: 'spelfout',
 } as const;
 

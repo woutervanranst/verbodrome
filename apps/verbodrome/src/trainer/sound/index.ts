@@ -8,6 +8,7 @@ import type { Marked } from '../rich';
 import { normalize } from '../text';
 import { SPANISH } from './es';
 import { FRENCH } from './fr';
+import { ITALIAN } from './it';
 
 /**
  * Answers that sound like the right one to a Flemish ear. Each language has a table of contrasts:
@@ -55,7 +56,7 @@ export interface Alike {
   readonly ear: Ear;
 }
 
-const CONTRASTS: Readonly<Partial<Record<Lang, readonly Contrast[]>>> = { fr: FRENCH, es: SPANISH };
+const CONTRASTS: Readonly<Partial<Record<Lang, readonly Contrast[]>>> = { fr: FRENCH, es: SPANISH, it: ITALIAN };
 
 /** At most this many substitutions explain one word. */
 const DEPTH = 2;

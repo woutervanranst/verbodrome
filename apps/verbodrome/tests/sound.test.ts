@@ -95,3 +95,26 @@ describe('Spanish answers that sound like the right one', () => {
     expect(es('estar', 'indicative.present', '1s', 'yo estoll')).toBeNull();
   });
 });
+
+describe('Italian answers that sound like the right one', () => {
+  const it_ = (lemma: string, tense: string, slot: string, wrong: string) => heard('it', lemma, tense, slot, wrong);
+
+  it('does not hear the h, nor an i that only softens c or g', () => {
+    expect(it_('avere', 'indicative.present', '1s', 'io o')).toBe('native');
+    expect(it_('avere', 'indicative.present', '1s', 'o')).toBe('native');
+    expect(it_('avere', 'indicative.present', '3p', 'loro anno')).toBe('native');
+    expect(it_('mangiare', 'indicative.future', '1s', 'io mangierò')).toBe('native');
+    expect(it_('sognare', 'indicative.present', '1p', 'noi sognamo')).toBe('native');
+  });
+
+  it('counts a double consonant and an open è as the same for our ear', () => {
+    expect(it_('andare', 'indicative.simple_past', '1p', 'noi andamo')).toBe('flemish');
+    expect(it_('parlare', 'conditional.present', '3s', 'lui parlerebe')).toBe('flemish');
+    expect(it_('essere', 'indicative.present', '3s', 'lui e')).toBe('flemish');
+  });
+
+  it('hears a stressed last vowel, and a single s that sounds like z', () => {
+    expect(it_('parlare', 'indicative.present', '1s', 'io parlò')).toBeNull();
+    expect(it_('dire', 'indicative.simple_past', '1s', 'io disi')).toBeNull();
+  });
+});

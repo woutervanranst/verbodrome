@@ -246,6 +246,11 @@ describe('made-up answers that sound like the right one', () => {
     expect(wrong('es', 'haber', 'indicative.present', '3s')).toContainEqual({ text: 'él a', kind: 'h-missing' });
     expect(wrong('es', 'ir', 'indicative.imperfect', '1s')).toContainEqual({ text: 'yo iva', kind: 'b-v' });
   });
+
+  it('drops the Italian h and a double consonant', () => {
+    expect(wrong('it', 'avere', 'indicative.present', '1s')).toContainEqual({ text: 'io o', kind: 'h-missing' });
+    expect(wrong('it', 'parlare', 'conditional.present', '3s')).toContainEqual({ text: 'lui parlerebe', kind: 'double-consonant' });
+  });
 });
 
 describe('typical mistakes in the other languages', () => {
