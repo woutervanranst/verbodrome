@@ -3,8 +3,10 @@ import type { ConjugationPart } from 'conjugation-engine';
 import { languageDef } from '../config/languages';
 import type { Lang } from '../config/languages';
 import { formAt, verbForms } from './forms';
+import { PHONETIC } from './kinds';
 import type { MistakeKind } from './kinds';
 import type { Form, VerbForms } from './forms';
+import { soundsAlike } from './phonetic';
 
 /** A deliberately wrong answer and the kind of mistake it represents. */
 export interface Mistake {
@@ -18,10 +20,101 @@ const SLOT_INDEX: Readonly<Record<string, number>> = { '1s': 0, '2s': 1, '3s': 2
 
 /** Typical ending slips, tried in order on the conjugated verb itself. */
 const ENDING_SLIPS: readonly (readonly [RegExp, string])[] = [
-  [/x$/, 's'], [/ent$/, 'ont'], [/ont$/, 'ent'], [/ons$/, 'ont'], [/ez$/, 'é'], [/ais$/, 'ait'],
-  [/ait$/, 'ais'], [/er$/, 'é'], [/s$/, 't'], [/t$/, 's'], [/ai$/, 'é'], [/e$/, 'es'],
-  [/é$/, 'er'], [/i$/, 'it'], [/u$/, 'ue'],
+  [/x$/, 's'], [/ent$/, 'ont'], [/ont$/, 'ent'], [/ons$/, 'ont'], [/ez$/, 'é'], [/ez$/, 'er'],
+  [/ais$/, 'ait'], [/ait$/, 'ais'], [/er$/, 'é'], [/s$/, 't'], [/t$/, 's'], [/ai$/, 'é'],
+  [/e$/, 'es'], [/é$/, 'er'], [/i$/, 'it'], [/u$/, 'ue'],
 ];
+
+const EN_HOMOPHONE_TRAPS: Readonly<Record<string, string>> = {
+  paid: 'payed', laid: 'layed', said: 'sed', knew: 'new', wrote: 'rote', write: 'rite',
+  threw: 'through', flew: 'flue', blew: 'blue', ate: 'eight', won: 'one', made: 'maid',
+  wore: 'war', heard: 'herd', sent: 'scent', caught: 'caut', taught: 'taut', bought: 'baut',
+  brought: 'braut', thought: 'thaut', fought: 'faut', see: 'sea', meet: 'meat', steal: 'steel',
+  beat: 'beet', flee: 'flea', bear: 'bare', wear: 'ware', break: 'brake', hear: 'here',
+  sell: 'cell', buy: 'by', seen: 'scene', grown: 'groan', thrown: 'throne', passed: 'past',
+};
+
+const WORD_PHONETIC_RULES: Readonly<Partial<Record<Lang, readonly (readonly [RegExp, string])[]>>> = {
+  en: [
+    [/ied$/, 'yed'],
+    [/aid$/, 'ayed'],
+    [/(sh|ch)ed$/, '$1t'],
+    [/([pkfsx])\1?ed$/, '$1t'],
+  ],
+  de: [
+    [/dt$/, 't'],
+    [/d$/, 't'],
+    [/b$/, 'p'],
+    [/g$/, 'k'],
+    [/(?<=[aeiouäöü])h/, ''],
+    [/ß/, 'ss'],
+    [/([stmnl])\1t$/, '$1t'],
+    [/äu/, 'eu'],
+    [/^ver/, 'fer'],
+  ],
+  es: [
+    [/^h/, ''],
+    [/v/, 'b'],
+    [/b/, 'v'],
+    [/g(?=[eiéí])/, 'j'],
+    [/j(?=[eiéí])/, 'g'],
+    [/c(?=[eiéí])/, 'z'],
+    [/z(?=[eiéí])/, 'c'],
+    [/ll/, 'y'],
+    [/y(?=[aeiouáéíóú])/, 'll'],
+  ],
+  it: [
+    [/^h(?=[ao])/, ''],
+    [/([bcdfglmnprstvz])\1/, '$1'],
+    [/([cg])(?=[eè])/, '$1i'],
+  ],
+  la: [
+    [/([bcdfglmnprstvz])\1/, '$1'],
+    [/ae|oe/, 'e'],
+    [/x/, 'cs'],
+    [/ph/, 'f'],
+    [/th/, 't'],
+  ],
+};
+
+/** Generate up to 3 Flemish-ear phonetic traps for non-French languages, verified by `soundsAlike`. */
+function phoneticTraps(language: Lang, target: Form, lexicalAt: number, auxiliaryAt: number): Mistake[] {
+  const parts = target.form.parts;
+  const out: Mistake[] = [];
+  const replace = (index: number, text: string): string =>
+    renderParts(language, parts.map((old, at) => at === index ? { ...old, text } : old));
+  const pushIfHomophone = (index: number, text: string): void => {
+    if (out.length >= 3 || text === parts[index]?.text) return;
+    const rendered = replace(index, text);
+    if (rendered !== target.text && soundsAlike(language, rendered, target.text)) {
+      out.push({ text: rendered, kind: PHONETIC });
+    }
+  };
+
+  // Auxiliary phonetic slips (Italian silent h in avere, Spanish silent h in haber, German seid/wird).
+  const aux = parts[auxiliaryAt];
+  if (aux) {
+    if (language === 'it' && /^h[ao]/.test(aux.text)) pushIfHomophone(auxiliaryAt, aux.text.slice(1));
+    if (language === 'es' && /^h/.test(aux.text)) pushIfHomophone(auxiliaryAt, aux.text.slice(1));
+    if (language === 'de' && /d$/.test(aux.text)) pushIfHomophone(auxiliaryAt, aux.text.replace(/d$/, 't'));
+  }
+
+  const lexical = parts[lexicalAt];
+  if (!lexical) return out;
+  if (language === 'en') {
+    const exact = EN_HOMOPHONE_TRAPS[lexical.text.toLowerCase()];
+    if (exact) pushIfHomophone(lexicalAt, exact);
+  }
+  for (const [pattern, replacement] of WORD_PHONETIC_RULES[language] ?? []) {
+    if (out.length >= 3) break;
+    if (!pattern.test(lexical.text)) continue;
+    const changed = lexical.text.replace(pattern, replacement);
+    if (changed.length >= 2 || (language === 'it' && /^[ao]$/.test(changed)) || (language === 'es' && changed === 'e')) {
+      pushIfHomophone(lexicalAt, changed);
+    }
+  }
+  return out;
+}
 
 const isLexical = (part: ConjugationPart): boolean => part.role === 'lexicalVerb';
 const isAuxiliary = (part: ConjugationPart): boolean =>
@@ -173,6 +266,8 @@ function general(forms: VerbForms, target: Form): Mistake[] {
     const stripped = unaccented(target.text);
     if (stripped !== target.text) out.push({ text: stripped, kind: language === 'de' ? 'umlaut-missing' : 'accent-missing' });
   }
+
+  out.push(...phoneticTraps(language, target, lexicalAt, auxiliaryAt));
   return out;
 }
 
@@ -193,6 +288,19 @@ function french(forms: VerbForms, target: Form): Mistake[] {
     if (other) out.push({ text: render(target, parts.map((part, at) => at === auxiliaryAt ? other : part)), kind: 'auxiliary' });
     if (infinitive && infinitive !== lexical.text) {
       out.push({ text: render(target, swap(parts, lexicalAt, infinitive)), kind: 'infinitive-for-participle' });
+    }
+    // Silent past-participle agreement traps ("j'ai mangés", "j'ai mangée", "ils sont allé").
+    const agreementTraps: string[] = [];
+    if (/[éiu]$/.test(lexical.text)) {
+      agreementTraps.push(`${lexical.text}s`, `${lexical.text}e`);
+    } else if (/[éiu]s$/.test(lexical.text)) {
+      agreementTraps.push(lexical.text.slice(0, -1));
+    } else if (/[éiu]es?$/.test(lexical.text)) {
+      agreementTraps.push(lexical.text.replace(/es?$/, ''));
+    }
+    for (const trap of agreementTraps) {
+      const text = render(target, swap(parts, lexicalAt, trap));
+      if (soundsAlike('fr', text, target.text)) out.push({ text, kind: PHONETIC });
     }
   }
 
@@ -235,8 +343,9 @@ function french(forms: VerbForms, target: Form): Mistake[] {
       const match = pattern.exec(lexical.text);
       // Leave very short words alone: "ont" → "ent" is noise, not a plausible slip.
       if (!match || lexical.text.length - match[0].length < 2) continue;
-      out.push({ text: render(target, swap(parts, lexicalAt, lexical.text.replace(pattern, replacement))), kind: 'ending' });
-      if (++found === 3) break;
+      const text = render(target, swap(parts, lexicalAt, lexical.text.replace(pattern, replacement)));
+      out.push({ text, kind: soundsAlike('fr', text, target.text) ? PHONETIC : 'ending' });
+      if (++found === 4) break;
     }
   }
 

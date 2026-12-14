@@ -250,8 +250,11 @@ describe('typical mistakes in the other languages', () => {
     expect(wrong('de', 'einladen', 'indicative.present', '1s')).toContainEqual({ text: 'ich einlade', kind: 'prefix-attached' });
     expect(wrong('de', 'machen', 'indicative.perfect', '1s')).toContainEqual({ text: 'ich habe macht', kind: 'ge-missing' });
     expect(wrong('de', 'fahren', 'subjunctive.past', '1s')).toContainEqual({ text: 'ich fuhre', kind: 'umlaut-missing' });
-    // Where leaving the umlaut off gives the regular form, that is what it is called.
-    expect(wrong('de', 'fahren', 'indicative.present', '2s')).toEqual([{ text: 'du fahrst', kind: 'regularised' }]);
+    // Where leaving the umlaut off gives the regular form, that is what it is called (next to the phonetic Dehnungs-h trap).
+    expect(wrong('de', 'fahren', 'indicative.present', '2s')).toEqual([
+      { text: 'du fahrst', kind: 'regularised' },
+      { text: 'du färst', kind: 'phonetic' },
+    ]);
   });
 
   it('gives a Latin verb the endings of a neighbouring conjugation', () => {

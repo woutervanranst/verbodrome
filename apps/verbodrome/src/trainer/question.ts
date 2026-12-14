@@ -9,6 +9,7 @@ import type { Mistake } from './distractors';
 import { mistakeName, PERSON, TENSE } from './kinds';
 import { formAt, verbForms } from './forms';
 import type { Form, VerbForms } from './forms';
+import { distractorRank, soundsAlike } from './phonetic';
 import { dutchPrompt, tenseNote } from './prompt';
 
 export interface Selection {
@@ -34,6 +35,8 @@ export interface Option {
    * `tense:<tense id>` (another tense), or the id of a made-up mistake (see kinds.ts). Empty for the correct one.
    */
   readonly kind: string;
+  /** True when a wrong option sounds the same as the right answer to a Flemish-speaking ear. */
+  readonly phonetic?: boolean;
 }
 
 /** A wrong answer the learner gave before; it is offered again so the same slip can show up. */
@@ -273,6 +276,7 @@ function recast(forms: VerbForms, target: Form, pool: readonly Form[]): Candidat
 /** A wrong answer as an option: a real form is named after its tense and person, anything else after its mistake. */
 function toOption(verb: VerbDef, target: Form, real: ReadonlyMap<string, Form>, candidate: Candidate): Option {
   const match = real.get(candidate.text);
+  const phonetic = soundsAlike(verb.language, candidate.text, target.text);
   return {
     text: candidate.text,
     correct: false,
@@ -280,6 +284,7 @@ function toOption(verb: VerbDef, target: Form, real: ReadonlyMap<string, Form>, 
     nl: match ? dutchPrompt(verb, match.tense, match.slot) : null,
     person: candidate.person ?? (match && match.slot !== target.slot ? (match.subject ?? personOf(verb.language, match.slot)) || null : null),
     kind: candidate.kind ?? (!match ? candidate.made ?? candidate.label : match.tense.id === target.tense.id ? PERSON : `${TENSE}${match.tense.id}`),
+    ...(phonetic ? { phonetic: true } : {}),
   };
 }
 
@@ -325,7 +330,13 @@ function build(
   const seen = new Set<string>(target.accepted);
   const picked: Candidate[] = [];
   const take = (pool: readonly Candidate[], count: number): void => {
-    for (const candidate of shuffle(pool, random)) {
+    const ordered = pool.length <= 1
+      ? pool
+      : shuffle(pool, random)
+        .map(candidate => ({ candidate, rank: distractorRank(verb.language, target.text, candidate.text) }))
+        .sort((a, b) => a.rank - b.rank)
+        .map(entry => entry.candidate);
+    for (const candidate of ordered) {
       if (picked.length >= optionCount - 1 || count <= 0) return;
       if (seen.has(candidate.text)) continue;
       seen.add(candidate.text);

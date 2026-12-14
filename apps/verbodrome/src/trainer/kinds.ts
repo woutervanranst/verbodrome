@@ -25,11 +25,14 @@ export const MISTAKES = {
   'accent-missing': 'accent vergeten',
   'accent-wrong': 'verkeerd accent',
   'umlaut-missing': 'umlaut vergeten',
+  phonetic: 'klinkt hetzelfde',
   spelling: 'spelfout',
 } as const;
 
 export type MistakeKind = keyof typeof MISTAKES;
 
+/** A wrong answer that sounds the same as the right one to a Flemish ear. */
+export const PHONETIC: MistakeKind = 'phonetic';
 /** The form of another person of the same tense. */
 export const PERSON = 'person';
 /** Prefix of the kind of a form of another tense: `tense:indicative.imperfect`. */
