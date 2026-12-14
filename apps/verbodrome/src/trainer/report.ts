@@ -1,10 +1,13 @@
 import { tenseById, tensesOf } from '../config/tenses';
 import type { TenseDef } from '../config/tenses';
+import { verbBy } from '../config/verbs';
 import { skills } from './coach';
+import { formAt, verbForms } from './forms';
 import { TENSE } from './kinds';
-import type { History, Skill } from './coach';
+import type { Answer, History, Skill } from './coach';
 import { categoryOf, WRONG_TENSE } from './question';
 import type { Selection } from './question';
+import { soundsAlike } from './sound';
 
 export interface TenseScore {
   readonly tense: TenseDef;
@@ -15,12 +18,16 @@ export interface TenseScore {
 export interface MistakeExample {
   readonly pick: string;
   readonly want: string;
+  /** The pick sounds like the right answer. */
+  readonly alike: boolean;
 }
 
 /** Within "verkeerde tijd": one pair of tenses that gets mixed up. */
 export interface MistakeGroup {
   readonly label: string;
   readonly count: number;
+  /** How many of them sounded like the right answer. */
+  readonly alike: number;
   readonly examples: readonly MistakeExample[];
 }
 
@@ -28,6 +35,8 @@ export interface MistakeScore {
   /** Category name, as shown in the feedback after a question. */
   readonly category: string;
   readonly count: number;
+  /** How many of them sounded like the right answer. */
+  readonly alike: number;
   /** Newest first. */
   readonly examples: readonly MistakeExample[];
   /** Only for mixed-up tenses: the pairs, most frequent first. */
@@ -64,20 +73,31 @@ export function buildReport(history: History, selection: Selection, now = Date.n
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   const today = answers.filter(answer => answer.at >= midnight);
 
-  type Bucket = { count: number; examples: MistakeExample[] };
+  type Bucket = { count: number; alike: number; examples: MistakeExample[] };
   const add = (map: Map<string, Bucket>, key: string, example: MistakeExample): void => {
-    const bucket = map.get(key) ?? { count: 0, examples: [] };
+    const bucket = map.get(key) ?? { count: 0, alike: 0, examples: [] };
     bucket.count++;
+    if (example.alike) bucket.alike++;
     if (bucket.examples.length < MAX_EXAMPLES) bucket.examples.push(example);
     map.set(key, bucket);
   };
   const byCount = <T extends { count: number }>(a: T, b: T): number => b.count - a.count;
+  /** Worked out again from the log, so older answers count too. A verb that is gone or fails to conjugate does not. */
+  const alike = (answer: Answer): boolean => {
+    try {
+      const verb = verbBy(language, answer.verb);
+      const form = verb ? formAt(verbForms(verb), answer.tense, answer.slot) : undefined;
+      return !!form && !!answer.pick && soundsAlike(language, answer.pick, form) !== null;
+    } catch {
+      return false;
+    }
+  };
   const categories = new Map<string, Bucket>();
   const pairs = new Map<string, Bucket>();
   // Newest first, so the examples kept are the most recent ones.
   for (const answer of [...answers].reverse()) {
     if (answer.ok || !answer.kind) continue;
-    const example = { pick: answer.pick ?? '', want: answer.want ?? '' };
+    const example = { pick: answer.pick ?? '', want: answer.want ?? '', alike: alike(answer) };
     const category = categoryOf(answer.kind);
     add(categories, category, example);
     if (category === WRONG_TENSE) {

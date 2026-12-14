@@ -208,6 +208,23 @@ describe('report', () => {
     expect(report.mistakes.find(mistake => mistake.category !== WRONG_TENSE)!.groups).toEqual([]);
     expect(buildReport(EMPTY_HISTORY, selection).answered).toBe(0);
   });
+
+  it('counts how many mistakes of each kind sounded alike', () => {
+    const history: History = { ...EMPTY_HISTORY, answers: [
+      answer(false, { pick: 'je parles', want: 'je parle', kind: 'person' }),
+      answer(false, { pick: 'je parlons', want: 'je parle', kind: 'person' }),
+      answer(false, { tense: 'indicative.imperfect', pick: 'je parlai', want: 'je parlais', kind: 'tense:indicative.simple_past' }),
+      // A verb that is no longer in the list counts, but not as a sound-alike.
+      answer(false, { verb: 'gone', pick: 'x', want: 'y', kind: 'person' }),
+    ] };
+    const report = buildReport(history, selection, 1000);
+    const person = report.mistakes.find(mistake => mistake.category === categoryOf('person'))!;
+    expect(person).toMatchObject({ count: 3, alike: 1 });
+    expect(person.examples.map(example => [example.pick, example.alike])).toEqual([['x', false], ['je parlons', false], ['je parles', true]]);
+    const tense = report.mistakes.find(mistake => mistake.category === WRONG_TENSE)!;
+    expect(tense.alike).toBe(1);
+    expect(tense.groups.map(group => group.alike)).toEqual([1]);
+  });
 });
 
 describe('storage', () => {
