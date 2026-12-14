@@ -50,8 +50,10 @@ export const FRENCH: readonly Contrast[] = [
     tip: `Je en tu krijgen ${mark('-x')} (${mark('je peux')}, ${mark('je veux')}), il ${mark('-t')}.`,
   },
   // Only a past participle is respelled as if it agreed (parlée, parlés): "vous parlées" is no mistake anyone makes.
-  { ...eSound, spellings: ['é', 'ée', 'és', 'ées', 'er', 'ez', 'ai'], respells: ['pastParticiple'] },
-  { ...eSound, spellings: ['é', 'er', 'ez', 'ai'], respells: ['finite', 'infinitive'] },
+  { ...eSound, spellings: ['é', 'ée', 'és', 'ées', 'er', 'ez'], respells: ['pastParticiple'] },
+  { ...eSound, spellings: ['é', 'er', 'ez'], respells: ['finite', 'infinitive'] },
+  // -ai not after c or g, which it would make hard: mangé and placé are no "mangai", "placai".
+  { ...eSound, spellings: ['é', 'er', 'ez', 'ai'], before: /[bdfhjklmnpqrstvwxzç]$/, respells: ['finite', 'pastParticiple', 'infinitive'] },
   {
     id: 'fr.ais-sound', spellings: ['ais', 'ait', 'aient'], where: 'end', before: CONSONANT, ear: 'native', kind: 'ending',
     explain: `${mark('-ais')}, ${mark('-ait')} en ${mark('-aient')} klinken hetzelfde`,

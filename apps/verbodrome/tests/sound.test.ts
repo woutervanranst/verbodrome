@@ -8,6 +8,13 @@ const at = (lemma: string, tense: string, slot: string) => formAt(verbForms({ la
 const ear = (lemma: string, tense: string, slot: string, wrong: string) => soundsAlike('fr', wrong, at(lemma, tense, slot))?.ear ?? null;
 
 describe('French answers that sound like the right one', () => {
+  it('does not hear -ai as é after c or g, which it would harden', () => {
+    expect(ear('manger', 'indicative.perfect', '1s', "j'ai mangai")).toBeNull();
+    expect(ear('placer', 'indicative.present', '2p', 'vous placai')).toBeNull();
+    expect(ear('placer', 'indicative.present', '2p', 'vous placer')).toBe('native');
+    expect(ear('parler', 'indicative.perfect', '1s', "j'ai parlai")).toBe('native');
+  });
+
   it('hears silent endings and the é sound as the same', () => {
     expect(ear('parler', 'indicative.present', '1s', 'je parles')).toBe('native');
     expect(ear('parler', 'indicative.present', '1s', 'je parlent')).toBe('native');

@@ -239,6 +239,11 @@ describe('sound-alike mistakes', () => {
     expect(made('venir', 'indicative.present', '3s').map(m => m.text).filter(t => /^il vies?$/.test(t))).toEqual([]);
   });
 
+  it('makes no -ai after c or g: "j\'ai mangai" would not sound like mangé', () => {
+    expect(made('manger', 'indicative.perfect', '1s').map(m => m.text)).not.toContain("j'ai mangai");
+    expect(made('placer', 'indicative.present', '2p').map(m => m.text)).not.toContain('vous placai');
+  });
+
   it('lets only a past participle agree: no "vous parlées" or "vous avées parlé"', () => {
     const texts = [...made('parler', 'indicative.present', '2p'), ...made('parler', 'indicative.perfect', '2p')].map(m => m.text);
     const agreeing = ['vous parlée', 'vous parlés', 'vous parlées', 'vous avée parlé', 'vous avés parlé', 'vous avées parlé'];
