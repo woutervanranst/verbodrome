@@ -56,10 +56,13 @@ describe('configuration', () => {
   });
 
   it('places tenses at the level where Flemish schools introduce them', () => {
-    expect(tensesForLevel('lager')).toEqual(['indicative.present']);
+    expect(tensesForLevel('lager')).toEqual(expect.arrayContaining(['indicative.present', 'indicative.perfect', 'indicative.near_future']));
+    expect(tensesForLevel('lager')).toHaveLength(3);
     expect(tensesForLevel('g1')).toEqual(expect.arrayContaining(['indicative.perfect', 'indicative.imperfect', 'indicative.recent_past']));
     expect(tensesForLevel('g1')).not.toContain('indicative.future');
-    expect(tensesForLevel('g2')).toEqual(expect.arrayContaining(['indicative.future', 'gerund.present']));
+    expect(tensesForLevel('g2')).toEqual(expect.arrayContaining(['indicative.future', 'conditional.present', 'indicative.pluperfect']));
+    expect(tensesForLevel('g2')).not.toContain('gerund.present');
+    expect(tensesForLevel('g3')).toEqual(expect.arrayContaining(['gerund.present', 'participle.present', 'subjunctive.present']));
     expect(tensesForLevel('g3')).toHaveLength(15);
     expect(tensesForLevel('g3')).not.toContain('subjunctive.imperfect');
   });
