@@ -118,3 +118,29 @@ describe('Italian answers that sound like the right one', () => {
     expect(it_('dire', 'indicative.simple_past', '1s', 'io disi')).toBeNull();
   });
 });
+
+describe('German answers that sound like the right one', () => {
+  const de = (lemma: string, tense: string, slot: string, wrong: string) => heard('de', lemma, tense, slot, wrong);
+
+  it('hears a final d, b or g as t, p or k, and äu as eu, ss as ß', () => {
+    expect(de('sein', 'indicative.present', '2p', 'ihr seit')).toBe('native');
+    expect(de('laden', 'indicative.present', '3s', 'er lät')).toBe('native');
+    expect(de('geben', 'indicative.present', '3s', 'er gipt')).toBe('native');
+    expect(de('liegen', 'indicative.past', '3s', 'er lak')).toBe('native');
+    expect(de('laufen', 'indicative.present', '3s', 'er leuft')).toBe('native');
+    expect(de('müssen', 'indicative.present', '1s', 'ich muß')).toBe('native');
+    expect(de('heißen', 'indicative.past', '1s', 'ich hiess')).toBe('native');
+  });
+
+  it('counts ä as e and a lengthening h as nothing for our ear', () => {
+    expect(de('fahren', 'indicative.present', '3s', 'er fehrt')).toBe('flemish');
+    expect(de('fahren', 'indicative.present', '3s', 'er färt')).toBe('flemish');
+  });
+
+  it('hears the umlaut, a short vowel before ss, and a long ie', () => {
+    expect(de('fahren', 'indicative.present', '3s', 'er fahrt')).toBeNull();
+    expect(de('essen', 'indicative.past', '1s', 'ich ass')).toBeNull();
+    expect(de('beißen', 'indicative.past', '1p', 'wir bißen')).toBeNull();
+    expect(de('lesen', 'indicative.present', '3s', 'er list')).toBeNull();
+  });
+});

@@ -6,6 +6,7 @@ import type { MistakeKind } from '../kinds';
 import { mark } from '../rich';
 import type { Marked } from '../rich';
 import { normalize } from '../text';
+import { GERMAN } from './de';
 import { SPANISH } from './es';
 import { FRENCH } from './fr';
 import { ITALIAN } from './it';
@@ -56,7 +57,7 @@ export interface Alike {
   readonly ear: Ear;
 }
 
-const CONTRASTS: Readonly<Partial<Record<Lang, readonly Contrast[]>>> = { fr: FRENCH, es: SPANISH, it: ITALIAN };
+const CONTRASTS: Readonly<Partial<Record<Lang, readonly Contrast[]>>> = { fr: FRENCH, es: SPANISH, it: ITALIAN, de: GERMAN };
 
 /** At most this many substitutions explain one word. */
 const DEPTH = 2;

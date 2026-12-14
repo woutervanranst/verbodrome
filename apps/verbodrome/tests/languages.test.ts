@@ -251,6 +251,12 @@ describe('made-up answers that sound like the right one', () => {
     expect(wrong('it', 'avere', 'indicative.present', '1s')).toContainEqual({ text: 'io o', kind: 'h-missing' });
     expect(wrong('it', 'parlare', 'conditional.present', '3s')).toContainEqual({ text: 'lui parlerebe', kind: 'double-consonant' });
   });
+
+  it('writes a German final d as t and ä as e', () => {
+    // "ihr seit" is also sei + t, and keeps that kind; the feedback still says it sounds the same.
+    expect(wrong('de', 'werden', 'indicative.present', '3s')).toContainEqual({ text: 'er wirt', kind: 'final-devoicing' });
+    expect(wrong('de', 'fahren', 'indicative.present', '3s')).toContainEqual({ text: 'er fehrt', kind: 'umlaut-e' });
+  });
 });
 
 describe('typical mistakes in the other languages', () => {
@@ -273,7 +279,7 @@ describe('typical mistakes in the other languages', () => {
     expect(wrong('de', 'machen', 'indicative.perfect', '1s')).toContainEqual({ text: 'ich habe macht', kind: 'ge-missing' });
     expect(wrong('de', 'fahren', 'subjunctive.past', '1s')).toContainEqual({ text: 'ich fuhre', kind: 'umlaut-missing' });
     // Where leaving the umlaut off gives the regular form, that is what it is called.
-    expect(wrong('de', 'fahren', 'indicative.present', '2s')).toEqual([{ text: 'du fahrst', kind: 'regularised' }]);
+    expect(wrong('de', 'fahren', 'indicative.present', '2s').filter(mistake => mistake.text === 'du fahrst')).toEqual([{ text: 'du fahrst', kind: 'regularised' }]);
   });
 
   it('gives a Latin verb the endings of a neighbouring conjugation', () => {

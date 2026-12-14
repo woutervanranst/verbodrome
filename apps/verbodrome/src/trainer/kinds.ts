@@ -33,6 +33,11 @@ export const MISTAKES = {
   'c-z': 'c en z verward',
   'double-consonant': 'enkele en dubbele medeklinker verward',
   'silent-i': 'stomme i verkeerd',
+  'final-devoicing': 'd/t, b/p of g/k achteraan verward',
+  'umlaut-e': 'ä en e verward',
+  'umlaut-eu': 'äu en eu verward',
+  'ss-sz': 'ss en ß verward',
+  'silent-h': 'stomme h vergeten',
   spelling: 'spelfout',
 } as const;
 
