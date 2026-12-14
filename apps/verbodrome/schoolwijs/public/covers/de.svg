@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="55%" stop-color="#065f46"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <radialGradient id="amberGlow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="flag">
+      <circle cx="480" cy="264" r="76"/>
+    </clipPath>
+  </defs>
+
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <rect width="960" height="540" fill="url(#amberGlow)"/>
+
+  <!-- Sweeping Verbodrome arena arcs -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-40 444 Q 480 246 1000 444" stroke="#fbbf24" stroke-opacity="0.22" stroke-width="18"/>
+    <path d="M-40 486 Q 480 306 1000 486" stroke="#a7f3d0" stroke-opacity="0.2" stroke-width="10"/>
+  </g>
+
+  <!-- Stylized Brandenburg Gate silhouette -->
+  <g fill="#022c22" fill-opacity="0.52" stroke="#6ee7b7" stroke-opacity="0.36" stroke-width="3">
+    <!-- Pedestal / attic crown -->
+    <rect x="424" y="100" width="112" height="30" rx="6"/>
+    <!-- Entablature -->
+    <rect x="268" y="130" width="424" height="36" rx="8"/>
+    <!-- Six Doric columns -->
+    <rect x="292" y="166" width="32" height="278" rx="6"/>
+    <rect x="358" y="166" width="32" height="278" rx="6"/>
+    <rect x="424" y="166" width="32" height="278" rx="6"/>
+    <rect x="504" y="166" width="32" height="278" rx="6"/>
+    <rect x="570" y="166" width="32" height="278" rx="6"/>
+    <rect x="636" y="166" width="32" height="278" rx="6"/>
+    <!-- Base plinth -->
+    <rect x="246" y="444" width="468" height="20" rx="8"/>
+  </g>
+
+  <!-- Crown crest motif (abstract quadriga wreath) -->
+  <circle cx="480" cy="84" r="18" fill="#fbbf24" stroke="#ffffff" stroke-width="4"/>
+  <path d="M440 94 Q 460 72 480 84 Q 500 72 520 94" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Outer arena ring -->
+  <circle cx="480" cy="264" r="112" fill="none" stroke="#fde68a" stroke-opacity="0.5" stroke-width="6" stroke-dasharray="24 14"/>
+
+  <!-- Two degree markers (2e & 3e graad) -->
+  <circle cx="348" cy="264" r="15" fill="#fbbf24" stroke="#ffffff" stroke-width="5"/>
+  <circle cx="612" cy="264" r="15" fill="#ef4444" stroke="#ffffff" stroke-width="5"/>
+
+  <!-- German tricolore medallion -->
+  <g clip-path="url(#flag)">
+    <rect x="404" y="188" width="152" height="52" fill="#111827"/>
+    <rect x="404" y="239" width="152" height="52" fill="#dc2626"/>
+    <rect x="404" y="290" width="152" height="52" fill="#facc15"/>
+  </g>
+  <circle cx="480" cy="264" r="76" fill="none" stroke="#ffffff" stroke-width="10"/>
+</svg>
