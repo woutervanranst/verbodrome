@@ -45,8 +45,9 @@ export const GERMAN: readonly Contrast[] = [
     tip: `Na een korte klinker schrijf je ss (${mark('ich muss')}), na een lange klinker of een tweeklank ß (${mark('er aß')}, ${mark('ich hieß')}).`,
   })),
   {
-    id: 'de.silent-h', spellings: ['h', ''], from: ['h'], where: 'any', before: VOWEL_BEFORE, after: /^[lmnr]/, ear: 'flemish', kind: 'silent-h',
+    // Only before l, m, n or r and a vowel: in a closed syllable the vowel would go short (wohnt, wont; nahm, nam).
+    id: 'de.silent-h', spellings: ['h', ''], from: ['h'], where: 'any', before: VOWEL_BEFORE, after: /^[lmnr][aeiouäöü]/, ear: 'flemish', kind: 'silent-h',
     explain: `de ${mark('h')} na een klinker hoor je niet: ze maakt de klinker alleen lang`,
-    tip: `Volg de infinitief: ${mark('fahren')} → ${mark('er fährt')}, ${mark('nehmen')} → ${mark('er nahm')}.`,
+    tip: `Volg de infinitief: ${mark('wohnen')} → ${mark('wir wohnen')}, ${mark('befehlen')} → ${mark('wir befahlen')}.`,
   },
 ];

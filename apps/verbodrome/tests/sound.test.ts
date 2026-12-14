@@ -149,7 +149,12 @@ describe('German answers that sound like the right one', () => {
 
   it('counts ä as e and a lengthening h as nothing for our ear', () => {
     expect(de('fahren', 'indicative.present', '3s', 'er fehrt')).toBe('flemish');
-    expect(de('fahren', 'indicative.present', '3s', 'er färt')).toBe('flemish');
+    expect(de('wohnen', 'indicative.present', '1p', 'wir wonen')).toBe('flemish');
+  });
+
+  it('hears the vowel go short without its h in a closed syllable', () => {
+    expect(de('wohnen', 'indicative.present', '3s', 'er wont')).toBeNull();
+    expect(de('fahren', 'indicative.present', '3s', 'er färt')).toBeNull();
   });
 
   it('hears the umlaut, a short vowel before ss, and a long ie', () => {
