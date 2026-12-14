@@ -94,19 +94,20 @@ Each document is validated when read, so damaged or outdated data falls back to 
 
 ## Schoolwijs
 
-`schoolwijs/` holds everything that makes the trainer an app on [Schoolwijs](https://www.schoolwijs.be/llms.txt). The website and the app are the same build: `index.html` loads the Schoolwijs SDK only inside the player, and without it the page is the website. To upload it, zip the contents of `dist/`, or download what CI attaches to every run.
+`schoolwijs/` holds everything that makes the trainer a `schemaVersion: 2` bundle (`werkwoordstrainer`, title *Werkwoordstrainer*) on [Schoolwijs](https://www.schoolwijs.be/llms.txt), with six variants aligned to the official Flemish primary and secondary goals (French primary, French secondary, English, German, Latin, Spanish — Italian remains on the standalone website only). The website and the Schoolwijs bundle are the same build: `index.html` loads the Schoolwijs SDK only inside the player, and without it the page is the website. For local testing of a variant outside Schoolwijs, open the page with `?variant=werkwoordstrainer-fr-lager` (or another variant id). `.github/workflows/schoolwijs.yml` validates the built bundle with `check.mjs` on every push and releases the zip on pushes to the default branch.
 
 | File | What |
 |---|---|
-| `Assign.tsx` | The picker a teacher sees when assigning. Schoolwijs keeps the choice. |
-| `assignment.ts` | Turns the teacher's choice into a selection, and back. |
-| `host.ts` | The round of a pupil: every answer, the progress, the milestones and the result go to Schoolwijs. |
-| `milestones.ts` | Which milestones a pupil reached. |
-| `manifest.ts` | `schoolwijs.json`, generated from `src/config/`, so a new tense or language needs no second edit. |
+| `variants.ts` | Single source of truth for the six Schoolwijs variants, their Flemish goal codes, allowed levels and covers. |
+| `Assign.tsx` | The variant-scoped picker a teacher sees when assigning. Schoolwijs keeps the choice. |
+| `assignment.ts` | Turns the teacher's choice into a variant-safe selection, and back. |
+| `host.ts` | The round of a pupil: answers, progress, milestones, `preferences`, `explore`, classroom mode and results go to Schoolwijs. |
+| `milestones.ts` | Which milestones a pupil reached for the active variant. |
+| `manifest.ts` | `schoolwijs.json` (`schemaVersion: 2`), generated from `src/config/` and `variants.ts`. |
 | `vite-plugin.ts` | Adds `schoolwijs.json` to the build. |
-| `public/` | The picture on the card in Schoolwijs. |
+| `public/` | Bundle cover (`cover.svg`) and one custom 960×540 cover per variant (`covers/*.svg`). |
 
-On Schoolwijs the question and the feedback fit on one screen, from a phone to a digibord. That layout is at the end of `src/styles.css`.
+On Schoolwijs the question and the feedback fit on one screen, from a phone to a digibord. That layout and the Schoolwijs reading/reduced-motion preference rules are at the end of `src/styles.css`.
 
 ## Scripts
 
