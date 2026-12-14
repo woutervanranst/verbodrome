@@ -30,10 +30,18 @@ function verdict(skill: Skill): { word: string; tone: 'good' | 'mid' | 'bad' } {
   return { word: 'extra oefenen', tone: 'bad' };
 }
 
+/** "waarvan 1 klinkt hetzelfde", "waarvan 3 klinken hetzelfde". */
+const alikeCount = (count: number): string => `waarvan ${count} ${count === 1 ? 'klinkt' : 'klinken'} hetzelfde`;
+
 function Examples({ examples, language }: { examples: readonly MistakeExample[]; language: Lang }) {
   return (
     <ul className="examples" lang={language}>
-      {examples.map((example, index) => <li key={index}><s>{example.pick}</s><span aria-hidden="true">→</span><span>{example.want}</span></li>)}
+      {examples.map((example, index) => (
+        <li key={index}>
+          <s>{example.pick}</s><span aria-hidden="true">→</span><span>{example.want}</span>
+          {example.alike && <span className="examples__alike" lang="nl">klinkt hetzelfde</span>}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -122,7 +130,10 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
                         <li key={mistake.category} className="rows__fold">
                           <button type="button" className="rows__toggle" aria-expanded={isOpen}
                             onClick={() => setOpen(isOpen ? null : mistake.category)}>
-                            <span className="rows__main">{mistake.category}</span>
+                            <span className="rows__main">
+                              {mistake.category}
+                              {mistake.alike > 0 && <span className="rows__sub">{alikeCount(mistake.alike)}</span>}
+                            </span>
                             <span className="rows__count">{times(mistake.count)}</span>
                             <span className="rows__caret" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
                           </button>
@@ -130,7 +141,13 @@ export function Report({ history, selection, stats, onClose, onReset }: ReportPr
                             <div className="rows__detail">
                               {mistake.groups.length ? mistake.groups.map(group => (
                                 <div key={group.label}>
-                                  <p className="rows__group"><span lang={language}>{group.label}</span><span>{times(group.count)}</span></p>
+                                  <p className="rows__group">
+                                    <span>
+                                      <span lang={language}>{group.label}</span>
+                                      {group.alike > 0 && <span className="rows__sub">{alikeCount(group.alike)}</span>}
+                                    </span>
+                                    <span>{times(group.count)}</span>
+                                  </p>
                                   <Examples examples={group.examples} language={language} />
                                 </div>
                               )) : <Examples examples={mistake.examples} language={language} />}
