@@ -1,15 +1,16 @@
 import { isLang, languageDef } from '../src/config/languages';
 import type { Lang } from '../src/config/languages';
 import { levelDef } from '../src/config/levels';
-import { ownVerbs, setOwnVerbs } from '../src/config/verbs';
+import { ownVerbs, setOwnVerbs, verbBy } from '../src/config/verbs';
 import type { OwnVerb } from '../src/config/verbs';
 import { tensesOf } from '../src/config/tenses';
 import { parseOwnVerbs } from '../src/storage/store';
 import type { AnswerMode } from '../src/storage/store';
+import { askable } from '../src/trainer/question';
 import type { Selection } from '../src/trainer/question';
 import { sanitize, selectionForLevel, selectionLevel } from '../src/trainer/selection';
 import type { Choice, Context } from './sdk';
-import { initialLevelOf, resolveVariant, variantAllowedTenses, variantAllowedVerbs } from './variants';
+import { initialLevelOf, resolveVariant, variantAllowedTenses, variantAllowedVerbs, variantTaskLevels } from './variants';
 import type { VariantDef } from './variants';
 
 /** What a teacher assigned: the pupil practises this and has no picker. */
@@ -80,11 +81,32 @@ function read(variant: VariantDef, context: Context): Assignment & { readonly ow
   };
 }
 
+/** True when the selection gives at least one question. */
+function playable({ language, tenses, verbs }: Selection): boolean {
+  const asked = new Set(tenses);
+  return verbs.some(lemma => {
+    const verb = verbBy(language, lemma);
+    return verb !== undefined && askable(verb, asked).length > 0;
+  });
+}
+
+/** What the teacher chose in the task form (taak) of Schoolwijs. Null when nothing of it can be asked. */
+function taskSelection(variant: VariantDef, { settings }: Context): Selection | null {
+  if (variant.taskForm === 'level') {
+    const level = variantTaskLevels(variant).find(id => id === settings.level);
+    return level ? selectionForLevel(variant.language, level) : null;
+  }
+  const chosen = sanitizeForVariant(variant, { tenses: settings.tenses, verbs: settings.verbs });
+  return chosen && playable(chosen) ? chosen : null;
+}
+
 /** Null when the pupil practises freely. */
 export function assignmentOf(context: Context, variant = resolveVariant(context)): Assignment | null {
   if (!context.assignment) return null;
-  const { selection, mode } = read(variant, context);
-  return { selection, mode };
+  return {
+    selection: taskSelection(variant, context) ?? defaultSelectionForVariant(variant, context),
+    mode: context.settings.mode === 'typing' ? 'typing' : 'cards',
+  };
 }
 
 /** What a teacher who assigns again starts from. Null when they never chose anything for this variant's language. */

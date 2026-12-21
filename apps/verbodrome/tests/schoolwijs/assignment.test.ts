@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { assignmentOf, choiceOf, defaultSelectionForVariant, earlierChoice, openingLanguage, roundLength, sanitizeForVariant } from '../../schoolwijs/assignment';
 import type { Context } from '../../schoolwijs/sdk';
-import { resolveVariant, variantById } from '../../schoolwijs/variants';
+import { buildManifest } from '../../schoolwijs/manifest';
+import { resolveVariant, VARIANTS, variantById } from '../../schoolwijs/variants';
 import { setOwnVerbs } from '../../src/config/verbs';
 import { selectionForLevel } from '../../src/trainer/selection';
 
@@ -9,6 +10,7 @@ const frLager = variantById('werkwoordstrainer-fr-lager')!;
 const frSec = variantById('werkwoordstrainer-fr-secundair')!;
 const deVar = variantById('werkwoordstrainer-de')!;
 const enVar = variantById('werkwoordstrainer-en')!;
+const esVar = variantById('werkwoordstrainer-es')!;
 
 const context = (changes: Partial<Context> = {}): Context =>
   ({ mode: 'learner', assignment: { id: 'a1' }, subject: null, variant: 'werkwoordstrainer-fr-secundair', settings: { practice: null, count: 20 }, ...changes });
@@ -38,34 +40,50 @@ describe('what a teacher chooses in the app', () => {
 });
 
 describe('what a pupil gets', () => {
-  afterEach(() => setOwnVerbs('de', []));
+  const task = (variant: string, settings: Record<string, unknown>, over: Partial<Context> = {}): Context =>
+    context({ variant, settings: { count: 20, mode: 'cards', ...settings }, ...over });
 
-  it('is what the teacher chose within the variant', () => {
-    const selection = { ...selectionForLevel('de', 'g3'), tenses: ['indicative.perfect'] };
-    expect(assignmentOf(assigned(choiceOf(selection, 'typing', []), { variant: 'werkwoordstrainer-de' }), deVar)).toEqual({ selection, mode: 'typing' });
+  it('is the tenses and the verbs the teacher chose in the lager onderwijs', () => {
+    const settings = { tenses: ['indicative.present'], verbs: ['parler', 'manger'], mode: 'typing' };
+    expect(assignmentOf(task('werkwoordstrainer-fr-lager', settings), frLager)).toEqual({
+      selection: { language: 'fr', tenses: ['indicative.present'], verbs: ['parler', 'manger'] },
+      mode: 'typing',
+    });
   });
 
-  it('includes the verbs the teacher added', () => {
-    const own = { lemma: 'zocken', nl: { infinitive: 'gamen' } };
-    setOwnVerbs('de', [own]);
-    const choice = choiceOf({ language: 'de', verbs: ['zocken'], tenses: ['indicative.present'] }, 'cards', [own, { lemma: 'chillen', nl: { infinitive: 'chillen' } }]);
-    expect(JSON.stringify(choice)).not.toContain('chillen');
-    setOwnVerbs('de', []);
-    expect(assignmentOf(assigned(choice, { variant: 'werkwoordstrainer-de' }), deVar)?.selection.verbs).toEqual(['zocken']);
+  it('drops tenses and verbs the variant does not have', () => {
+    const settings = { tenses: ['indicative.present', 'subjunctive.present'], verbs: ['parler', 'naître'] };
+    expect(assignmentOf(task('werkwoordstrainer-fr-lager', settings), frLager)?.selection)
+      .toEqual({ language: 'fr', tenses: ['indicative.present'], verbs: ['parler'] });
   });
 
-  it('clamps out-of-variant tenses and verbs to the active variant', () => {
-    const secChoice = choiceOf(selectionForLevel('fr', 'g2'), 'cards', []);
-    const result = assignmentOf(assigned(secChoice, { variant: 'werkwoordstrainer-fr-lager' }), frLager)!;
-    expect(result.selection.tenses).toEqual(selectionForLevel('fr', 'lager').tenses);
-    expect(result.selection.verbs).toEqual(selectionForLevel('fr', 'lager').verbs);
+  it('is all of the lager onderwijs when the choice gives no question', () => {
+    // "hij gaat gaan" is not something anyone says, so aller has no futur proche.
+    const settings = { tenses: ['indicative.near_future'], verbs: ['aller'] };
+    expect(assignmentOf(task('werkwoordstrainer-fr-lager', settings), frLager)?.selection).toEqual(selectionForLevel('fr', 'lager'));
   });
 
-  it('is the starting level of the variant (or class grade) when nothing of the choice exists any more', () => {
-    const gone = { summary: 'Frans', data: { language: 'fr', tenses: ['indicative.gone'], verbs: ['parler'] } };
-    expect(assignmentOf(assigned(gone), frSec)).toEqual({ selection: selectionForLevel('fr', 'g1'), mode: 'cards' });
-    expect(assignmentOf(assigned(null, { class: { grade: 's4' } }), frSec)).toEqual({ selection: selectionForLevel('fr', 'g2'), mode: 'cards' });
+  it('is everything up to the graad the teacher chose in the secundair', () => {
+    expect(assignmentOf(task('werkwoordstrainer-fr-secundair', { level: 'g2', mode: 'typing' }), frSec))
+      .toEqual({ selection: selectionForLevel('fr', 'g2'), mode: 'typing' });
+    expect(assignmentOf(task('werkwoordstrainer-de', { level: 'g3' }), deVar)?.selection).toEqual(selectionForLevel('de', 'g3'));
+  });
+
+  it('is the graad of the class, or else the starting graad, without a usable graad', () => {
+    expect(assignmentOf(task('werkwoordstrainer-fr-secundair', { level: 'extra' }), frSec)?.selection).toEqual(selectionForLevel('fr', 'g1'));
+    expect(assignmentOf(task('werkwoordstrainer-fr-secundair', {}, { class: { grade: 's4' } }), frSec)?.selection).toEqual(selectionForLevel('fr', 'g2'));
+    expect(assignmentOf(task('werkwoordstrainer-es', {}), esVar)?.selection).toEqual(selectionForLevel('es', 'g3'));
     expect(defaultSelectionForVariant(frLager, { class: { grade: 's4' } })).toEqual(selectionForLevel('fr', 'lager'));
+  });
+
+  it('is the starting choice of the variant with the defaults of the manifest', () => {
+    const manifest = buildManifest();
+    for (const variant of VARIANTS) {
+      const fields = manifest.variants.find(item => item.id === variant.id)!.settings;
+      const defaults = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.default]));
+      expect(assignmentOf(task(variant.id, defaults), variant), variant.id)
+        .toEqual({ selection: selectionForLevel(variant.language, variant.defaultLevel), mode: 'cards' });
+    }
   });
 
   it('is nothing when they practise freely', () => {
