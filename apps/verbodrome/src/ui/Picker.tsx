@@ -29,11 +29,7 @@ interface PickerProps {
   /** The verbs the learner added, per language. */
   readonly own: Readonly<Partial<Record<Lang, readonly OwnVerbDef[]>>>;
   readonly onOwnChange: (language: Lang, verbs: readonly OwnVerbDef[]) => void;
-  /** The start button. A teacher who assigns on Schoolwijs has none. */
-  readonly onConfirm?: (selection: Selection, mode: AnswerMode) => void;
-  /** Every change, and whether it can be practised. */
-  readonly onChange?: (selection: Selection, mode: AnswerMode, playable: boolean) => void;
-  readonly title?: string;
+  readonly onConfirm: (selection: Selection, mode: AnswerMode) => void;
   /** On Schoolwijs a language and a graad are enough: the tenses and the verbs are folded. */
   readonly compact?: boolean;
   /** Hide the language switcher when a Schoolwijs variant already fixes the language. */
@@ -102,7 +98,7 @@ type Draft = Pick<Selection, 'verbs' | 'tenses'>;
  * Pick what to practise: the language, how to answer, tenses on a time axis and verbs per school
  * level, both with quick-picks. A verb that is not in the list can be added from the search.
  */
-export function Picker({ initial, initialMode, selectionOf, progressOf, own, onOwnChange, onConfirm, onCancel, onChange, title = 'Wat wil je oefenen?', compact = false, lockedLanguage = false, allowedLevels, version }: PickerProps) {
+export function Picker({ initial, initialMode, selectionOf, progressOf, own, onOwnChange, onConfirm, onCancel, compact = false, lockedLanguage = false, allowedLevels, version }: PickerProps) {
   const [mode, setMode] = useState<AnswerMode>(initialMode);
   const [language, setLanguage] = useState<Lang>(initial.language);
   // What was chosen per language while the picker is open, so looking at another language loses nothing.
@@ -151,9 +147,6 @@ export function Picker({ initial, initialMode, selectionOf, progressOf, own, onO
   const problem = !verbs.length ? 'Kies minstens één werkwoord.'
     : !tenses.length ? 'Kies minstens één tijd.'
     : !playable ? 'Deze werkwoorden hebben geen vormen in de gekozen tijden.' : null;
-
-  const ready = problem === null;
-  useEffect(() => onChange?.({ language, verbs, tenses }, mode, ready), [onChange, language, verbs, tenses, mode, ready]);
 
   /** Another language: its tenses and verbs can only be shown once its pack is here. */
   const switchTo = (id: Lang) => {
@@ -309,7 +302,7 @@ export function Picker({ initial, initialMode, selectionOf, progressOf, own, onO
       <div className="picker__panel">
         <header className="picker__head">
           <div>
-            <h2 id="picker-title" className="picker__title">{title}</h2>
+            <h2 id="picker-title" className="picker__title">Wat wil je oefenen?</h2>
           </div>
           {version && <span className="picker__version">{version.startsWith('v') ? version : `v${version}`}</span>}
           {onCancel && <button type="button" className="picker__close" onClick={onCancel} aria-label="Sluiten zonder wijzigen">×</button>}
@@ -350,20 +343,15 @@ export function Picker({ initial, initialMode, selectionOf, progressOf, own, onO
           </section>
         </div>}
 
-        {/* A teacher who assigns reads the choice in Schoolwijs, next to the picker. */}
-        {(onConfirm || problem) && (
-          <footer className="picker__foot">
-            <p className="picker__count" aria-live="polite">
-              {problem ?? <><strong>{verbs.length}</strong> {verbs.length === 1 ? 'werkwoord' : 'werkwoorden'} · <strong>{tenses.length}</strong> {tenses.length === 1 ? 'tijd' : 'tijden'}</>}
-            </p>
-            {onConfirm && (
-              <button type="button" className="btn btn--go btn--big" disabled={problem !== null}
-                onClick={() => onConfirm({ language, verbs, tenses }, mode)}>
-                Start
-              </button>
-            )}
-          </footer>
-        )}
+        <footer className="picker__foot">
+          <p className="picker__count" aria-live="polite">
+            {problem ?? <><strong>{verbs.length}</strong> {verbs.length === 1 ? 'werkwoord' : 'werkwoorden'} · <strong>{tenses.length}</strong> {tenses.length === 1 ? 'tijd' : 'tijden'}</>}
+          </p>
+          <button type="button" className="btn btn--go btn--big" disabled={problem !== null}
+            onClick={() => onConfirm({ language, verbs, tenses }, mode)}>
+            Start
+          </button>
+        </footer>
       </div>
     </div>
   );

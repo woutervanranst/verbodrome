@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { errorTypeOf, milestoneKey, skillKey } from '../../schoolwijs/keys';
 import { buildManifest } from '../../schoolwijs/manifest';
 import { SCHOOLWIJS_LANGS, VARIANTS, variantMasteryTenses, variantSchoolTenses } from '../../schoolwijs/variants';
-import { tensesOf } from '../../src/config/tenses';
+import { tenseById, tensesOf } from '../../src/config/tenses';
 import { MISTAKES } from '../../src/trainer/kinds';
+import { selectionForLevel, tensesForLevel } from '../../src/trainer/selection';
 
 const manifest = buildManifest();
 const PUBLIC_DIR = resolve(import.meta.dirname, '../../schoolwijs/public');
@@ -103,9 +104,86 @@ describe('the Schoolwijs v2 bundle manifest', () => {
   });
 });
 
-describe('what a teacher is asked', () => {
-  it('is what to practise, in the app itself, and the number of questions', () => {
-    expect(Object.entries(manifest.settings).map(([key, field]) => [key, field.type])).toEqual([['practice', 'app'], ['count', 'choice']]);
-    expect(manifest.settings.count).toMatchObject({ default: 20, options: [10, 20, 30, 40] });
+describe('what a teacher is asked in the task form', () => {
+  const settingsOf = (id: string) => manifest.variants.find(variant => variant.id === id)!.settings;
+
+  it('is the tenses and the verbs in the lager onderwijs', () => {
+    const settings = settingsOf('werkwoordstrainer-fr-lager');
+    const lager = selectionForLevel('fr', 'lager');
+    expect(Object.keys(settings)).toEqual(['count', 'tenses', 'verbs', 'mode']);
+    expect(settings.tenses).toMatchObject({ type: 'multi', default: lager.tenses, minItems: 1 });
+    expect(settings.tenses!.options.map(option => typeof option === 'object' && option.label).sort()).toEqual(['futur proche', 'passé composé', 'présent']);
+    expect(settings.verbs).toMatchObject({ type: 'multi', default: lager.verbs, minItems: 1 });
+    expect(settings.verbs!.options.map(option => typeof option === 'object' && option.value)).toEqual(lager.verbs);
+  });
+
+  it('is a graad in the secundair, never extra', () => {
+    expect(Object.keys(settingsOf('werkwoordstrainer-fr-secundair'))).toEqual(['count', 'level', 'mode']);
+    expect(settingsOf('werkwoordstrainer-fr-secundair').level).toMatchObject({
+      type: 'choice',
+      default: 'g1',
+      options: [{ value: 'g1', label: '1e graad secundair' }, { value: 'g2', label: '2e graad secundair' }, { value: 'g3', label: '3e graad secundair' }],
+    });
+    expect(settingsOf('werkwoordstrainer-de').level).toMatchObject({ default: 'g2', options: [{ value: 'g2' }, { value: 'g3' }] });
+  });
+
+  it('asks no graad when a variant has only one', () => {
+    expect(Object.keys(settingsOf('werkwoordstrainer-es'))).toEqual(['count', 'mode']);
+  });
+
+  it('always asks the number of questions and the way to answer', () => {
+    for (const variant of manifest.variants) {
+      expect(variant.settings.count, variant.id).toMatchObject({ type: 'choice', default: 20, options: [10, 20, 30, 40] });
+      expect(variant.settings.mode, variant.id).toMatchObject({ type: 'choice', default: 'cards', options: [{ value: 'cards' }, { value: 'typing' }] });
+    }
+  });
+
+  // The limits of the upload check: a field outside them makes Schoolwijs refuse the ZIP.
+  it('keeps every field within what Schoolwijs accepts', () => {
+    for (const variant of manifest.variants) {
+      for (const [key, field] of Object.entries(variant.settings)) {
+        const where = `${variant.id} ${key}`;
+        expect(key, where).toMatch(/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/);
+        expect(field.label.length, where).toBeLessThanOrEqual(80);
+        expect(field.options.length, where).toBeGreaterThan(0);
+        expect(field.options.length, where).toBeLessThanOrEqual(50);
+        const values = field.options.map(option => typeof option === 'object' ? option.value : option);
+        for (const value of values) if (typeof value === 'string') expect(value.length, where).toBeLessThanOrEqual(60);
+        expect(new Set(values).size, where).toBe(values.length);
+        const defaults: unknown[] = Array.isArray(field.default) ? field.default : [field.default];
+        for (const value of defaults) expect(values, where).toContain(value);
+      }
+    }
+  });
+});
+
+describe('the description of a variant', () => {
+  const descriptionOf = (id: string) => manifest.variants.find(variant => variant.id === id)!.description;
+
+  it('names every tense a task of a graad practises', () => {
+    for (const def of VARIANTS.filter(variant => variant.taskForm === 'level')) {
+      const description = descriptionOf(def.id);
+      expect(description.length, def.id).toBeLessThanOrEqual(4000);
+      for (const id of tensesForLevel(def.language, def.maxSchoolLevel)) expect(description, `${def.id} ${id}`).toContain(tenseById(def.language, id)!.label);
+    }
+  });
+
+  it('says what each graad adds to the one before', () => {
+    expect(descriptionOf('werkwoordstrainer-fr-secundair')).toContain(
+      'Bij een taak kies je de graad. Een graad oefent ook de tijden van de graden ervoor. 1e graad secundair: imparfait, passé composé, passé récent, présent, impératif présent, futur proche. 2e graad secundair: daarbij plus-que-parfait, conditionnel présent, futur simple. 3e graad secundair: daarbij ');
+  });
+
+  it('names no tense that only Extra has', () => {
+    const description = descriptionOf('werkwoordstrainer-fr-secundair');
+    for (const tense of tensesOf('fr').filter(item => item.level === 'extra')) expect(description, tense.id).not.toContain(tense.label);
+  });
+
+  it('names the tenses without a choice when a variant has one graad', () => {
+    expect(descriptionOf('werkwoordstrainer-es')).toMatch(/ Een taak oefent deze tijden: [^.]*presente[^.]*\.$/);
+    expect(descriptionOf('werkwoordstrainer-es')).not.toContain('kies je de graad');
+  });
+
+  it('stays as it is in the lager onderwijs, where the task form lists the tenses', () => {
+    expect(descriptionOf('werkwoordstrainer-fr-lager')).toBe(VARIANTS[0]!.description);
   });
 });

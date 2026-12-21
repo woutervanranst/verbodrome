@@ -1,9 +1,11 @@
 import { languageDef } from '../src/config/languages';
 import type { Lang } from '../src/config/languages';
-import { tensesOf } from '../src/config/tenses';
+import { levelDef } from '../src/config/levels';
+import { tenseById, tensesOf } from '../src/config/tenses';
 import { MISTAKES } from '../src/trainer/kinds';
+import { tensesForLevel, verbsForLevel } from '../src/trainer/selection';
 import { milestoneKey, skillKey } from './keys';
-import { VARIANTS, variantMasteryTenses, variantSchoolTenses } from './variants';
+import { VARIANTS, variantMasteryTenses, variantSchoolTenses, variantTaskLevels } from './variants';
 import type { VariantDef } from './variants';
 
 /**
@@ -12,9 +14,10 @@ import type { VariantDef } from './variants';
  * Every Schoolwijs language must be loaded before calling `buildManifest()`.
  */
 
+type Option = number | { value: string; label: string };
 type Setting =
-  | { type: 'app'; label: string }
-  | { type: 'choice'; label: string; options: number[]; default: number };
+  | { type: 'choice'; label: string; options: Option[]; default: number | string }
+  | { type: 'multi'; label: string; options: Option[]; default: string[]; minItems: number };
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const named = (language: Lang, text: string): string => `${languageDef(language).name}: ${text}`;
@@ -41,11 +44,51 @@ function milestonesOf(variant: VariantDef): Record<string, string> {
   ]);
 }
 
-/** The teacher chooses what to practise in the picker of the app. Schoolwijs asks for the rest. */
-const SETTINGS: Record<string, Setting> = {
-  practice: { type: 'app', label: 'Wat oefenen ze?' },
-  count: { type: 'choice', label: 'Aantal vragen', options: [10, 20, 30, 40], default: 20 },
+const COUNT: Setting = { type: 'choice', label: 'Aantal vragen', options: [10, 20, 30, 40], default: 20 };
+const MODE: Setting = {
+  type: 'choice', label: 'Antwoorden',
+  options: [{ value: 'cards', label: 'Multiple choice' }, { value: 'typing', label: 'Typen' }], default: 'cards',
 };
+
+/**
+ * The task form (taak) of Schoolwijs. A primary variant lists its few tenses and verbs. A secondary variant has too many
+ * verbs for a list of Schoolwijs, so the teacher chooses a level (graad), and the description says what each level holds.
+ */
+function settingsOf(variant: VariantDef): Record<string, Setting> {
+  const { language } = variant;
+  if (variant.taskForm === 'items') {
+    const tenses = tensesForLevel(language, variant.maxSchoolLevel);
+    const verbs = verbsForLevel(language, variant.maxSchoolLevel);
+    return {
+      count: COUNT,
+      tenses: { type: 'multi', label: 'Tijden', options: tenses.map(id => ({ value: id, label: tenseById(language, id)!.label })), default: tenses, minItems: 1 },
+      verbs: { type: 'multi', label: 'Werkwoorden', options: verbs.map(lemma => ({ value: lemma, label: lemma })), default: verbs, minItems: 1 },
+      mode: MODE,
+    };
+  }
+  const levels = variantTaskLevels(variant);
+  const level: Record<string, Setting> = levels.length > 1
+    ? { level: { type: 'choice', label: 'Graad', options: levels.map(id => ({ value: id, label: levelDef(id).name })), default: variant.defaultLevel } }
+    : {};
+  return { count: COUNT, ...level, mode: MODE };
+}
+
+const tenseNames = (language: Lang, ids: readonly string[]): string => ids.map(id => tenseById(language, id)!.label).join(', ');
+
+/** What a task (taak) of each level (graad) practises, so a teacher knows it before choosing. */
+function levelsText(variant: VariantDef): string {
+  const { language } = variant;
+  const levels = variantTaskLevels(variant);
+  if (levels.length === 1) return `Een taak oefent deze tijden: ${tenseNames(language, tensesForLevel(language, levels[0]!))}.`;
+  let earlier: readonly string[] = [];
+  const parts = levels.map((level, at) => {
+    const tenses = tensesForLevel(language, level);
+    const added = tenses.filter(id => !earlier.includes(id));
+    earlier = tenses;
+    return `${levelDef(level).name}: ${at ? 'daarbij ' : ''}${tenseNames(language, added)}.`;
+  });
+  return `Bij een taak kies je de graad. Een graad oefent ook de tijden van de graden ervoor. ${parts.map(capital).join(' ')}`;
+}
 
 export function buildManifest() {
   return {
@@ -66,17 +109,17 @@ export function buildManifest() {
       person: 'Vorm van een andere persoon',
       tense: 'Vorm van een andere tijd',
     } as Record<string, string>,
-    settings: SETTINGS,
     variants: VARIANTS.map(variant => ({
       id: variant.id,
       title: variant.title,
       summary: variant.summary,
-      description: variant.description,
+      description: variant.taskForm === 'level' ? `${variant.description} ${levelsText(variant)}` : variant.description,
       cover: variant.cover,
       grades: [...variant.grades],
       subjects: [variant.subject],
       skills: skillsOf(variant),
       milestones: milestonesOf(variant),
+      settings: settingsOf(variant),
     })),
   };
 }

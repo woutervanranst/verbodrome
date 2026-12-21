@@ -39,7 +39,6 @@ function player(count: number, broken = false, contextOver: Partial<Context> = {
       listeners.set(event, set);
       return () => set.delete(handler as (value: unknown) => void);
     },
-    choose: () => Promise.resolve(),
     progress: (done, total) => void calls.push(['progress', [done, total]]),
     evidence: { answer: report('answer'), milestone: report('milestone'), complete: report('complete') },
     explore: { offer: offer => void calls.push(['explore.offer', offer]) },

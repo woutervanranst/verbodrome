@@ -1,8 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Assign } from '../schoolwijs/Assign';
 import { applyPreferences, connect, createHost } from '../schoolwijs/host';
-import { resolveVariant } from '../schoolwijs/variants';
 import { App } from './App';
 import { browserStorage } from './storage/local';
 import { createStore } from './storage/store';
@@ -18,13 +16,6 @@ async function start(): Promise<void> {
   if (session) {
     applyTheme('light');
     applyPreferences(session.context.preferences);
-  }
-  if (session?.context.mode === 'assign') {
-    const variant = resolveVariant(session.context, window.location.search);
-    await loadLanguage(variant.language);
-    root.render(<StrictMode><Assign session={session} variant={variant} /></StrictMode>);
-    session.ready();
-    return;
   }
   const host = session && createHost(session, browserStorage(), window.location.search);
   // The trainer conjugates as soon as it renders, so the learner's language is fetched first.

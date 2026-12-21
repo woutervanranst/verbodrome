@@ -34,6 +34,8 @@ export interface VariantDef {
   readonly maxSchoolLevel: Level;
   /** Default starting level and the tenses that earn mastery milestones. */
   readonly defaultLevel: Level;
+  /** What a teacher chooses in the task form (taak) of Schoolwijs: single tenses and verbs, or a level (graad). */
+  readonly taskForm: 'items' | 'level';
   /** Official Flemish curriculum goal codes (from schoolwijs.be/doelen) for one school tense. */
   readonly goalsFor: (tense: TenseDef) => readonly string[];
 }
@@ -84,6 +86,7 @@ export const VARIANTS: readonly VariantDef[] = [
     levels: ['lager'],
     maxSchoolLevel: 'lager',
     defaultLevel: 'lager',
+    taskForm: 'items',
     goalsFor: () => FR_LAGER_GOALS,
   },
   {
@@ -98,6 +101,7 @@ export const VARIANTS: readonly VariantDef[] = [
     levels: ['g1', 'g2', 'g3', 'extra'],
     maxSchoolLevel: 'g3',
     defaultLevel: 'g1',
+    taskForm: 'level',
     goalsFor: tense => FR_SECUNDAIR_GOALS[tense.id]
       ?? (tense.level === 'lager' || tense.level === 'g1'
         ? ['so1:a-stroom-03-07', 'so2:arbeidsmarkt-sc3-03-07']
@@ -117,6 +121,7 @@ export const VARIANTS: readonly VariantDef[] = [
     levels: ['g1', 'g2', 'g3', 'extra'],
     maxSchoolLevel: 'g3',
     defaultLevel: 'g1',
+    taskForm: 'level',
     goalsFor: tense => EN_GOALS[tense.id]
       ?? (tense.level === 'g1'
         ? ['so1:a-stroom-03-07', 'so2:arbeidsmarkt-sc3-03-07']
@@ -136,6 +141,7 @@ export const VARIANTS: readonly VariantDef[] = [
     levels: ['g2', 'g3', 'extra'],
     maxSchoolLevel: 'g3',
     defaultLevel: 'g2',
+    taskForm: 'level',
     goalsFor: tense => tense.id === 'indicative.perfect'
       ? ['so2:02-26-01', 'so3:02-27-01']
       : tense.level === 'g2'
@@ -154,6 +160,7 @@ export const VARIANTS: readonly VariantDef[] = [
     levels: ['g1', 'g2', 'g3', 'extra'],
     maxSchoolLevel: 'g3',
     defaultLevel: 'g1',
+    taskForm: 'level',
     // The Flemish curriculum defines classical-language goal codes starting in the 2nd degree; SO2 consolidates 1st-degree morphology.
     goalsFor: tense => tense.level === 'g3' ? ['so3:03-01-01'] : ['so2:03-01-01'],
   },
@@ -169,6 +176,7 @@ export const VARIANTS: readonly VariantDef[] = [
     levels: ['g3', 'extra'],
     maxSchoolLevel: 'g3',
     defaultLevel: 'g3',
+    taskForm: 'level',
     goalsFor: () => ['so3:02-31-01'],
   },
 ];
@@ -231,6 +239,9 @@ export const variantAllowedVerbs = (variant: VariantDef): VerbDef[] =>
   variant.levels.includes('extra')
     ? [...listedVerbs(variant.language)]
     : listedVerbs(variant.language).filter(verb => levelIncludes(variant.maxSchoolLevel, verb.level));
+
+/** The levels a teacher can give as a task (taak): the school levels of the variant, never `extra`. */
+export const variantTaskLevels = (variant: VariantDef): Level[] => variant.levels.filter(level => level !== 'extra');
 
 /** Skill keys declared by this variant in schoolwijs.json. */
 export const variantSkillKeys = (variant: VariantDef): ReadonlySet<string> =>
