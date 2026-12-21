@@ -19,11 +19,13 @@ interface CardsProps {
   readonly language: Lang;
   readonly options: readonly Option[];
   readonly picked: number | null;
+  /** The card of a first wrong try, during the second try after the tip. */
+  readonly tried: number | null;
   readonly onPick: (index: number) => void;
 }
 
 /** The answer cards. Keys 1–9 and 0 pick a card; see App. */
-export function Cards({ language, options, picked, onPick }: CardsProps) {
+export function Cards({ language, options, picked, tried, onPick }: CardsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1040);
   useEffect(() => {
@@ -40,11 +42,13 @@ export function Cards({ language, options, picked, onPick }: CardsProps) {
     <div ref={ref} className={`cards${answered ? ' is-answered' : ''}`} lang={language}
       style={{ '--cols': cols } as CSSProperties}>
       {options.map((option, index) => {
-        const state = !answered ? '' : option.correct ? ' is-correct' : index === picked ? ' is-wrong' : ' is-dim';
+        const before = index === tried;
+        const state = !answered ? (before ? ' is-tried' : '') : option.correct ? ' is-correct' : index === picked ? ' is-wrong' : ' is-dim';
         return (
-          <button key={option.text} type="button" className={`card${state}`} disabled={answered}
+          <button key={option.text} type="button" className={`card${state}`} disabled={answered || before}
+            aria-label={before ? `${option.text}: je vorige keuze, niet juist` : undefined}
             onClick={() => onPick(index)} style={{ '--i': index } as CSSProperties}>
-            {option.text}
+            {before && <span aria-hidden="true">✗ </span>}{option.text}
           </button>
         );
       })}

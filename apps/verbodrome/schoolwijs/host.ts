@@ -21,6 +21,7 @@ export const EXPLORE_STATES: readonly ExploreOption[] = [
   { value: 'picker', label: 'Keuzescherm' },
   { value: 'cards', label: 'Oefenen (multiple choice)' },
   { value: 'typing', label: 'Oefenen (typen)' },
+  { value: 'tip', label: 'Tip na een fout' },
   { value: 'wrong', label: 'Fout antwoord + uitleg' },
   { value: 'done', label: 'Eindscherm' },
 ];

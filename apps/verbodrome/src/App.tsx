@@ -14,7 +14,9 @@ import { setOwnVerbs } from './config/verbs';
 import type { OwnVerb } from './config/verbs';
 import { EMPTY_HISTORY, nextQuestion, recall, record } from './trainer/coach';
 import type { Asked, History, Recall } from './trainer/coach';
+import { tipFor } from './trainer/notes';
 import type { Option, Selection } from './trainer/question';
+import type { Marked } from './trainer/rich';
 import { applyAnswer } from './trainer/score';
 import type { Stats } from './trainer/score';
 import { defaultLevel, sanitize, selectionForLevel, selectionLevel, verbsForLevel } from './trainer/selection';
@@ -27,6 +29,7 @@ import { Header } from './ui/Header';
 import { Picker } from './ui/Picker';
 import { Prompt } from './ui/Prompt';
 import { Report } from './ui/Report';
+import { Rich } from './ui/Rich';
 import { Scene } from './ui/Scene';
 import { SceneInfo } from './ui/SceneInfo';
 import { applyTheme } from './ui/theme';
@@ -91,6 +94,8 @@ export function App({ host }: { readonly host: Host | null }) {
   /** The answer given to the current question: a card, or a typed answer checked into the same shape. */
   const [answer, setAnswer] = useState<Option | null>(null);
   const [note, setNote] = useState<Recall | null>(null);
+  /** A first wrong answer to a new question: the learner reads the tip and tries the same question again. */
+  const [tip, setTip] = useState<{ readonly picked: Option; readonly text: Marked } | null>(null);
   const [stats, setStats] = useState<Stats>(() => ({ streak: 0, ...store.loadProgress(language) }));
   const [gain, setGain] = useState<{ amount: number; key: number } | null>(null);
   const [verdict, setVerdict] = useState(cheer);
@@ -140,6 +145,7 @@ export function App({ host }: { readonly host: Host | null }) {
         selectionRef.current = nextSelection;
         setSelection(nextSelection);
       }
+      setTip(null);
       if (target.state === 'picker') {
         setFinished(false);
         setAnswer(null);
@@ -161,13 +167,10 @@ export function App({ host }: { readonly host: Host | null }) {
       setFinished(false);
       setPickerOpen(false);
       setTableOpen(false);
-      if (target.state === 'wrong') {
-        const wrong = nextAsked?.question.options.find(option => !option.correct) ?? null;
-        setNote(null);
-        setAnswer(wrong);
-      } else {
-        setAnswer(null);
-      }
+      const wrong = nextAsked?.question.options.find(option => !option.correct) ?? null;
+      setNote(null);
+      setAnswer(target.state === 'wrong' ? wrong : null);
+      if (target.state === 'tip' && nextAsked && wrong) setTip({ picked: wrong, text: tipFor(nextAsked.question, wrong) });
     });
   }, [host, stopAdvance]);
 
@@ -182,11 +185,20 @@ export function App({ host }: { readonly host: Host | null }) {
     setAsked(previous => nextQuestion(historyRef.current, selection, previous?.question ?? null, Math.random, APP.optionCount));
     setRound(value => value + 1);
     setAnswer(null);
+    setTip(null);
     setTableOpen(false);
   }, [host, selection, stopAdvance]);
 
   const answerWith = useCallback((option: Option, typed: boolean) => {
     if (!asked || answer !== null) return;
+    if (tip) {
+      // The second try. The first try is already in the log, the score and the progress.
+      host?.answered(asked, option, 1);
+      setTip(null);
+      setAnswer(option);
+      setVerdict(cheer());
+      return;
+    }
     const updated = record(historyRef.current, asked, option, Math.random, Date.now(), typed);
     historyRef.current = updated;
     setHistory(updated);
@@ -194,23 +206,28 @@ export function App({ host }: { readonly host: Host | null }) {
     host?.answered(asked, option);
     setNote(recall(language, asked.review, option));
     const result = applyAnswer(stats, option.correct, typed ? APP.typedXpFactor : 1);
-    setAnswer(option);
     setStats({ streak: result.streak, best: result.best, xp: result.xp });
     store.saveProgress(language, result);
-    setVerdict(cheer());
     setGain(result.gain ? { amount: result.gain, key: Date.now() } : null);
+    // A new question gets a tip and a second try first. A repeat gets the explanation at once.
+    if (!option.correct && !asked.review) {
+      setTip({ picked: option, text: tipFor(asked.question, option) });
+      return;
+    }
+    setAnswer(option);
+    setVerdict(cheer());
     // A repeat is never rushed, and on the interactive whiteboard (`classroom`) the teacher always controls the pace.
     if (option.correct && APP.autoAdvance && (host?.autoAdvance ?? true) && !asked.review) {
       setAdvancing(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(next, APP.autoAdvanceMs);
     }
-  }, [asked, answer, stats, next, language, host]);
+  }, [asked, answer, tip, stats, next, language, host]);
 
   const pick = useCallback((index: number) => {
     const option = asked?.question.options[index];
-    if (option) answerWith(option, false);
-  }, [asked, answerWith]);
+    if (option && option !== tip?.picked) answerWith(option, false);
+  }, [asked, tip, answerWith]);
 
   const submit = useCallback((text: string) => {
     if (asked) answerWith(classify(asked.question, text, selection.tenses), true);
@@ -265,6 +282,7 @@ export function App({ host }: { readonly host: Host | null }) {
     setAsked(nextQuestion(log, chosen, null, Math.random, APP.optionCount));
     setRound(value => value + 1);
     setAnswer(null);
+    setTip(null);
     setTableOpen(false);
     setPickerOpen(false);
   };
@@ -299,10 +317,16 @@ export function App({ host }: { readonly host: Host | null }) {
           <div className="stage__round" key={round}>
             <Prompt prompt={question.prompt} verb={question.showVerb ? question.verb.lemma : null}
               tense={question.showTense ? question.tense.label : null} language={language} compact={answered} />
+            {tip && (
+              <p className="tipbox" role="status">
+                <strong>Nog niet.</strong> <Rich text={tip.text} lang={language} /> Probeer nog eens.
+              </p>
+            )}
             {/* On Schoolwijs everything fits on one screen: the feedback takes the place of the answers. */}
             {host && answered ? null : mode === 'typing'
               ? <TypeIn language={language} answer={answer} onSubmit={submit} />
-              : <Cards language={language} options={question.options} picked={answer ? question.options.indexOf(answer) : null} onPick={pick} />}
+              : <Cards language={language} options={question.options} picked={answer ? question.options.indexOf(answer) : null}
+                tried={tip ? question.options.indexOf(tip.picked) : null} onPick={pick} />}
           </div>
         ) : (
           <div className="stage__empty">
