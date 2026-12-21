@@ -32,20 +32,27 @@ export interface AnswerInput {
 }
 
 export interface ExploreOption {
-  readonly id: string;
+  readonly value: string | number;
   readonly label: string;
 }
 
-export interface ExploreOffer {
-  readonly skills?: readonly string[];
-  readonly levels?: readonly ExploreOption[];
-  readonly states?: readonly ExploreOption[];
+/** One choice in Verkennen. `value` is what the app shows now. */
+export interface ExploreDimension {
+  readonly id: string;
+  readonly label: string;
+  readonly options: readonly ExploreOption[];
+  readonly value?: string | number;
 }
 
-export interface ExploreTarget {
-  readonly skill?: string;
-  readonly level?: string;
-  readonly state?: string;
+export interface ExploreOffer {
+  readonly dimensions: readonly ExploreDimension[];
+  readonly again?: string;
+}
+
+/** What a teacher chose in Verkennen: a value for each dimension. `again` asks for a new question with the same values. */
+export interface ExploreEvent {
+  readonly values: Readonly<Record<string, string | number>>;
+  readonly again: boolean;
 }
 
 export interface Session {
@@ -53,7 +60,7 @@ export interface Session {
   ready(): void;
   progress(done: number, total: number): void;
   on(event: 'preferences', handler: (preferences: Preferences) => void): () => void;
-  on(event: 'explore', handler: (target: ExploreTarget) => void): () => void;
+  on(event: 'explore', handler: (event: ExploreEvent) => void): () => void;
   readonly explore?: {
     offer(what: ExploreOffer): void;
   };

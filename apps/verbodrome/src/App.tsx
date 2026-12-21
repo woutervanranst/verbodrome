@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sanitizeForVariant } from '../schoolwijs/assignment';
 import { applyPreferences } from '../schoolwijs/host';
-import type { Host } from '../schoolwijs/host';
+import type { ExploreTarget, Host } from '../schoolwijs/host';
 import { skillKey } from '../schoolwijs/keys';
-import type { ExploreTarget } from '../schoolwijs/sdk';
 import { variantAllowedVerbs, variantSchoolTenses } from '../schoolwijs/variants';
 import { APP } from './config/app';
 import { pickBackground } from './config/backgrounds';
@@ -11,7 +10,6 @@ import type { Background } from './config/backgrounds';
 import { languageDef } from './config/languages';
 import type { Lang } from './config/languages';
 import { levelDef } from './config/levels';
-import type { Level } from './config/levels';
 import { setOwnVerbs } from './config/verbs';
 import type { OwnVerb } from './config/verbs';
 import { EMPTY_HISTORY, nextQuestion, recall, record } from './trainer/coach';
@@ -53,23 +51,20 @@ const selectionOf = (settings: Settings, language: Lang, host: Host | null): Sel
     ? sanitizeForVariant(host.variant, settings.selections[language]) ?? selectionForLevel(language, host.initialLevel)
     : sanitize(language, settings.selections[language]) ?? selectionForLevel(language, defaultLevel(language));
 
-/** Builds a selection matching a Schoolwijs Verkennen target (skill or level). */
+/** Builds a selection matching a Schoolwijs Verkennen target: one tense with the verbs of the level, or the whole level. */
 function exploreSelection(host: Host, target: ExploreTarget, fallback: Selection): Selection {
   const { variant, language } = host;
   if (target.skill) {
     const tense = variantSchoolTenses(variant).find(item => skillKey(language, item.id) === target.skill);
     if (tense) {
-      const level = tense.level === 'extra' ? variant.defaultLevel : tense.level;
+      const level = target.level ?? (tense.level === 'extra' ? variant.defaultLevel : tense.level);
       const byLevel: Selection = { language, tenses: [tense.id], verbs: verbsForLevel(language, level) };
       return nextQuestion(EMPTY_HISTORY, byLevel, null, Math.random, APP.optionCount)
         ? byLevel
         : { language, tenses: [tense.id], verbs: variantAllowedVerbs(variant).map(verb => verb.lemma) };
     }
   }
-  if (target.level && variant.levels.includes(target.level as Level)) {
-    return selectionForLevel(language, target.level as Level);
-  }
-  return fallback;
+  return target.level ? selectionForLevel(language, target.level) : fallback;
 }
 
 /** `host` is the Schoolwijs player around the app; null on the website. */
@@ -134,9 +129,10 @@ export function App({ host }: { readonly host: Host | null }) {
 
   useEffect(() => host?.onPreferences(applyPreferences), [host]);
 
+  useEffect(() => host?.offerExplore(selection), [host, selection]);
+
   useEffect(() => {
     if (!host) return;
-    host.offerExplore();
     return host.onExplore(target => {
       stopAdvance();
       const nextSelection = exploreSelection(host, target, selectionRef.current);
