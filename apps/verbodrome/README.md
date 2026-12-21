@@ -103,13 +103,14 @@ Each document is validated when read, so damaged or outdated data falls back to 
 | File | What |
 |---|---|
 | `variants.ts` | Single source of truth for the six Schoolwijs variants, their Flemish goal codes, allowed levels and covers. |
-| `Assign.tsx` | The variant-scoped picker a teacher sees when assigning. Schoolwijs keeps the choice. |
-| `assignment.ts` | Turns the teacher's choice into a variant-safe selection, and back. |
+| `assignment.ts` | Turns what a teacher chose in the task form into a selection within the variant. |
 | `host.ts` | The round of a pupil: answers, progress, milestones, `preferences`, `explore`, classroom mode and results go to Schoolwijs. |
 | `milestones.ts` | Which milestones a pupil reached for the active variant. |
-| `manifest.ts` | `schoolwijs.json` (`schemaVersion: 2`), generated from `src/config/` and `variants.ts`. |
+| `manifest.ts` | `schoolwijs.json` (`schemaVersion: 2`), generated from `src/config/` and `variants.ts`, with the fields of the task form. |
 | `vite-plugin.ts` | Adds `schoolwijs.json` to the build. |
 | `public/` | Bundle cover (`cover.svg`) and one custom 960×540 cover per variant (`covers/*.svg`). |
+
+A teacher chooses in the task form (*Geef een taak*) of Schoolwijs. The form always asks the number of questions and the way to answer. In the French primary variant it lists the tenses and the verbs. A list in that form holds at most 50 options, too few for the verbs of a secondary variant. There the teacher chooses a graad, and the description of the variant names the tenses of each graad. A pupil without a task uses the picker of the app, with own verbs and *Extra*.
 
 On Schoolwijs the question and the feedback fit on one screen, from a phone to a digibord. That layout and the Schoolwijs reading/reduced-motion preference rules are at the end of `src/styles.css`.
 
