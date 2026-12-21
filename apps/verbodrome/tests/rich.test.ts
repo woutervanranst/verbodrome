@@ -29,6 +29,7 @@ describe('the pieces of the language inside a Dutch sentence', () => {
   it('sets an ending or a stem the sentence spells out, with its hyphen', () => {
     expect(forms('Regelmatig werkwoord: stam cort- + -o, -as, -a, -amos, -áis, -an.')).toEqual(['cort-', '-o', '-as', '-a', '-amos', '-áis', '-an']);
     expect(forms('Werkwoorden op -ducir maken de indefinido met -duj-: zo.')).toEqual(['-ducir', '-duj-']);
+    expect(forms('-ons hoort bij nous.')).toEqual(['-ons']);
     // A hyphen inside a Dutch compound is no affix, and neither is a dash for "no ending".
     expect(forms('Neem de nous-vorm van de Latijns-Amerikaanse yo-vorm, –, e → ie.')).toEqual([]);
     expect(forms('De -s van de tu-vorm valt weg bij -er-werkwoorden.')).toEqual(['-s', '-er']);

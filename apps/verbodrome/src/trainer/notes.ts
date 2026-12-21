@@ -1,6 +1,6 @@
 import { named, tenseById } from '../config/tenses';
 import { formAt, verbForms } from './forms';
-import { TENSE } from './kinds';
+import { PERSON, TENSE } from './kinds';
 import { tenseNote } from './prompt';
 import { mark } from './rich';
 import type { Marked } from './rich';
@@ -34,6 +34,18 @@ export interface FeedbackNotes {
  */
 export function mistakeLine(picked: Option): { readonly category: string; readonly detail: string | null } {
   return { category: categoryOf(picked.kind), detail: picked.person ? `vorm van ${picked.person}` : null };
+}
+
+/**
+ * The tip after a first wrong answer: what kind of mistake it is, never the right answer. For the form
+ * of another person or another tense it says whose form or which tense it is.
+ */
+export function tipFor(question: Question, picked: Option): Marked {
+  const { kind } = picked;
+  if (kind === PERSON) return `Dit is de vorm van ${picked.person ? mark(picked.person) : 'een andere persoon'}. Kijk wie het doet in de vraag.`;
+  const instead = kind.startsWith(TENSE) ? tenseById(question.verb.language, kind.slice(TENSE.length)) : undefined;
+  if (instead) return `Dit is ${instead.article} ${mark(instead.label)}. Je zoekt ${question.tense.article} ${mark(question.tense.label)}.`;
+  return `In je antwoord zit een fout: ${categoryOf(kind)}.`;
 }
 
 const unique = (notes: readonly (string | null)[]): string[] => [...new Set(notes.filter((note): note is string => !!note))];

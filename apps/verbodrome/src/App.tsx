@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sanitizeForVariant } from '../schoolwijs/assignment';
 import { applyPreferences } from '../schoolwijs/host';
-import type { Host } from '../schoolwijs/host';
+import type { ExploreTarget, Host } from '../schoolwijs/host';
 import { skillKey } from '../schoolwijs/keys';
-import type { ExploreTarget } from '../schoolwijs/sdk';
 import { variantAllowedVerbs, variantSchoolTenses } from '../schoolwijs/variants';
 import { APP } from './config/app';
 import { pickBackground } from './config/backgrounds';
@@ -11,12 +10,13 @@ import type { Background } from './config/backgrounds';
 import { languageDef } from './config/languages';
 import type { Lang } from './config/languages';
 import { levelDef } from './config/levels';
-import type { Level } from './config/levels';
 import { setOwnVerbs } from './config/verbs';
 import type { OwnVerb } from './config/verbs';
 import { EMPTY_HISTORY, nextQuestion, recall, record } from './trainer/coach';
 import type { Asked, History, Recall } from './trainer/coach';
+import { tipFor } from './trainer/notes';
 import type { Option, Selection } from './trainer/question';
+import type { Marked } from './trainer/rich';
 import { applyAnswer } from './trainer/score';
 import type { Stats } from './trainer/score';
 import { defaultLevel, sanitize, selectionForLevel, selectionLevel, verbsForLevel } from './trainer/selection';
@@ -29,6 +29,7 @@ import { Header } from './ui/Header';
 import { Picker } from './ui/Picker';
 import { Prompt } from './ui/Prompt';
 import { Report } from './ui/Report';
+import { Rich } from './ui/Rich';
 import { Scene } from './ui/Scene';
 import { SceneInfo } from './ui/SceneInfo';
 import { applyTheme } from './ui/theme';
@@ -53,23 +54,20 @@ const selectionOf = (settings: Settings, language: Lang, host: Host | null): Sel
     ? sanitizeForVariant(host.variant, settings.selections[language]) ?? selectionForLevel(language, host.initialLevel)
     : sanitize(language, settings.selections[language]) ?? selectionForLevel(language, defaultLevel(language));
 
-/** Builds a selection matching a Schoolwijs Verkennen target (skill or level). */
+/** Builds a selection matching a Schoolwijs Verkennen target: one tense with the verbs of the level, or the whole level. */
 function exploreSelection(host: Host, target: ExploreTarget, fallback: Selection): Selection {
   const { variant, language } = host;
   if (target.skill) {
     const tense = variantSchoolTenses(variant).find(item => skillKey(language, item.id) === target.skill);
     if (tense) {
-      const level = tense.level === 'extra' ? variant.defaultLevel : tense.level;
+      const level = target.level ?? (tense.level === 'extra' ? variant.defaultLevel : tense.level);
       const byLevel: Selection = { language, tenses: [tense.id], verbs: verbsForLevel(language, level) };
       return nextQuestion(EMPTY_HISTORY, byLevel, null, Math.random, APP.optionCount)
         ? byLevel
         : { language, tenses: [tense.id], verbs: variantAllowedVerbs(variant).map(verb => verb.lemma) };
     }
   }
-  if (target.level && variant.levels.includes(target.level as Level)) {
-    return selectionForLevel(language, target.level as Level);
-  }
-  return fallback;
+  return target.level ? selectionForLevel(language, target.level) : fallback;
 }
 
 /** `host` is the Schoolwijs player around the app; null on the website. */
@@ -96,6 +94,8 @@ export function App({ host }: { readonly host: Host | null }) {
   /** The answer given to the current question: a card, or a typed answer checked into the same shape. */
   const [answer, setAnswer] = useState<Option | null>(null);
   const [note, setNote] = useState<Recall | null>(null);
+  /** A first wrong answer to a new question: the learner reads the tip and tries the same question again. */
+  const [tip, setTip] = useState<{ readonly picked: Option; readonly text: Marked } | null>(null);
   const [stats, setStats] = useState<Stats>(() => ({ streak: 0, ...store.loadProgress(language) }));
   const [gain, setGain] = useState<{ amount: number; key: number } | null>(null);
   const [verdict, setVerdict] = useState(cheer);
@@ -134,9 +134,10 @@ export function App({ host }: { readonly host: Host | null }) {
 
   useEffect(() => host?.onPreferences(applyPreferences), [host]);
 
+  useEffect(() => host?.offerExplore(selection), [host, selection]);
+
   useEffect(() => {
     if (!host) return;
-    host.offerExplore();
     return host.onExplore(target => {
       stopAdvance();
       const nextSelection = exploreSelection(host, target, selectionRef.current);
@@ -144,6 +145,7 @@ export function App({ host }: { readonly host: Host | null }) {
         selectionRef.current = nextSelection;
         setSelection(nextSelection);
       }
+      setTip(null);
       if (target.state === 'picker') {
         setFinished(false);
         setAnswer(null);
@@ -165,13 +167,10 @@ export function App({ host }: { readonly host: Host | null }) {
       setFinished(false);
       setPickerOpen(false);
       setTableOpen(false);
-      if (target.state === 'wrong') {
-        const wrong = nextAsked?.question.options.find(option => !option.correct) ?? null;
-        setNote(null);
-        setAnswer(wrong);
-      } else {
-        setAnswer(null);
-      }
+      const wrong = nextAsked?.question.options.find(option => !option.correct) ?? null;
+      setNote(null);
+      setAnswer(target.state === 'wrong' ? wrong : null);
+      if (target.state === 'tip' && nextAsked && wrong) setTip({ picked: wrong, text: tipFor(nextAsked.question, wrong) });
     });
   }, [host, stopAdvance]);
 
@@ -186,11 +185,20 @@ export function App({ host }: { readonly host: Host | null }) {
     setAsked(previous => nextQuestion(historyRef.current, selection, previous?.question ?? null, Math.random, APP.optionCount));
     setRound(value => value + 1);
     setAnswer(null);
+    setTip(null);
     setTableOpen(false);
   }, [host, selection, stopAdvance]);
 
   const answerWith = useCallback((option: Option, typed: boolean) => {
     if (!asked || answer !== null) return;
+    if (tip) {
+      // The second try. The first try is already in the log, the score and the progress.
+      host?.answered(asked, option, 1);
+      setTip(null);
+      setAnswer(option);
+      setVerdict(cheer());
+      return;
+    }
     const updated = record(historyRef.current, asked, option, Math.random, Date.now(), typed);
     historyRef.current = updated;
     setHistory(updated);
@@ -198,23 +206,28 @@ export function App({ host }: { readonly host: Host | null }) {
     host?.answered(asked, option);
     setNote(recall(language, asked.review, option));
     const result = applyAnswer(stats, option.correct, typed ? APP.typedXpFactor : 1);
-    setAnswer(option);
     setStats({ streak: result.streak, best: result.best, xp: result.xp });
     store.saveProgress(language, result);
-    setVerdict(cheer());
     setGain(result.gain ? { amount: result.gain, key: Date.now() } : null);
+    // A new question gets a tip and a second try first. A repeat gets the explanation at once.
+    if (!option.correct && !asked.review) {
+      setTip({ picked: option, text: tipFor(asked.question, option) });
+      return;
+    }
+    setAnswer(option);
+    setVerdict(cheer());
     // A repeat is never rushed, and on the interactive whiteboard (`classroom`) the teacher always controls the pace.
     if (option.correct && APP.autoAdvance && (host?.autoAdvance ?? true) && !asked.review) {
       setAdvancing(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(next, APP.autoAdvanceMs);
     }
-  }, [asked, answer, stats, next, language, host]);
+  }, [asked, answer, tip, stats, next, language, host]);
 
   const pick = useCallback((index: number) => {
     const option = asked?.question.options[index];
-    if (option) answerWith(option, false);
-  }, [asked, answerWith]);
+    if (option && option !== tip?.picked) answerWith(option, false);
+  }, [asked, tip, answerWith]);
 
   const submit = useCallback((text: string) => {
     if (asked) answerWith(classify(asked.question, text, selection.tenses), true);
@@ -269,6 +282,7 @@ export function App({ host }: { readonly host: Host | null }) {
     setAsked(nextQuestion(log, chosen, null, Math.random, APP.optionCount));
     setRound(value => value + 1);
     setAnswer(null);
+    setTip(null);
     setTableOpen(false);
     setPickerOpen(false);
   };
@@ -303,10 +317,16 @@ export function App({ host }: { readonly host: Host | null }) {
           <div className="stage__round" key={round}>
             <Prompt prompt={question.prompt} verb={question.showVerb ? question.verb.lemma : null}
               tense={question.showTense ? question.tense.label : null} language={language} compact={answered} />
+            {tip && (
+              <p className="tipbox" role="status">
+                <strong>Nog niet.</strong> <Rich text={tip.text} lang={language} /> Probeer nog eens.
+              </p>
+            )}
             {/* On Schoolwijs everything fits on one screen: the feedback takes the place of the answers. */}
             {host && answered ? null : mode === 'typing'
               ? <TypeIn language={language} answer={answer} onSubmit={submit} />
-              : <Cards language={language} options={question.options} picked={answer ? question.options.indexOf(answer) : null} onPick={pick} />}
+              : <Cards language={language} options={question.options} picked={answer ? question.options.indexOf(answer) : null}
+                tried={tip ? question.options.indexOf(tip.picked) : null} onPick={pick} />}
           </div>
         ) : (
           <div className="stage__empty">

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createHost } from '../../schoolwijs/host';
+import type { ExploreTarget } from '../../schoolwijs/host';
 import { buildManifest } from '../../schoolwijs/manifest';
-import type { Context, ExploreTarget, Preferences, Session } from '../../schoolwijs/sdk';
+import { VARIANTS } from '../../schoolwijs/variants';
+import type { Context, ExploreEvent, ExploreOffer, Preferences, Session } from '../../schoolwijs/sdk';
 import type { KeyValue } from '../../src/storage/local';
 import type { Asked } from '../../src/trainer/coach';
 import { questionFor } from '../../src/trainer/question';
@@ -43,7 +45,7 @@ function player(count: number, broken = false, contextOver: Partial<Context> = {
     evidence: { answer: report('answer'), milestone: report('milestone'), complete: report('complete') },
     explore: { offer: offer => void calls.push(['explore.offer', offer]) },
   };
-  const emit = (event: 'preferences' | 'explore', value: Preferences | ExploreTarget) => {
+  const emit = (event: 'preferences' | 'explore', value: Preferences | ExploreEvent) => {
     for (const handler of listeners.get(event) ?? []) handler(value);
   };
   return { session, calls, emit, of: (name: string) => calls.filter(call => call[0] === name).map(call => call[1]) };
@@ -93,19 +95,93 @@ describe('a round on Schoolwijs', () => {
     expect(host.initialLevel).toBe('g2');
   });
 
-  it('offers variant skills, levels and screen states for Schoolwijs Verkennen', () => {
-    const { session, of, emit } = player(20, false, { variant: 'werkwoordstrainer-fr-lager' });
-    const host = createHost(session, memory());
-    host.offerExplore();
-    const offer = of('explore.offer')[0] as { skills: string[]; levels: { id: string }[]; states: { id: string }[] };
-    expect(offer.skills).toEqual(['fr-indicative-perfect', 'fr-indicative-present', 'fr-indicative-near_future']);
-    expect(offer.levels.map(l => l.id)).toEqual(['lager']);
-    expect(offer.states.map(s => s.id)).toContain('wrong');
+  it('offers the tenses, the levels and the screens in Verkennen', () => {
+    const { session, of } = player(20);
+    createHost(session, memory()).offerExplore(selectionForLevel('fr', 'g2'));
+    const offer = of('explore.offer')[0] as ExploreOffer;
+    expect(offer.dimensions.map(dimension => dimension.id)).toEqual(['skill', 'level', 'state']);
+    const [skill, level, state] = offer.dimensions;
+    expect(skill!.options[0]).toEqual({ value: 'all', label: 'Alle tijden' });
+    expect(skill!.options).toContainEqual({ value: 'fr-indicative-imperfect', label: 'imparfait' });
+    expect(skill!.value).toBe('all');
+    expect(level!.options.map(option => option.value)).toEqual(['g1', 'g2', 'g3', 'extra']);
+    expect(level!.value).toBe('g2');
+    expect(state!.options.map(option => option.value)).toContain('wrong');
+    expect(offer.again).toBe('Andere vraag');
+  });
 
+  it('offers the tense of a selection with one tense, and keeps the level the teacher chose', () => {
+    const { session, of } = player(20);
+    createHost(session, memory()).offerExplore({ language: 'fr', tenses: ['indicative.imperfect'], verbs: ['parler'] });
+    const [skill, level] = (of('explore.offer')[0] as ExploreOffer).dimensions;
+    expect(skill!.value).toBe('fr-indicative-imperfect');
+    expect(level!.value).toBeUndefined();
+  });
+
+  it('offers no level when the variant has one', () => {
+    const { session, of } = player(20, false, { variant: 'werkwoordstrainer-fr-lager' });
+    createHost(session, memory()).offerExplore(selectionForLevel('fr', 'lager'));
+    expect((of('explore.offer')[0] as ExploreOffer).dimensions.map(dimension => dimension.id)).toEqual(['skill', 'state']);
+  });
+
+  // The rules of the player (sdk-v1.md §3.7): it refuses an offer outside them.
+  it('offers what the player accepts in every variant', () => {
+    for (const variant of VARIANTS) {
+      const { session, of } = player(20, false, { variant: variant.id });
+      createHost(session, memory()).offerExplore(selectionForLevel(variant.language, variant.defaultLevel));
+      const offer = of('explore.offer')[0] as ExploreOffer;
+      expect(offer.dimensions.length, variant.id).toBeGreaterThan(0);
+      expect(offer.dimensions.length, variant.id).toBeLessThanOrEqual(6);
+      expect(offer.again!.length).toBeLessThanOrEqual(40);
+      for (const dimension of offer.dimensions) {
+        const where = `${variant.id} ${dimension.id}`;
+        expect(dimension.id, where).toMatch(/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/);
+        expect(dimension.label.length, where).toBeLessThanOrEqual(40);
+        expect(dimension.options.length, where).toBeGreaterThan(0);
+        expect(dimension.options.length, where).toBeLessThanOrEqual(50);
+        const values = dimension.options.map(option => option.value);
+        expect(new Set(values).size, where).toBe(values.length);
+        if (dimension.value !== undefined) expect(values, where).toContain(dimension.value);
+        for (const option of dimension.options) {
+          expect(option.label.length, `${where} ${option.label}`).toBeLessThanOrEqual(40);
+          if (typeof option.value === 'string') expect(option.value.length, where).toBeLessThanOrEqual(60);
+        }
+      }
+    }
+  });
+
+  it('jumps to what the teacher chose in Verkennen', () => {
+    const { session, emit } = player(20);
+    const host = createHost(session, memory());
     const received: ExploreTarget[] = [];
     host.onExplore(target => received.push(target));
-    emit('explore', { state: 'wrong' });
-    expect(received).toEqual([{ state: 'wrong' }]);
+    emit('explore', { values: { skill: 'all', level: 'g2', state: 'wrong' }, again: false });
+    emit('explore', { values: { skill: 'fr-indicative-imperfect', level: 'lager', state: 'cards' }, again: true });
+    expect(received).toEqual([{ level: 'g2', state: 'wrong' }, { skill: 'fr-indicative-imperfect', state: 'cards' }]);
+  });
+
+  it('reports a second attempt after a tip with its hint, as the same question', async () => {
+    const { session, of } = player(2);
+    const host = createHost(session, memory());
+    const asked = ask();
+    host.answered(asked, wrong(asked));
+    host.answered(asked, right(asked), 1);
+    expect(of('answer')).toMatchObject([{ correct: false }, { correct: true, hints: 1 }]);
+    expect(of('answer')[0]).not.toHaveProperty('hints');
+    expect(of('progress')).toEqual([[1, 2]]);
+    expect(host.score()).toEqual({ right: 0, total: 2 });
+    expect(host.isOver()).toBe(false);
+  });
+
+  it('does not count a round with a tip as a flawless round', async () => {
+    const { session, of } = player(1);
+    const host = createHost(session, memory());
+    const asked = ask();
+    host.answered(asked, wrong(asked));
+    host.answered(asked, right(asked), 1);
+    await host.finish();
+    expect(of('milestone')).not.toContain('fr-flawless');
+    expect(of('complete')).toEqual([{ score: 0, max: 1 }]);
   });
 
   it('ends after the last question, and completes once', async () => {

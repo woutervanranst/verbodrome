@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { languageDef } from '../config/languages';
 import type { Lang } from '../config/languages';
 import type { Option } from '../trainer/question';
+import { usesKeyboard } from './keyboard';
 
 interface TypeInProps {
   readonly language: Lang;
@@ -19,6 +20,8 @@ export function TypeIn({ language, answer, onSubmit }: TypeInProps) {
   // Where the caret goes after an accent button changed the text.
   const caret = useRef<number | null>(null);
   const answered = answer !== null;
+
+  useEffect(() => { if (usesKeyboard()) field.current?.focus({ preventScroll: true }); }, []);
 
   useLayoutEffect(() => {
     if (caret.current === null || !field.current) return;
@@ -48,7 +51,7 @@ export function TypeIn({ language, answer, onSubmit }: TypeInProps) {
       <div className="typein__row">
         <input ref={field} className="typein__field" type="text" lang={language} value={value} readOnly={answered}
           onChange={event => setValue(event.target.value)} placeholder={`Typ het in het ${name}…`}
-          aria-label={`Jouw antwoord in het ${name}`} autoFocus autoComplete="off" autoCorrect="off"
+          aria-label={`Jouw antwoord in het ${name}`} autoComplete="off" autoCorrect="off"
           autoCapitalize="off" spellCheck={false} enterKeyHint="done" />
         <button type="submit" className="btn btn--go typein__check" disabled={!value.trim()}>Controleer</button>
       </div>

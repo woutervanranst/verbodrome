@@ -83,7 +83,7 @@ export function Feedback({ question, picked, recall, cheer, tableOpen, advancing
         <div className={`sheet__bar${advancing ? ' is-running' : ''}`}
           style={{ '--ms': `${APP.autoAdvanceMs}ms` } as CSSProperties} />
         <div className="sheet__head">
-          <p className="sheet__verdict">{wrong ? 'Net niet' : cheer}</p>
+          <p className="sheet__verdict">{wrong ? 'Nog niet' : cheer}</p>
           <button type="button" className="btn btn--go" onClick={onNext}>{last ? 'Bekijk je resultaat' : 'Volgende'}</button>
         </div>
 

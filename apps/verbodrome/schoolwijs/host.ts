@@ -5,24 +5,60 @@ import { read, write } from '../src/storage/local';
 import type { KeyValue } from '../src/storage/local';
 import { createStore } from '../src/storage/store';
 import type { Asked } from '../src/trainer/coach';
-import type { Option } from '../src/trainer/question';
+import type { Option, Selection } from '../src/trainer/question';
+import { selectionLevel } from '../src/trainer/selection';
 import { assignmentOf, roundLength } from './assignment';
 import type { Assignment } from './assignment';
 import { errorTypeOf, skillKey } from './keys';
 import { afterAnswer, afterRound, parseMilestones } from './milestones';
-import type { Context, ExploreOption, ExploreTarget, Preferences, Session } from './sdk';
+import type { Context, ExploreDimension, ExploreEvent, ExploreOption, Preferences, Session } from './sdk';
 import { makeRoom, MILESTONES_KEY } from './storage';
-import { initialLevelOf, resolveVariant, variantMasteryTenses, variantSkillKeys } from './variants';
+import { initialLevelOf, resolveVariant, variantMasteryTenses, variantSchoolTenses, variantSkillKeys } from './variants';
 import type { VariantDef } from './variants';
 
 /** Screen states a teacher or reviewer can jump to in Schoolwijs Verkennen mode. */
 export const EXPLORE_STATES: readonly ExploreOption[] = [
-  { id: 'picker', label: 'Keuzescherm' },
-  { id: 'cards', label: 'Oefenen (multiple choice)' },
-  { id: 'typing', label: 'Oefenen (typen)' },
-  { id: 'wrong', label: 'Fout antwoord + uitleg' },
-  { id: 'done', label: 'Eindscherm' },
+  { value: 'picker', label: 'Keuzescherm' },
+  { value: 'cards', label: 'Oefenen (multiple choice)' },
+  { value: 'typing', label: 'Oefenen (typen)' },
+  { value: 'tip', label: 'Tip na een fout' },
+  { value: 'wrong', label: 'Fout antwoord + uitleg' },
+  { value: 'done', label: 'Eindscherm' },
 ];
+
+/** The skill (vaardigheid) option in Verkennen that practises every tense of the level. */
+const ALL_TENSES = 'all';
+
+/** Where a teacher jumps to in Verkennen. Without a skill, the app asks every tense of the level. */
+export interface ExploreTarget {
+  readonly skill?: string;
+  readonly level?: Level;
+  readonly state?: string;
+}
+
+/** The dimensions of Verkennen, set to the tense and the level of the selection. Without a value, the player keeps the last choice. */
+function exploreDimensions(variant: VariantDef, selection: Selection): ExploreDimension[] {
+  const tenses = variantSchoolTenses(variant).map(tense => ({ value: skillKey(variant.language, tense.id), label: tense.label }));
+  const levels = variant.levels.map(id => ({ value: id, label: levelDef(id).name }));
+  const level = selectionLevel(selection);
+  const only = selection.tenses.length === 1 ? skillKey(variant.language, selection.tenses[0]!) : null;
+  const skill = tenses.find(tense => tense.value === only)?.value ?? (level ? ALL_TENSES : undefined);
+  return [
+    { id: 'skill', label: 'Tijd', options: [{ value: ALL_TENSES, label: 'Alle tijden' }, ...tenses], ...(skill ? { value: skill } : {}) },
+    ...(levels.length > 1 ? [{ id: 'level', label: 'Graad', options: levels, ...(level && variant.levels.includes(level) ? { value: level } : {}) }] : []),
+    { id: 'state', label: 'Toon', options: EXPLORE_STATES },
+  ];
+}
+
+function exploreTarget(variant: VariantDef, { values }: ExploreEvent): ExploreTarget {
+  const { skill, level, state } = values;
+  const known = variant.levels.find(id => id === level);
+  return {
+    ...(typeof skill === 'string' && skill !== ALL_TENSES ? { skill } : {}),
+    ...(known ? { level: known } : {}),
+    ...(typeof state === 'string' ? { state } : {}),
+  };
+}
 
 /** The Schoolwijs player around the app: it resolves the active variant, assigns, and gets every answer of a round. */
 export interface Host {
@@ -40,14 +76,17 @@ export interface Host {
   readonly autoAdvance: boolean;
   /** Null when the pupil practises freely. The language must be loaded. */
   assignment(): Assignment | null;
-  /** Report an answer. Call it after the answer is saved. */
-  answered(asked: Asked, option: Option): void;
+  /**
+   * Report an answer. Call it after the answer is saved. `hints` is the number of tips before this attempt:
+   * such an attempt is the same question again, so it does not count for the progress or the milestones.
+   */
+  answered(asked: Asked, option: Option, hints?: number): void;
   isOver(): boolean;
   score(): { readonly right: number; readonly total: number };
   /** Schoolwijs shows the result after this. */
   finish(): Promise<void>;
-  /** Announce the variant's skills, levels and screen states to Schoolwijs Verkennen. */
-  offerExplore(): void;
+  /** Tells Schoolwijs what a teacher can choose in Verkennen, and what the app shows now. */
+  offerExplore(selection: Selection): void;
   onExplore(handler: (target: ExploreTarget) => void): () => void;
   onPreferences(handler: (preferences: Preferences) => void): () => void;
 }
@@ -105,12 +144,9 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     version: context.app?.version ?? null,
     autoAdvance: context.mode !== 'classroom',
     assignment: () => assignmentOf(context, variant),
-    answered({ question, review }, option) {
+    answered({ question, review }, option, hints = 0) {
       const { verb, tense, slot } = question;
       const language = verb.language;
-      answeredAny = true;
-      done += 1;
-      if (option.correct) right += 1;
       const key = skillKey(language, tense.id);
       const declaredSkills = variantSkillKeys(variant);
       send(evidence.answer({
@@ -120,7 +156,12 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
         response: option.text.slice(0, MAX_TEXT),
         expected: question.correct.slice(0, MAX_TEXT),
         ...(option.correct ? {} : { errorType: errorTypeOf(option.kind) }),
+        ...(hints > 0 ? { hints } : {}),
       }));
+      if (hints > 0) return;
+      answeredAny = true;
+      done += 1;
+      if (option.correct) right += 1;
       session.progress(done, total);
       reach(afterAnswer(milestones, {
         language,
@@ -142,14 +183,10 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
       send(evidence.complete({ score: right, max: total }));
       await Promise.all(sent);
     },
-    offerExplore() {
-      session.explore?.offer({
-        skills: [...variantSkillKeys(variant)],
-        levels: variant.levels.map(id => ({ id, label: levelDef(id).name })),
-        states: EXPLORE_STATES,
-      });
+    offerExplore(selection) {
+      session.explore?.offer({ dimensions: exploreDimensions(variant, selection), again: 'Andere vraag' });
     },
-    onExplore: handler => session.on('explore', handler),
+    onExplore: handler => session.on('explore', event => handler(exploreTarget(variant, event))),
     onPreferences: handler => session.on('preferences', handler),
   };
 }

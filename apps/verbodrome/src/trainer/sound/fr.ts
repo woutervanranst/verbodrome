@@ -20,7 +20,7 @@ const silentE = {
 
 /** After i or u, but not in ai, ei, eu (their own contrasts) or gu, qu (where the u is no vowel of its own). */
 const silentVowel = {
-  id: 'fr.silent-vowel', spellings: ['', 'e', 's', 'es', 't', 'ent'], where: 'end', before: /(?<![aegq])[iu]$/, ear: 'native', kind: 'ending',
+  id: 'fr.silent-vowel', spellings: ['', 'e', 's', 'es', 't', 'ent'], where: 'end', before: /(?:^|[^aegq])[iu]$/, ear: 'native', kind: 'ending',
   explain: `na een i of u hoor je ${mark('-e')}, ${mark('-s')}, ${mark('-t')} en ${mark('-ent')} achteraan niet`,
   tip: `Je en tu krijgen ${mark('-s')}, il ${mark('-t')}; een voltooid deelwoord eindigt op de klinker (${mark('fini')}, ${mark('vu')}).`,
 } as const;
