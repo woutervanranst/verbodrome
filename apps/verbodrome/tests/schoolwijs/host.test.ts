@@ -160,6 +160,30 @@ describe('a round on Schoolwijs', () => {
     expect(received).toEqual([{ level: 'g2', state: 'wrong' }, { skill: 'fr-indicative-imperfect', state: 'cards' }]);
   });
 
+  it('reports a second attempt after a tip with its hint, as the same question', async () => {
+    const { session, of } = player(2);
+    const host = createHost(session, memory());
+    const asked = ask();
+    host.answered(asked, wrong(asked));
+    host.answered(asked, right(asked), 1);
+    expect(of('answer')).toMatchObject([{ correct: false }, { correct: true, hints: 1 }]);
+    expect(of('answer')[0]).not.toHaveProperty('hints');
+    expect(of('progress')).toEqual([[1, 2]]);
+    expect(host.score()).toEqual({ right: 0, total: 2 });
+    expect(host.isOver()).toBe(false);
+  });
+
+  it('does not count a round with a tip as a flawless round', async () => {
+    const { session, of } = player(1);
+    const host = createHost(session, memory());
+    const asked = ask();
+    host.answered(asked, wrong(asked));
+    host.answered(asked, right(asked), 1);
+    await host.finish();
+    expect(of('milestone')).not.toContain('fr-flawless');
+    expect(of('complete')).toEqual([{ score: 0, max: 1 }]);
+  });
+
   it('ends after the last question, and completes once', async () => {
     const { session, of } = player(2);
     const host = createHost(session, memory());

@@ -29,6 +29,8 @@ export interface AnswerInput {
   readonly response?: string;
   readonly expected?: string;
   readonly errorType?: string;
+  /** The tips before this attempt. Schoolwijs counts an answer after one tip for half. */
+  readonly hints?: number;
 }
 
 export interface ExploreOption {

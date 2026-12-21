@@ -75,8 +75,11 @@ export interface Host {
   readonly autoAdvance: boolean;
   /** Null when the pupil practises freely. The language must be loaded. */
   assignment(): Assignment | null;
-  /** Report an answer. Call it after the answer is saved. */
-  answered(asked: Asked, option: Option): void;
+  /**
+   * Report an answer. Call it after the answer is saved. `hints` is the number of tips before this attempt:
+   * such an attempt is the same question again, so it does not count for the progress or the milestones.
+   */
+  answered(asked: Asked, option: Option, hints?: number): void;
   isOver(): boolean;
   score(): { readonly right: number; readonly total: number };
   /** Schoolwijs shows the result after this. */
@@ -140,12 +143,9 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     version: context.app?.version ?? null,
     autoAdvance: context.mode !== 'classroom',
     assignment: () => assignmentOf(context, variant),
-    answered({ question, review }, option) {
+    answered({ question, review }, option, hints = 0) {
       const { verb, tense, slot } = question;
       const language = verb.language;
-      answeredAny = true;
-      done += 1;
-      if (option.correct) right += 1;
       const key = skillKey(language, tense.id);
       const declaredSkills = variantSkillKeys(variant);
       send(evidence.answer({
@@ -155,7 +155,12 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
         response: option.text.slice(0, MAX_TEXT),
         expected: question.correct.slice(0, MAX_TEXT),
         ...(option.correct ? {} : { errorType: errorTypeOf(option.kind) }),
+        ...(hints > 0 ? { hints } : {}),
       }));
+      if (hints > 0) return;
+      answeredAny = true;
+      done += 1;
+      if (option.correct) right += 1;
       session.progress(done, total);
       reach(afterAnswer(milestones, {
         language,
