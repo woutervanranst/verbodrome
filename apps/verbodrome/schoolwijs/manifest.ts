@@ -73,6 +73,23 @@ function settingsOf(variant: VariantDef): Record<string, Setting> {
   return { count: COUNT, ...level, mode: MODE };
 }
 
+const tenseNames = (language: Lang, ids: readonly string[]): string => ids.map(id => tenseById(language, id)!.label).join(', ');
+
+/** What a task (taak) of each level (graad) practises, so a teacher knows it before choosing. */
+function levelsText(variant: VariantDef): string {
+  const { language } = variant;
+  const levels = variantTaskLevels(variant);
+  if (levels.length === 1) return `Een taak oefent deze tijden: ${tenseNames(language, tensesForLevel(language, levels[0]!))}.`;
+  let earlier: readonly string[] = [];
+  const parts = levels.map((level, at) => {
+    const tenses = tensesForLevel(language, level);
+    const added = tenses.filter(id => !earlier.includes(id));
+    earlier = tenses;
+    return `${levelDef(level).name}: ${at ? 'daarbij ' : ''}${tenseNames(language, added)}.`;
+  });
+  return `Bij een taak kies je de graad. Een graad oefent ook de tijden van de graden ervoor. ${parts.map(capital).join(' ')}`;
+}
+
 export function buildManifest() {
   return {
     schemaVersion: 2 as const,
@@ -96,7 +113,7 @@ export function buildManifest() {
       id: variant.id,
       title: variant.title,
       summary: variant.summary,
-      description: variant.description,
+      description: variant.taskForm === 'level' ? `${variant.description} ${levelsText(variant)}` : variant.description,
       cover: variant.cover,
       grades: [...variant.grades],
       subjects: [variant.subject],

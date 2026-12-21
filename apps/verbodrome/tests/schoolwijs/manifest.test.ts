@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { errorTypeOf, milestoneKey, skillKey } from '../../schoolwijs/keys';
 import { buildManifest } from '../../schoolwijs/manifest';
 import { SCHOOLWIJS_LANGS, VARIANTS, variantMasteryTenses, variantSchoolTenses } from '../../schoolwijs/variants';
-import { tensesOf } from '../../src/config/tenses';
+import { tenseById, tensesOf } from '../../src/config/tenses';
 import { MISTAKES } from '../../src/trainer/kinds';
-import { selectionForLevel } from '../../src/trainer/selection';
+import { selectionForLevel, tensesForLevel } from '../../src/trainer/selection';
 
 const manifest = buildManifest();
 const PUBLIC_DIR = resolve(import.meta.dirname, '../../schoolwijs/public');
@@ -154,5 +154,36 @@ describe('what a teacher is asked in the task form', () => {
         for (const value of defaults) expect(values, where).toContain(value);
       }
     }
+  });
+});
+
+describe('the description of a variant', () => {
+  const descriptionOf = (id: string) => manifest.variants.find(variant => variant.id === id)!.description;
+
+  it('names every tense a task of a graad practises', () => {
+    for (const def of VARIANTS.filter(variant => variant.taskForm === 'level')) {
+      const description = descriptionOf(def.id);
+      expect(description.length, def.id).toBeLessThanOrEqual(4000);
+      for (const id of tensesForLevel(def.language, def.maxSchoolLevel)) expect(description, `${def.id} ${id}`).toContain(tenseById(def.language, id)!.label);
+    }
+  });
+
+  it('says what each graad adds to the one before', () => {
+    expect(descriptionOf('werkwoordstrainer-fr-secundair')).toContain(
+      'Bij een taak kies je de graad. Een graad oefent ook de tijden van de graden ervoor. 1e graad secundair: imparfait, passé composé, passé récent, présent, impératif présent, futur proche. 2e graad secundair: daarbij plus-que-parfait, conditionnel présent, futur simple. 3e graad secundair: daarbij ');
+  });
+
+  it('names no tense that only Extra has', () => {
+    const description = descriptionOf('werkwoordstrainer-fr-secundair');
+    for (const tense of tensesOf('fr').filter(item => item.level === 'extra')) expect(description, tense.id).not.toContain(tense.label);
+  });
+
+  it('names the tenses without a choice when a variant has one graad', () => {
+    expect(descriptionOf('werkwoordstrainer-es')).toMatch(/ Een taak oefent deze tijden: [^.]*presente[^.]*\.$/);
+    expect(descriptionOf('werkwoordstrainer-es')).not.toContain('kies je de graad');
+  });
+
+  it('stays as it is in the lager onderwijs, where the task form lists the tenses', () => {
+    expect(descriptionOf('werkwoordstrainer-fr-lager')).toBe(VARIANTS[0]!.description);
   });
 });
