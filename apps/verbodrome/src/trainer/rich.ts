@@ -27,17 +27,21 @@ export interface Piece {
   readonly asked: boolean;
 }
 
-/** An ending or a stem written with its hyphen (-ons, parl-, -duj-), which no Dutch word of these sentences is. */
-const AFFIX = /(?<![\p{L}\p{N}-])-\p{L}+-?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}-])\p{L}+-(?![\p{L}\p{N}-])/gu;
+/**
+ * An ending or a stem written with its hyphen (-ons, parl-, -duj-), which no Dutch word of these sentences is.
+ * The first group is the character before it: Safari before 16.4 has no lookbehind, and does not start a script that uses it.
+ */
+const AFFIX = /(^|[^\p{L}\p{N}-])(-\p{L}+-?(?![\p{L}\p{N}])|\p{L}+-(?![\p{L}\p{N}-]))/gu;
 
 /** The Dutch of a sentence, with the affixes it spells out set apart. */
 function affixes(text: string): Piece[] {
   const out: Piece[] = [];
   let from = 0;
-  for (const match of text.matchAll(AFFIX)) {
-    if (match.index > from) out.push({ text: text.slice(from, match.index), form: false, asked: false });
-    out.push({ text: match[0], form: true, asked: false });
-    from = match.index + match[0].length;
+  for (const { index, 1: before = '', 2: affix = '' } of text.matchAll(AFFIX)) {
+    const at = index + before.length;
+    if (at > from) out.push({ text: text.slice(from, at), form: false, asked: false });
+    out.push({ text: affix, form: true, asked: false });
+    from = at + affix.length;
   }
   if (from < text.length) out.push({ text: text.slice(from), form: false, asked: false });
   return out;
@@ -51,7 +55,7 @@ function affixes(text: string): Piece[] {
 export function pieces(text: Marked): Piece[] {
   const joined = text
     .replace(/\uE001-(?![\p{L}\p{N}])/gu, `-${CLOSE}`)
-    .replace(/(?<![\p{L}\p{N}\uE001-])-([\uE000\uE002])/gu, '$1-');
+    .replace(/(^|[^\p{L}\p{N}\uE001-])-([\uE000\uE002])/gu, '$1$2-');
   // In turn: Dutch, the kind of mark, what it marks.
   const parts = joined.split(/([\uE000\uE002])([^\uE001]*)\uE001/u);
   return parts.flatMap((part, at) => at % 3 === 0 ? affixes(part)
