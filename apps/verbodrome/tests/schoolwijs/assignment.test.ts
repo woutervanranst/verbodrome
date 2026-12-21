@@ -1,9 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { assignmentOf, choiceOf, defaultSelectionForVariant, earlierChoice, openingLanguage, roundLength, sanitizeForVariant } from '../../schoolwijs/assignment';
+import { describe, expect, it } from 'vitest';
+import { assignmentOf, defaultSelectionForVariant, openingLanguage, roundLength, sanitizeForVariant } from '../../schoolwijs/assignment';
 import type { Context } from '../../schoolwijs/sdk';
 import { buildManifest } from '../../schoolwijs/manifest';
 import { resolveVariant, VARIANTS, variantById } from '../../schoolwijs/variants';
-import { setOwnVerbs } from '../../src/config/verbs';
 import { selectionForLevel } from '../../src/trainer/selection';
 
 const frLager = variantById('werkwoordstrainer-fr-lager')!;
@@ -13,8 +12,7 @@ const enVar = variantById('werkwoordstrainer-en')!;
 const esVar = variantById('werkwoordstrainer-es')!;
 
 const context = (changes: Partial<Context> = {}): Context =>
-  ({ mode: 'learner', assignment: { id: 'a1' }, subject: null, variant: 'werkwoordstrainer-fr-secundair', settings: { practice: null, count: 20 }, ...changes });
-const assigned = (practice: unknown, over: Partial<Context> = {}): Context => context({ settings: { practice, count: 20 }, ...over });
+  ({ mode: 'learner', assignment: { id: 'a1' }, subject: null, variant: 'werkwoordstrainer-fr-secundair', settings: { count: 20 }, ...changes });
 
 describe('resolving a variant', () => {
   it('uses context.variant first, then ?variant=, then subject, then the first variant', () => {
@@ -24,18 +22,6 @@ describe('resolving a variant', () => {
     expect(resolveVariant(context({ variant: undefined, subject: 'frans', class: { grade: 's2' } }))).toEqual(frSec);
     expect(resolveVariant(context({ variant: undefined, subject: 'frans', class: { grade: '6' } }))).toEqual(frLager);
     expect(resolveVariant(context({ variant: undefined, subject: null }))).toEqual(frLager);
-  });
-});
-
-describe('what a teacher chooses in the app', () => {
-  it('reads as a language and a graad', () => {
-    expect(choiceOf(selectionForLevel('fr', 'g1'), 'cards', []).summary).toBe('Frans, 1e graad secundair');
-  });
-
-  it('reads as the tenses when it is no graad', () => {
-    const selection = selectionForLevel('fr', 'g1');
-    expect(choiceOf({ ...selection, tenses: ['indicative.present', 'indicative.perfect'] }, 'cards', []).summary).toBe('Frans: passé composé, présent');
-    expect(choiceOf({ ...selectionForLevel('fr', 'g3'), verbs: ['parler'] }, 'cards', []).summary).toMatch(/^Frans: \d+ tijden$/);
   });
 });
 
@@ -95,32 +81,6 @@ describe('what a pupil gets', () => {
     expect(cleaned).not.toBeNull();
     expect(cleaned!.tenses).toEqual(['indicative.present']);
     expect(cleaned!.verbs).toEqual(['parler']);
-  });
-});
-
-describe('a teacher who assigns again', () => {
-  const again = (subject: string | null, practice: unknown, variant = 'werkwoordstrainer-de'): Context =>
-    ({ ...assigned(practice, { variant }), mode: 'assign', assignment: null, subject });
-  const selection = { ...selectionForLevel('de', 'g3'), tenses: ['indicative.perfect'] };
-  afterEach(() => setOwnVerbs('de', []));
-
-  it('starts from the last choice', () => {
-    const own = { lemma: 'zocken', nl: { infinitive: 'gamen' } };
-    setOwnVerbs('de', [own]);
-    const practice = choiceOf({ ...selection, verbs: ['zocken'] }, 'typing', [own]);
-    setOwnVerbs('de', []);
-    expect(openingLanguage(again(null, practice))).toBe('de');
-    expect(earlierChoice(again('duits', practice), deVar)).toEqual({ selection: { ...selection, verbs: ['zocken'] }, mode: 'typing', own: [own] });
-  });
-
-  it('starts in the language of the variant, not in another one saved earlier', () => {
-    const ctx = again('engels', choiceOf(selection, 'cards', []), 'werkwoordstrainer-en');
-    expect(openingLanguage(ctx)).toBe('en');
-    expect(earlierChoice(ctx, enVar)).toBeNull();
-  });
-
-  it('starts empty the first time', () => {
-    expect(earlierChoice(again('duits', null), deVar)).toBeNull();
   });
 });
 

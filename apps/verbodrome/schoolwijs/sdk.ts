@@ -22,12 +22,6 @@ export interface Context {
   readonly settings: Readonly<Record<string, unknown>>;
 }
 
-/** What a teacher chose in the app: a text for pupils, and data that only the app reads. */
-export interface Choice {
-  readonly summary: string;
-  readonly data: unknown;
-}
-
 export interface AnswerInput {
   readonly item: string;
   readonly skills?: readonly string[];
@@ -58,8 +52,6 @@ export interface Session {
   readonly context: Context;
   ready(): void;
   progress(done: number, total: number): void;
-  /** Null as long as the choice cannot be practised. */
-  choose(choice: Choice | null): Promise<void>;
   on(event: 'preferences', handler: (preferences: Preferences) => void): () => void;
   on(event: 'explore', handler: (target: ExploreTarget) => void): () => void;
   readonly explore?: {
