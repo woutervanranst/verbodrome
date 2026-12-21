@@ -5,10 +5,12 @@ import { App } from './App';
 import { browserStorage } from './storage/local';
 import { createStore } from './storage/store';
 import { loadLanguage } from './trainer/engine';
+import { watchKeyboard } from './ui/keyboard';
 import { applyTheme } from './ui/theme';
 import './styles.css';
 
 const root = createRoot(document.getElementById('root')!);
+watchKeyboard(window);
 
 async function start(): Promise<void> {
   // Inside Schoolwijs the saved settings are there once the app is connected.

@@ -52,7 +52,7 @@ export function OwnVerb({ language, query, onAdd }: OwnVerbProps) {
       <form className="add__ask" onSubmit={run}>
         <label className="add__title" htmlFor="own-dutch">Wat betekent „<span lang={language}>{lemma}</span>” in het Nederlands?</label>
         <div className="add__row">
-          <input id="own-dutch" className="field" lang="nl" value={dutch} autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false}
+          <input id="own-dutch" className="field" lang="nl" value={dutch} autoComplete="off" autoCapitalize="off" spellCheck={false}
             placeholder="Nederlandse vertaling, zoals dansen of houden van"
             onChange={event => { setDutch(event.target.value); setCheck(null); }} />
           <button type="submit" className="btn btn--plain" disabled={!dutch.trim()}>Controleer</button>
