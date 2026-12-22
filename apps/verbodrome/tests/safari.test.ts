@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 const ROOTS = ['src', 'schoolwijs', '../../packages/conjugation-engine/src'].map(root => join(import.meta.dirname, '..', root));
@@ -14,4 +15,14 @@ describe('a script that Safari 15.4 starts', () => {
     const found = ROOTS.flatMap(sources).filter(file => /\(\?<[=!]/.test(readFileSync(file, 'utf8')));
     expect(found).toEqual([]);
   });
+
+  it('writes media queries that Safari 15.4 reads', async () => {
+    const built = await build({ configFile: 'vite.config.ts', logLevel: 'silent', build: { write: false } });
+    const css = [built].flat()
+      .flatMap(result => 'output' in result ? result.output : [])
+      .flatMap(file => file.type === 'asset' && file.fileName.endsWith('.css') ? [String(file.source)] : [])
+      .join('');
+    expect(css.match(/@media[^{]*[<>][^{]*/g)).toBeNull();
+    expect(css).toContain('max-width:560px');
+  }, 120_000);
 });
