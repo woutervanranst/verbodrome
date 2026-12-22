@@ -195,10 +195,10 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
       if (!round) return;
       const agreed = practice();
       const slot = live.slot();
-      const done = settled?.id === round.id && typeof settled.n === 'number' ? settled.n : 0;
+      const marked = settled?.id === round.id && typeof settled.n === 'number' ? settled.n : 0;
       const shown = round.phase === 'ask' ? round.n - 1 : round.n;
       // No slot key holds an older question.
-      for (let n = Math.max(done + 1, round.n - SLOTS); n <= shown; n++) {
+      for (let n = Math.max(marked + 1, round.n - SLOTS); n <= shown; n++) {
         const answer = answerIn(slot, { id: round.id, n });
         if (!answer) continue;
         // Saved first: a tab that closes now loses a report, and never gives it twice.
