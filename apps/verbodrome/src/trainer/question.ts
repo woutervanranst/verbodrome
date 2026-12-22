@@ -119,13 +119,16 @@ export function describe(form: Form): string {
   return who ? `${form.tense.label} · ${who}` : form.tense.label;
 }
 
-/** Forms of one verb that can be asked: in a selected tense, not excluded for the verb, and with a Dutch prompt. */
+/** A form can be asked when its tense is selected and not excluded for the verb, and it has a Dutch prompt. */
+export const canAsk = (verb: VerbDef, tenses: ReadonlySet<string>, form: Form): boolean => tenses.has(form.tense.id)
+  && !verb.exclude?.includes(form.tense.id)
+  && dutchPrompt(verb, form.tense, form.slot) !== null;
+
+/** Forms of one verb that can be asked. */
 export function askable(verb: VerbDef, tenses: ReadonlySet<string>): Form[] {
   let forms: VerbForms;
   try { forms = verbForms(verb); } catch { return []; }
-  return forms.all.filter(form => tenses.has(form.tense.id)
-    && !verb.exclude?.includes(form.tense.id)
-    && dutchPrompt(verb, form.tense, form.slot) !== null);
+  return forms.all.filter(form => canAsk(verb, tenses, form));
 }
 
 /**
