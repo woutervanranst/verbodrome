@@ -102,6 +102,12 @@ export interface Session {
   readonly explore?: {
     offer(what: ExploreOffer): void;
   };
+  /** What Schoolwijs keeps for the pupil. Apart from `localStorage`: its keys do not show there. */
+  readonly storage: {
+    get(key: string): Promise<unknown>;
+    /** Resolves when the server has saved it. */
+    set(key: string, value: unknown): Promise<void>;
+  };
   readonly evidence: {
     answer(input: AnswerInput): Promise<unknown>;
     milestone(id: string): Promise<unknown>;

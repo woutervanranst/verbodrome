@@ -5,7 +5,6 @@ import { buildManifest } from '../../schoolwijs/manifest';
 import { fakeClass } from './fake-class';
 import { choiceOf, questionOf, ROUND, slotKey } from '../../schoolwijs/live';
 import type { Item, Round } from '../../schoolwijs/live';
-import { TOGETHER_KEY } from '../../schoolwijs/storage';
 import { createStore, KEYS } from '../../src/storage/store';
 import { nextQuestion, record } from '../../src/trainer/coach';
 import { VARIANTS } from '../../schoolwijs/variants';
@@ -20,6 +19,33 @@ const manifest = buildManifest();
 function memory(): KeyValue {
   const values = new Map<string, string>();
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => void values.set(key, value), removeItem: key => void values.delete(key) };
+}
+
+/** `sw.storage` of one pupil: a save can stay open, and then succeed, fail or never arrive. */
+function vault() {
+  const values = new Map<string, unknown>();
+  let hold = false;
+  let open: ((error?: Error) => void) | null = null;
+  let saves = 0;
+  const storage: Session['storage'] = {
+    get: async key => values.get(key) ?? null,
+    set: (key, value) => new Promise((resolve, reject) => {
+      saves++;
+      const end = (error?: Error): void => {
+        // As the player: it holds the value in memory, also when the server refuses it.
+        values.set(key, value);
+        if (error) reject(error); else resolve();
+      };
+      if (hold) open = end; else end();
+      hold = false;
+    }),
+  };
+  return {
+    storage,
+    holdNext: (): void => { hold = true; },
+    finish: (error?: Error): void => open!(error),
+    saves: (): number => saves,
+  };
 }
 
 /** A player that keeps what the app reports, and refuses everything when it is `broken`. */
@@ -50,6 +76,7 @@ function player(count: number, broken = false, contextOver: Partial<Context> = {
     progress: (done, total) => void calls.push(['progress', [done, total]]),
     evidence: { answer: report('answer'), milestone: report('milestone'), complete: report('complete') },
     explore: { offer: offer => void calls.push(['explore.offer', offer]) },
+    storage: vault().storage,
   };
   const emit = (event: 'preferences' | 'explore' | 'live', value?: Preferences | ExploreEvent) => {
     for (const handler of listeners.get(event) ?? []) handler(value);
@@ -235,10 +262,10 @@ describe('a round on Schoolwijs', () => {
 });
 
 /** The host of a pupil (leerling), or of the board (digibord), in a live session: no task, only settings. */
-function together(live: Live | null | undefined, settings: Record<string, unknown> = {}, over: Partial<Context> = {}, storage: KeyValue | null = memory()) {
+function together(live: Live | null | undefined, settings: Record<string, unknown> = {}, over: Partial<Context> = {}, storage: KeyValue | null = memory(), kept = vault()) {
   const played = player(20, false, { assignment: null, variant: 'werkwoordstrainer-fr-lager', settings, ...over });
-  const session: Session = { ...played.session, ...(live === undefined ? {} : { live }) };
-  return { ...played, host: createHost(session, storage), storage };
+  const session: Session = { ...played.session, storage: kept.storage, ...(live === undefined ? {} : { live }) };
+  return { ...played, host: createHost(session, storage), storage, kept };
 }
 
 const SETTINGS = { count: 10, tenses: ['indicative.present'], verbs: ['aller'], mode: 'typing' };
@@ -279,7 +306,7 @@ describe('a live session on Schoolwijs', () => {
       let changes = 0;
       host.onLive(() => changes++);
       emit('live');
-      host.settle();
+      void host.settle();
       expect(host.live).toBeNull();
       expect(changes).toBe(0);
     }
@@ -315,28 +342,84 @@ describe('the answers of a live session', () => {
     return { ...pupil, room, publish, submit, answer };
   }
 
-  it('reports nothing before the board shows the answer', () => {
+  it('reports nothing before the board shows the answer', async () => {
     const { host, publish, submit, of, storage } = session();
     submit(publish(1, 'ask'));
-    host.settle();
+    await host.settle();
     expect(of('answer')).toEqual([]);
     expect(history(storage).answers).toEqual([]);
   });
 
-  it('reports an answer once', () => {
-    const { host, answer, calls, room, storage } = session();
+  it('reports an answer once', async () => {
+    const { host, answer, calls, room, storage, kept } = session();
     answer(1);
-    host.settle();
-    host.settle();
-    const reloaded = together(room.pupil(0), SETTINGS, {}, storage);
-    reloaded.host.settle();
+    await host.settle();
+    await host.settle();
+    const reloaded = together(room.pupil(0), SETTINGS, {}, storage, kept);
+    await reloaded.host.settle();
     expect([...calls, ...reloaded.calls]).toEqual([['answer', REPORT]]);
   });
 
-  it('brings the mistake back in practice alone', () => {
+  /** Lets `settle` come as far as it can. */
+  const tick = () => new Promise(resolve => setTimeout(resolve));
+
+  it('reports only after the marker is saved, and once when it is called again meanwhile', async () => {
+    const { host, answer, of, storage, kept } = session();
+    answer(1);
+    kept.holdNext();
+    const calls = [host.settle(), host.settle()];
+    await tick();
+    expect(of('answer')).toEqual([]);
+    expect(history(storage).answers).toEqual([]);
+    kept.finish();
+    await Promise.all(calls);
+    expect(of('answer')).toEqual([REPORT]);
+    expect(kept.saves()).toBe(1);
+  });
+
+  it('takes a question that is shown while the marker is being saved', async () => {
+    const { host, answer, of, kept } = session();
+    answer(1);
+    kept.holdNext();
+    const first = host.settle();
+    await tick();
+    answer(2);
+    const second = host.settle();
+    kept.finish();
+    await Promise.all([first, second]);
+    expect(of('answer')).toEqual([REPORT, REPORT]);
+  });
+
+  it('reports nothing when the marker is refused, and tries again', async () => {
+    const { host, answer, of, storage, kept } = session();
+    answer(1);
+    kept.holdNext();
+    const refused = host.settle();
+    await tick();
+    kept.finish(new Error('UNAVAILABLE'));
+    await refused;
+    expect(of('answer')).toEqual([]);
+    expect(history(storage).answers).toEqual([]);
+    await host.settle();
+    expect(of('answer')).toEqual([REPORT]);
+    expect(history(storage).answers).toHaveLength(1);
+  });
+
+  it('reports once when a reload loses the save of the marker', async () => {
+    const { host, answer, of, room, storage, kept } = session();
+    answer(1);
+    kept.holdNext();
+    void host.settle();
+    await tick();
+    const reloaded = together(room.pupil(0), SETTINGS, {}, storage, kept);
+    await reloaded.host.settle();
+    expect([...of('answer'), ...reloaded.of('answer')]).toEqual([REPORT]);
+  });
+
+  it('brings the mistake back in practice alone', async () => {
     const { host, answer, storage } = session();
     answer(1);
-    host.settle();
+    await host.settle();
     let log = history(storage);
     expect(log.reviews).toMatchObject([{ verb: 'aller', tense: 'indicative.present', slot: '1p', pick: 'nous allez', typed: true }]);
     const selection = host.practice().selection;
@@ -347,101 +430,101 @@ describe('the answers of a live session', () => {
     expect(nextQuestion(log, selection, null)?.question).toMatchObject({ slot: '1p', verb: { lemma: 'aller' } });
   });
 
-  it('catches up on questions that were shown while the pupil was away', () => {
+  it('catches up on questions that were shown while the pupil was away', async () => {
     const { host, answer, submit, publish, of, storage } = session();
     answer(1);
     answer(2);
     answer(3);
     submit(publish(4, 'ask'));
-    host.settle();
+    await host.settle();
     expect(of('answer')).toEqual([REPORT, REPORT, REPORT]);
     expect(history(storage).answers).toHaveLength(3);
   });
 
-  it('counts an answer that the board has left behind', () => {
+  it('counts an answer that the board has left behind', async () => {
     const { host, submit, publish, of } = session();
     submit(publish(1, 'ask'));
     publish(2, 'ask');
-    host.settle();
+    await host.settle();
     expect(of('answer')).toEqual([REPORT]);
   });
 
-  it('keeps the order of the questions when the slot keys have gone round', () => {
+  it('keeps the order of the questions when the slot keys have gone round', async () => {
     const { host, answer, publish, submit, of } = session();
     for (let n = 1; n <= 39; n++) answer(n);
     submit(publish(40, 'ask'), 'nous allons');
     publish(40, 'shown');
     submit(publish(41, 'ask'), 'nous vont');
     publish(41, 'shown');
-    host.settle();
+    await host.settle();
     const responses = (of('answer') as { response: string }[]).map(report => report.response);
     expect(responses).toHaveLength(40);
     expect(responses.slice(-3)).toEqual(['nous allez', 'nous allons', 'nous vont']);
   });
 
-  it('logs an old answer that is still in its slot', () => {
+  it('logs an old answer that is still in its slot', async () => {
     const { host, answer, publish, of } = session();
     answer(1);
     // Question 41 has the key of question 1, but the pupil did not answer it.
     publish(41, 'ask');
     publish(42, 'shown');
-    host.settle();
+    await host.settle();
     expect(of('answer')).toEqual([REPORT]);
   });
 
-  it('counts towards the milestones', () => {
+  it('counts towards the milestones', async () => {
     const { host, submit, publish, of } = session();
     for (let n = 1; n <= 10; n++) {
       submit(publish(n, 'ask'), 'nous allons');
       publish(n, 'shown');
     }
-    host.settle();
+    await host.settle();
     expect(of('milestone')).toEqual(['fr-indicative-present']);
     expect([...of('progress'), ...of('complete')]).toEqual([]);
   });
 
-  it('starts again in the next session', () => {
+  it('starts again in the next session', async () => {
     const { host, answer, of } = session();
     answer(1);
-    host.settle();
+    await host.settle();
     answer(1, 'efgh5678');
-    host.settle();
+    await host.settle();
     expect(of('answer')).toEqual([REPORT, REPORT]);
   });
 
-  it('reports an answer once without a storage', () => {
+  it('reports an answer once without a storage', async () => {
     const { host, answer, of } = session('teacher', null);
     answer(1);
-    host.settle();
-    host.settle();
+    await host.settle();
+    await host.settle();
     expect(of('answer')).toEqual([REPORT]);
   });
 
-  it('keeps nothing of an anonymous session', () => {
-    const { host, answer, calls, storage } = session('anonymous');
+  it('keeps nothing of an anonymous session', async () => {
+    const { host, answer, calls, storage, kept } = session('anonymous');
     answer(1);
-    host.settle();
+    await host.settle();
     expect(calls).toEqual([]);
     expect(storage!.getItem(KEYS.history('fr'))).toBeNull();
-    expect(storage!.getItem(TOGETHER_KEY)).toBeNull();
+    expect(kept.saves()).toBe(0);
   });
 
-  it('skips a slot with a question that cannot be asked', () => {
+  it('skips a slot with a question that cannot be asked', async () => {
     const { host, publish, answer, room, of } = session();
     const round = publish(1, 'ask');
     void room.pupil(0).submit(slotKey(1), { summary: 'x', data: { v: 1, id: round.id, n: 1, item: { ...nous, verb: 'nope' }, seed: 1, text: 'x' } });
     answer(2);
-    host.settle();
+    await host.settle();
     expect(of('answer')).toEqual([REPORT]);
   });
 
-  it('does nothing for the board, or without a round', () => {
+  it('does nothing for the board, or without a round', async () => {
     const { answer, room, of } = session();
     const early = together(room.pupil(0), SETTINGS);
-    early.host.settle();
+    await early.host.settle();
     answer(1);
     const board = together(room.board(), SETTINGS);
-    board.host.settle();
+    await board.host.settle();
     expect([...of('answer'), ...early.calls, ...board.calls]).toEqual([]);
   });
 });

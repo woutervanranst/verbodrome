@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeRoom, SCHOOLWIJS_LIMIT, storedSize, TOGETHER_KEY } from '../../schoolwijs/storage';
+import { makeRoom, SCHOOLWIJS_LIMIT, storedSize } from '../../schoolwijs/storage';
 import { LANGS } from '../../src/config/languages';
 import type { Lang } from '../../src/config/languages';
 import { createStore, DEFAULT_SETTINGS } from '../../src/storage/store';
@@ -44,13 +44,6 @@ describe('the 64 KB a pupil has on Schoolwijs', () => {
     expect(answers.length).toBeGreaterThan(300);
     expect(count).toBe(1000);
     expect(reviews).toHaveLength(10);
-  });
-
-  it('counts the marker in the size of the storage', () => {
-    const storage = memory();
-    const before = storedSize(storage);
-    storage.setItem(TOGETHER_KEY, JSON.stringify({ id: 'abcd1234', n: 12 }));
-    expect(storedSize(storage)).toBeGreaterThan(before);
   });
 
   it('leaves everything alone while there is room', () => {

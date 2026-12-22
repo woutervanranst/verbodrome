@@ -12,7 +12,7 @@ import { assignmentOf, defaultSelectionForVariant, practiceOf, roundLength } fro
 import type { Assignment } from './assignment';
 import { errorTypeOf, skillKey } from './keys';
 import { answerIn, judge, parseRound, questionOf, ROUND } from './live';
-import type { Practice } from './live';
+import type { Practice, Sent } from './live';
 import { afterAnswer, afterRound, parseMilestones } from './milestones';
 import type { Context, ExploreDimension, ExploreEvent, ExploreOption, Live, Preferences, Session } from './sdk';
 import { makeRoom, MILESTONES_KEY, TOGETHER_KEY } from './storage';
@@ -87,9 +87,9 @@ export interface Host {
   onLive(handler: () => void): () => void;
   /**
    * Logs and reports what the pupil answered in the questions that the board has shown. Each answer once.
-   * The language must be loaded.
+   * Resolves when that is done, which waits for a save at Schoolwijs. Never rejects. The language must be loaded.
    */
-  settle(): void;
+  settle(): Promise<void>;
   /**
    * Report an answer. Call it after the answer is saved. `hints` is the number of tips before this attempt:
    * such an attempt is the same question again, so it does not count for the progress or the milestones.
@@ -143,8 +143,9 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
   const live = session.live ?? null;
   // Not the level of the class: the board and a pupil can have another `context.class`, and then other cards.
   const practice = (): Practice => practiceOf(context, variant, defaultSelectionForVariant(variant));
-  /** How far `settle` came. Kept here too, for a storage that saves nothing. */
-  let settled = read(storage, TOGETHER_KEY) as { readonly id?: unknown; readonly n?: unknown } | null;
+  /** The last answer that `settle` took. Undefined until it is read from `sw.storage`. */
+  let marker: { readonly id?: unknown; readonly n?: unknown } | null | undefined;
+  let settling = Promise.resolve();
 
   /** A problem at Schoolwijs never stops the exercise. */
   const send = (call: Promise<unknown>): void => void sent.push(call.catch((error: unknown) => console.warn('Schoolwijs:', error)));
@@ -178,6 +179,41 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     masteryTenses: variantMasteryTenses(variant),
   }));
 
+  const settleShown = async (): Promise<void> => {
+    if (!live || live.names === 'anonymous') return;
+    // Read once: after a refused save, the player still holds the value that the server does not have.
+    if (marker === undefined) marker = await session.storage.get(TOGETHER_KEY) as typeof marker ?? null;
+    const round = parseRound(live.state()[ROUND]);
+    if (!round) return;
+    const slot = live.slot();
+    const marked = marker?.id === round.id && typeof marker.n === 'number' ? marker.n : 0;
+    const shown = round.phase === 'ask' ? round.n - 1 : round.n;
+    const answers: Sent[] = [];
+    for (let n = marked + 1; n <= shown; n++) {
+      const answer = answerIn(slot, { id: round.id, n });
+      if (answer) answers.push(answer);
+    }
+    const last = answers.at(-1);
+    if (!last) return;
+    // Saved first, so that an answer is never reported twice. Not in `localStorage`: the SDK sends that
+    // later, and a report would leave before it.
+    const next = { id: round.id, n: last.n };
+    await session.storage.set(TOGETHER_KEY, next);
+    marker = next;
+    const agreed = practice();
+    for (const answer of answers) {
+      const question = questionOf(answer, agreed);
+      if (!question) continue;
+      const asked: Asked = { question, review: null, easy: false };
+      const option = judge(question, answer.text, agreed);
+      const { language } = question.verb;
+      store.saveHistory(language, record(store.loadHistory(language), asked, option, Math.random, Date.now(), agreed.mode === 'typing'));
+      sendAnswer(asked, option, 0);
+      countForMilestones(asked, option);
+      if (storage) makeRoom(storage, store);
+    }
+  };
+
   return {
     variant,
     language: variant.language,
@@ -189,31 +225,8 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     live,
     practice,
     onLive: handler => live ? session.on('live', handler) : () => {},
-    settle() {
-      if (!live || live.names === 'anonymous') return;
-      const round = parseRound(live.state()[ROUND]);
-      if (!round) return;
-      const agreed = practice();
-      const slot = live.slot();
-      const marked = settled?.id === round.id && typeof settled.n === 'number' ? settled.n : 0;
-      const shown = round.phase === 'ask' ? round.n - 1 : round.n;
-      for (let n = marked + 1; n <= shown; n++) {
-        const answer = answerIn(slot, { id: round.id, n });
-        if (!answer) continue;
-        // Saved first: a tab that closes now loses a report, and never gives it twice.
-        settled = { id: round.id, n };
-        write(storage, TOGETHER_KEY, settled);
-        const question = questionOf(answer, agreed);
-        if (!question) continue;
-        const asked: Asked = { question, review: null, easy: false };
-        const option = judge(question, answer.text, agreed);
-        const { language } = question.verb;
-        store.saveHistory(language, record(store.loadHistory(language), asked, option, Math.random, Date.now(), agreed.mode === 'typing'));
-        sendAnswer(asked, option, 0);
-        countForMilestones(asked, option);
-        if (storage) makeRoom(storage, store);
-      }
-    },
+    // One after the other: a call during an open save must not take the same answers.
+    settle: () => settling = settling.then(settleShown).catch((error: unknown) => console.warn('Schoolwijs:', error)),
     answered(asked, option, hints = 0) {
       sendAnswer(asked, option, hints);
       if (hints > 0) return;
