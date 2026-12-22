@@ -170,6 +170,30 @@ describe('the board', () => {
     expect(result.mistake!.example!.text).toBe('nous allez');
   });
 
+  const mostCommonOf = async (...texts: string[]) => {
+    const { board, answer } = await asking(typing);
+    for (const [at, text] of texts.entries()) await answer(at, text);
+    await board.show();
+    const { kind, count, example, exampleCount } = board.result()!.mistake!;
+    return { kind, count, example: example!.text, exampleCount };
+  };
+
+  // In code-point order: `person`, `tense:indicative.near_future`, `tense:indicative.perfect`.
+  it('takes of two kinds with as many answers the one with the most equal answers', async () => {
+    expect(await mostCommonOf('nous allez', 'vous allez', 'nous allons aller', 'nous allons aller'))
+      .toEqual({ kind: 'tense:indicative.near_future', count: 2, example: 'nous allons aller', exampleCount: 2 });
+  });
+
+  it('takes of two equal kinds the first in code-point order', async () => {
+    expect(await mostCommonOf('nous sommes allés', 'nous sommes allés', 'nous allons aller', 'nous allons aller'))
+      .toMatchObject({ kind: 'tense:indicative.near_future', example: 'nous allons aller' });
+  });
+
+  it('quotes of two answers given as often the first in code-point order', async () => {
+    expect(await mostCommonOf('vous allez', 'nous allez'))
+      .toEqual({ kind: 'person', count: 2, example: 'nous allez', exampleCount: 1 });
+  });
+
   it('judges each text once for a question', async () => {
     const { board, answer } = await asking(typing);
     await answer(0, 'nous allez');
