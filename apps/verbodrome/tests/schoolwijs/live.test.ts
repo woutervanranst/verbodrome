@@ -133,13 +133,14 @@ describe('the board', () => {
 
   it('writes nothing for a second start, or a show after the answer is shown', async () => {
     const { cls, board } = await asking();
-    cls.failNext('UNAVAILABLE');
+    let before = cls.writes();
     await board.start();
-    await expect(board.show()).rejects.toThrow('UNAVAILABLE');
+    expect(cls.writes()).toBe(before);
     await board.show();
-    cls.failNext('UNAVAILABLE');
+    before = cls.writes();
     await board.show();
     await board.start();
+    expect(cls.writes()).toBe(before);
     expect(roundOn(board)).toMatchObject({ n: 1, phase: 'shown' });
   });
 
@@ -332,11 +333,26 @@ describe('the board', () => {
     ]);
   });
 
-  it('keeps the round when a write fails', async () => {
+  it('shows its own write at once, and keeps the round when the write fails', async () => {
     const { cls, board } = await asking();
-    cls.failNext('UNAVAILABLE');
-    await expect(board.show()).rejects.toThrow('UNAVAILABLE');
+    const fails = cls.failNext('UNAVAILABLE');
+    const shown = board.show();
+    expect(roundOn(board).phase).toBe('shown');
+    expect(stepOf(cls.pupil(0), cards).at).toBe('ask');
+    fails();
+    await expect(shown).rejects.toThrow('UNAVAILABLE');
     expect(roundOn(board).phase).toBe('ask');
+  });
+
+  it('keeps an answer only when the write succeeds', async () => {
+    const { cls, board, answer } = await asking();
+    const fails = cls.failNext('UNAVAILABLE');
+    const sent = answer(0, 'nous allons');
+    expect(stepOf(cls.pupil(0), cards).at).toBe('sent');
+    expect(board.ready().done).toBe(0);
+    fails();
+    await expect(sent).rejects.toThrow('UNAVAILABLE');
+    expect(stepOf(cls.pupil(0), cards).at).toBe('ask');
   });
 
   it('says that a round it cannot show is broken, and writes nothing', async () => {
@@ -345,11 +361,12 @@ describe('the board', () => {
       await cls.board().publish(ROUND, round);
       const board = createBoard(cls.board(), cards);
       expect(board.round()).toBe('broken');
-      cls.failNext('UNAVAILABLE');
+      const before = cls.writes();
       await board.start();
       await board.show();
       await board.next('any');
       await board.end();
+      expect(cls.writes()).toBe(before);
       expect(stepOf(cls.pupil(0), cards)).toEqual({ at: 'broken' });
     }
   });
