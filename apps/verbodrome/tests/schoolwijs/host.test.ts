@@ -3,6 +3,11 @@ import { createHost } from '../../schoolwijs/host';
 import type { ExploreTarget } from '../../schoolwijs/host';
 import { buildManifest } from '../../schoolwijs/manifest';
 import { fakeClass } from './fake-class';
+import { choiceOf, questionOf, ROUND, slotKey } from '../../schoolwijs/live';
+import type { Item, Round } from '../../schoolwijs/live';
+import { TOGETHER_KEY } from '../../schoolwijs/storage';
+import { createStore, KEYS } from '../../src/storage/store';
+import { nextQuestion, record } from '../../src/trainer/coach';
 import { VARIANTS } from '../../schoolwijs/variants';
 import type { Context, ExploreEvent, ExploreOffer, Live, Preferences, Session } from '../../schoolwijs/sdk';
 import type { KeyValue } from '../../src/storage/local';
@@ -274,8 +279,159 @@ describe('a live session on Schoolwijs', () => {
       let changes = 0;
       host.onLive(() => changes++);
       emit('live');
+      host.settle();
       expect(host.live).toBeNull();
       expect(changes).toBe(0);
     }
+  });
+});
+
+describe('the answers of a live session', () => {
+  const nous: Item = { verb: 'aller', tense: 'indicative.present', slot: '1p' };
+  const REPORT = {
+    item: 'fr:aller:indicative.present:1p', skills: ['fr-indicative-present'], correct: false,
+    response: 'nous allez', expected: 'nous allons', errorType: 'person',
+  };
+  const history = (storage: KeyValue | null) => createStore(storage).loadHistory('fr');
+
+  /** A class of one pupil (leerling), with the host of the pupil and what the board (digibord) publishes. */
+  function session(names: Live['names'] = 'teacher', storage: KeyValue | null = memory()) {
+    const room = fakeClass({ pupils: 1, names });
+    const pupil = together(room.pupil(0), SETTINGS, {}, storage);
+    const publish = (n: number, phase: Round['phase'], id = 'abcd1234', item = nous) => {
+      const round: Round = { v: 1, id, n, item, seed: n, phase, score: { all: [0, 0], groups: {} }, recent: [] };
+      void room.board().publish(ROUND, round);
+      return round;
+    };
+    const submit = (round: Round, text = 'nous allez') => {
+      const practice = pupil.host.practice();
+      void room.pupil(0).submit(slotKey(round.n), choiceOf(round, questionOf(round, practice)!, text, practice));
+    };
+    /** One question from the ask of the board to its answer on the board. */
+    const answer = (n: number, id?: string) => {
+      submit(publish(n, 'ask', id));
+      publish(n, 'shown', id);
+    };
+    return { ...pupil, room, publish, submit, answer };
+  }
+
+  it('reports nothing before the board shows the answer', () => {
+    const { host, publish, submit, of, storage } = session();
+    submit(publish(1, 'ask'));
+    host.settle();
+    expect(of('answer')).toEqual([]);
+    expect(history(storage).answers).toEqual([]);
+  });
+
+  it('reports an answer once', () => {
+    const { host, answer, calls, room, storage } = session();
+    answer(1);
+    host.settle();
+    host.settle();
+    const reloaded = together(room.pupil(0), SETTINGS, {}, storage);
+    reloaded.host.settle();
+    expect([...calls, ...reloaded.calls]).toEqual([['answer', REPORT]]);
+  });
+
+  it('brings the mistake back in practice alone', () => {
+    const { host, answer, storage } = session();
+    answer(1);
+    host.settle();
+    let log = history(storage);
+    expect(log.reviews).toMatchObject([{ verb: 'aller', tense: 'indicative.present', slot: '1p', pick: 'nous allez', typed: true }]);
+    const selection = host.practice().selection;
+    for (let at = 0; at < 8; at++) {
+      const other = { question: questionFor(selection, { verb: 'aller', tense: 'indicative.present', slot: '1s' }, () => 0.5)!, review: null, easy: false };
+      log = record(log, other, right(other));
+    }
+    expect(nextQuestion(log, selection, null)?.question).toMatchObject({ slot: '1p', verb: { lemma: 'aller' } });
+  });
+
+  it('catches up on questions that were shown while the pupil was away', () => {
+    const { host, answer, submit, publish, of, storage } = session();
+    answer(1);
+    answer(2);
+    answer(3);
+    submit(publish(4, 'ask'));
+    host.settle();
+    expect(of('answer')).toEqual([REPORT, REPORT, REPORT]);
+    expect(history(storage).answers).toHaveLength(3);
+  });
+
+  it('counts an answer that the board has left behind', () => {
+    const { host, submit, publish, of } = session();
+    submit(publish(1, 'ask'));
+    publish(2, 'ask');
+    host.settle();
+    expect(of('answer')).toEqual([REPORT]);
+  });
+
+  it('keeps the order of the questions when the slot keys have gone round', () => {
+    const { host, answer, publish, submit, of } = session();
+    for (let n = 1; n <= 39; n++) answer(n);
+    submit(publish(40, 'ask'), 'nous allons');
+    publish(40, 'shown');
+    submit(publish(41, 'ask'), 'nous vont');
+    publish(41, 'shown');
+    host.settle();
+    const responses = (of('answer') as { response: string }[]).map(report => report.response);
+    expect(responses).toHaveLength(40);
+    expect(responses.slice(-3)).toEqual(['nous allez', 'nous allons', 'nous vont']);
+  });
+
+  it('counts towards the milestones', () => {
+    const { host, submit, publish, of } = session();
+    for (let n = 1; n <= 10; n++) {
+      submit(publish(n, 'ask'), 'nous allons');
+      publish(n, 'shown');
+    }
+    host.settle();
+    expect(of('milestone')).toEqual(['fr-indicative-present']);
+    expect([...of('progress'), ...of('complete')]).toEqual([]);
+  });
+
+  it('starts again in the next session', () => {
+    const { host, answer, of } = session();
+    answer(1);
+    host.settle();
+    answer(1, 'efgh5678');
+    host.settle();
+    expect(of('answer')).toEqual([REPORT, REPORT]);
+  });
+
+  it('reports an answer once without a storage', () => {
+    const { host, answer, of } = session('teacher', null);
+    answer(1);
+    host.settle();
+    host.settle();
+    expect(of('answer')).toEqual([REPORT]);
+  });
+
+  it('keeps nothing of an anonymous session', () => {
+    const { host, answer, calls, storage } = session('anonymous');
+    answer(1);
+    host.settle();
+    expect(calls).toEqual([]);
+    expect(storage!.getItem(KEYS.history('fr'))).toBeNull();
+    expect(storage!.getItem(TOGETHER_KEY)).toBeNull();
+  });
+
+  it('skips a slot with a question that cannot be asked', () => {
+    const { host, publish, answer, room, of } = session();
+    const round = publish(1, 'ask');
+    void room.pupil(0).submit(slotKey(1), { summary: 'x', data: { v: 1, id: round.id, n: 1, item: { ...nous, verb: 'nope' }, seed: 1, text: 'x' } });
+    answer(2);
+    host.settle();
+    expect(of('answer')).toEqual([REPORT]);
+  });
+
+  it('does nothing for the board, or without a round', () => {
+    const { answer, room, of } = session();
+    const early = together(room.pupil(0), SETTINGS);
+    early.host.settle();
+    answer(1);
+    const board = together(room.board(), SETTINGS);
+    board.host.settle();
+    expect([...of('answer'), ...early.calls, ...board.calls]).toEqual([]);
   });
 });

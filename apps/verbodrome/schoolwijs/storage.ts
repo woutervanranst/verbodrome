@@ -10,10 +10,11 @@ const TARGET = SCHOOLWIJS_LIMIT - 6 * 1024;
 const STEP = 20;
 
 export const MILESTONES_KEY = 'verbodrome:v3:schoolwijs';
+export const TOGETHER_KEY = 'verbodrome:v3:together';
 
 /** The size as Schoolwijs counts it: the SDK saves everything in localStorage as one JSON value. */
 export function storedSize(storage: KeyValue): number {
-  const keys = [KEYS.settings, KEYS.progress, MILESTONES_KEY, ...LANGS.map(KEYS.history)];
+  const keys = [KEYS.settings, KEYS.progress, MILESTONES_KEY, TOGETHER_KEY, ...LANGS.map(KEYS.history)];
   const saved = Object.fromEntries(keys.flatMap(key => { const value = storage.getItem(key); return value === null ? [] : [[key, value]]; }));
   return new TextEncoder().encode(JSON.stringify(saved)).length;
 }

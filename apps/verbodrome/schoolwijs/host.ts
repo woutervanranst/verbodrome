@@ -4,16 +4,18 @@ import type { Level } from '../src/config/levels';
 import { read, write } from '../src/storage/local';
 import type { KeyValue } from '../src/storage/local';
 import { createStore } from '../src/storage/store';
+import { record } from '../src/trainer/coach';
 import type { Asked } from '../src/trainer/coach';
 import type { Option, Selection } from '../src/trainer/question';
 import { selectionLevel } from '../src/trainer/selection';
 import { assignmentOf, defaultSelectionForVariant, practiceOf, roundLength } from './assignment';
 import type { Assignment } from './assignment';
 import { errorTypeOf, skillKey } from './keys';
+import { answerIn, judge, parseRound, questionOf, ROUND, SLOTS } from './live';
 import type { Practice } from './live';
 import { afterAnswer, afterRound, parseMilestones } from './milestones';
 import type { Context, ExploreDimension, ExploreEvent, ExploreOption, Live, Preferences, Session } from './sdk';
-import { makeRoom, MILESTONES_KEY } from './storage';
+import { makeRoom, MILESTONES_KEY, TOGETHER_KEY } from './storage';
 import { initialLevelOf, resolveVariant, variantMasteryTenses, variantSchoolTenses, variantSkillKeys } from './variants';
 import type { VariantDef } from './variants';
 
@@ -84,6 +86,11 @@ export interface Host {
   /** Something changed in `live`; read it again. */
   onLive(handler: () => void): () => void;
   /**
+   * Logs and reports what the pupil answered in the questions that the board has shown. Each answer once.
+   * The language must be loaded.
+   */
+  settle(): void;
+  /**
    * Report an answer. Call it after the answer is saved. `hints` is the number of tips before this attempt:
    * such an attempt is the same question again, so it does not count for the progress or the milestones.
    */
@@ -133,6 +140,11 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
   let answeredAny = false;
   let completed = false;
   const sent: Promise<unknown>[] = [];
+  const live = session.live ?? null;
+  // Not the level of the class: the board and a pupil can have another `context.class`, and then other cards.
+  const practice = (): Practice => practiceOf(context, variant, defaultSelectionForVariant(variant));
+  /** How far `settle` came. Kept here too, for a storage that saves nothing. */
+  let settled = read(storage, TOGETHER_KEY) as { readonly id?: unknown; readonly n?: unknown } | null;
 
   /** A problem at Schoolwijs never stops the exercise. */
   const send = (call: Promise<unknown>): void => void sent.push(call.catch((error: unknown) => console.warn('Schoolwijs:', error)));
@@ -174,10 +186,35 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     version: context.app?.version ?? null,
     autoAdvance: context.mode !== 'classroom',
     assignment: () => assignmentOf(context, variant),
-    live: session.live ?? null,
-    // Not the level of the class: the board and a pupil can have another `context.class`, and then other cards.
-    practice: () => practiceOf(context, variant, defaultSelectionForVariant(variant)),
-    onLive: handler => session.live ? session.on('live', handler) : () => {},
+    live,
+    practice,
+    onLive: handler => live ? session.on('live', handler) : () => {},
+    settle() {
+      if (!live || live.names === 'anonymous') return;
+      const round = parseRound(live.state()[ROUND]);
+      if (!round) return;
+      const agreed = practice();
+      const slot = live.slot();
+      const done = settled?.id === round.id && typeof settled.n === 'number' ? settled.n : 0;
+      const shown = round.phase === 'ask' ? round.n - 1 : round.n;
+      // No slot key holds an older question.
+      for (let n = Math.max(done + 1, round.n - SLOTS); n <= shown; n++) {
+        const answer = answerIn(slot, { id: round.id, n });
+        if (!answer) continue;
+        // Saved first: a tab that closes now loses a report, and never gives it twice.
+        settled = { id: round.id, n };
+        write(storage, TOGETHER_KEY, settled);
+        const question = questionOf(answer, agreed);
+        if (!question) continue;
+        const asked: Asked = { question, review: null, easy: false };
+        const option = judge(question, answer.text, agreed);
+        const { language } = question.verb;
+        store.saveHistory(language, record(store.loadHistory(language), asked, option, Math.random, Date.now(), agreed.mode === 'typing'));
+        sendAnswer(asked, option, 0);
+        countForMilestones(asked, option);
+        if (storage) makeRoom(storage, store);
+      }
+    },
     answered(asked, option, hints = 0) {
       sendAnswer(asked, option, hints);
       if (hints > 0) return;
