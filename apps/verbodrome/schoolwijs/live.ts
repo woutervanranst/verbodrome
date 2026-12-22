@@ -334,18 +334,25 @@ export type Step =
   | { readonly at: 'sent' | 'shown'; readonly round: Round; readonly question: Question; readonly text: string; readonly option: Option }
   | { readonly at: 'end'; readonly score: Score | null };
 
+let lastScore: { readonly key: string; readonly score: Score } | null = null;
+
 /** From the own slot. Null when the first answers are overwritten. */
 function ownScore(slot: Participant['slot'], round: Round, practice: Practice): Score | null {
   if (round.n > SLOTS) return null;
-  let right = 0, given = 0;
-  for (let n = 1; n <= round.n; n++) {
-    const sent = answerIn(slot, { id: round.id, n });
-    const question = sent && questionOf(sent, practice);
-    if (!question) continue;
-    given++;
-    if (judge(question, sent.text, practice).correct) right++;
+  const answers = Array.from({ length: round.n }, (_, at) => answerIn(slot, { id: round.id, n: at + 1 }))
+    .filter(sent => sent !== null);
+  const key = JSON.stringify([practice.selection, practice.mode, answers]);
+  if (lastScore?.key !== key) {
+    let right = 0, given = 0;
+    for (const sent of answers) {
+      const question = questionOf(sent, practice);
+      if (!question) continue;
+      given++;
+      if (judge(question, sent.text, practice).correct) right++;
+    }
+    lastScore = { key, score: [right, given] };
   }
-  return [right, given];
+  return lastScore.score;
 }
 
 /** What the screen of a pupil shows now. */

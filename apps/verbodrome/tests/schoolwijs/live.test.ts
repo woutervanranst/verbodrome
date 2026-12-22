@@ -402,6 +402,18 @@ describe('what a pupil sees', () => {
     expect(pick(cls)).toEqual({ at: 'end', score: [1, 1] });
   });
 
+  it('keeps the own end score until an answer changes', async () => {
+    const cls = fakeClass({ pupils: 1 });
+    await cls.board().publish(ROUND, roundOf({ phase: 'end' }));
+    const send = (text: string) => cls.pupil(0).submit(slotKey(1), choiceOf(roundOf(), questionOf(roundOf(), cards)!, text, cards));
+    const score = () => (pick(cls) as { score: unknown }).score;
+    await send('nous allons');
+    expect(score()).toEqual([1, 1]);
+    expect(score()).toBe(score());
+    await send('nous allez');
+    expect(score()).toEqual([0, 1]);
+  });
+
   it('counts no own score after question 40, because the first answers are overwritten', async () => {
     const cls = fakeClass({ pupils: 1 });
     await cls.board().publish(ROUND, roundOf({ n: 41, phase: 'end' }));
