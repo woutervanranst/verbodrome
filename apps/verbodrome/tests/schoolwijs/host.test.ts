@@ -379,6 +379,16 @@ describe('the answers of a live session', () => {
     expect(responses.slice(-3)).toEqual(['nous allez', 'nous allons', 'nous vont']);
   });
 
+  it('logs an old answer that is still in its slot', () => {
+    const { host, answer, publish, of } = session();
+    answer(1);
+    // Question 41 has the key of question 1, but the pupil did not answer it.
+    publish(41, 'ask');
+    publish(42, 'shown');
+    host.settle();
+    expect(of('answer')).toEqual([REPORT]);
+  });
+
   it('counts towards the milestones', () => {
     const { host, submit, publish, of } = session();
     for (let n = 1; n <= 10; n++) {

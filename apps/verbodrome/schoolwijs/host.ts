@@ -11,7 +11,7 @@ import { selectionLevel } from '../src/trainer/selection';
 import { assignmentOf, defaultSelectionForVariant, practiceOf, roundLength } from './assignment';
 import type { Assignment } from './assignment';
 import { errorTypeOf, skillKey } from './keys';
-import { answerIn, judge, parseRound, questionOf, ROUND, SLOTS } from './live';
+import { answerIn, judge, parseRound, questionOf, ROUND } from './live';
 import type { Practice } from './live';
 import { afterAnswer, afterRound, parseMilestones } from './milestones';
 import type { Context, ExploreDimension, ExploreEvent, ExploreOption, Live, Preferences, Session } from './sdk';
@@ -197,8 +197,7 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
       const slot = live.slot();
       const marked = settled?.id === round.id && typeof settled.n === 'number' ? settled.n : 0;
       const shown = round.phase === 'ask' ? round.n - 1 : round.n;
-      // No slot key holds an older question.
-      for (let n = Math.max(marked + 1, round.n - SLOTS); n <= shown; n++) {
+      for (let n = marked + 1; n <= shown; n++) {
         const answer = answerIn(slot, { id: round.id, n });
         if (!answer) continue;
         // Saved first: a tab that closes now loses a report, and never gives it twice.
