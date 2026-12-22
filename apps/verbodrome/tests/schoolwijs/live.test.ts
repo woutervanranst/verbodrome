@@ -247,13 +247,15 @@ describe('the board', () => {
     expect(board.score()).toEqual([3, 4]);
   });
 
-  it('adds nothing for a question that is not shown', async () => {
-    const { board, answer } = await asking();
+  it('does not leave a question before its answer is shown', async () => {
+    const { cls, board, answer } = await asking();
     await answer(0, 'nous allons');
+    const before = cls.writes();
     await board.next('any');
-    expect(roundOn(board)).toMatchObject({ n: 2, score: { all: [0, 0] } });
+    await board.next('similar');
     await board.end();
-    expect(board.score()).toEqual([0, 0]);
+    expect(cls.writes()).toBe(before);
+    expect(roundOn(board)).toMatchObject({ n: 1, phase: 'ask' });
   });
 
   it('keeps the tense and changes the verb for one more of the same', async () => {
@@ -262,6 +264,7 @@ describe('the board', () => {
     for (let i = 0; i < 50; i++) {
       await cls.board().publish(ROUND, roundOf());
       const board = createBoard(cls.board(), cards, random);
+      await board.show();
       await board.next('similar');
       expect(roundOn(board).item.tense).toBe(nous.tense);
       expect(roundOn(board).item.verb).not.toBe(nous.verb);
@@ -273,6 +276,7 @@ describe('the board', () => {
     const { board } = await asking(one);
     for (let i = 0; i < 20; i++) {
       const before = roundOn(board).item;
+      await board.show();
       await board.next('similar');
       expect(roundOn(board).item).toMatchObject({ verb: 'aller', tense: before.tense });
       expect(roundOn(board).item.slot).not.toBe(before.slot);
@@ -283,6 +287,7 @@ describe('the board', () => {
     const { board } = await asking();
     for (let i = 0; i < 90; i++) {
       const before = roundOn(board).recent;
+      await board.show();
       await board.next(i % 2 ? 'similar' : 'any');
       const { item, recent } = roundOn(board);
       expect(before).not.toContain(`${item.verb}|${item.tense}|${item.slot}`);
@@ -295,6 +300,7 @@ describe('the board', () => {
     const { board } = await asking(tiny);
     for (let i = 0; i < 20; i++) {
       const before = roundOn(board).item.slot;
+      await board.show();
       await board.next('any');
       expect(roundOn(board).item.slot).not.toBe(before);
     }
@@ -327,6 +333,7 @@ describe('the board', () => {
     const score = { all: [6, 12] as const, groups: { '1': [1, 4] as const, '2': [1, 1] as const, '3': [3, 4] as const, '4': [1, 4] as const } };
     const { board } = await asking(cards, { pupils: 0 }, { score });
     expect(board.standings().map(one => one.group)).toEqual([1, 2, 3, 4]);
+    await board.show();
     await board.end();
     expect(board.standings()).toEqual([
       { group: 3, percent: 75 }, { group: 1, percent: 25 }, { group: 4, percent: 25 }, { group: 2, percent: null },

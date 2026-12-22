@@ -318,11 +318,12 @@ export function createBoard(live: Live, practice: Practice, random: Random = Mat
     },
     async next(wish) {
       const now = current();
-      if (now) await ask(now, wish);
+      // A question leaves `ask` only through `show`: the log and the own score count on that.
+      if (now && now.phase !== 'ask') await ask(now, wish);
     },
     async end() {
       const now = current();
-      if (now && now.phase !== 'end') await live.publish(ROUND, { ...now, phase: 'end', score: totals(now) });
+      if (now?.phase === 'shown') await live.publish(ROUND, { ...now, phase: 'end', score: totals(now) });
     },
   };
 }
