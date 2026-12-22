@@ -46,8 +46,9 @@ export function classify(question: Question, typed: string, tenses: readonly str
   const same = (value: string): string => comparisonKey(language, normalize(value));
   const target = formAt(verbForms(question.verb), question.tense.id, question.slot);
   const text = same(typed);
-  const accepted = (target?.accepted ?? [question.correct]).map(same);
-  if (isAccepted(language, target?.accepted ?? [question.correct], typed)) return { text: question.correct, correct: true, label: '', nl: question.prompt, person: null, kind: '' };
+  const forms = target?.accepted ?? [question.correct];
+  if (isAccepted(language, forms, typed)) return { text: question.correct, correct: true, label: '', nl: question.prompt, person: null, kind: '' };
+  const accepted = forms.map(same);
 
   const clean = normalize(typed);
   // Shown like a card for accent slips and known traps on French imperatives, so the comparison lines up.
