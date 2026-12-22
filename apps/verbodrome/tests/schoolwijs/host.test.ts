@@ -500,6 +500,15 @@ describe('the answers of a live session', () => {
     expect(of('answer')).toEqual([REPORT]);
   });
 
+  it('reports an answer once when the storage cannot be written', async () => {
+    const full: KeyValue = { ...memory(), setItem: () => { throw new Error('QuotaExceededError'); } };
+    const { host, answer, of } = session('teacher', full);
+    answer(1);
+    await host.settle();
+    await host.settle();
+    expect(of('answer')).toEqual([REPORT]);
+  });
+
   it('keeps nothing of an anonymous session', async () => {
     const { host, answer, calls, storage, kept } = session('anonymous');
     answer(1);
