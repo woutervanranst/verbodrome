@@ -7,11 +7,12 @@ import { createStore } from '../src/storage/store';
 import type { Asked } from '../src/trainer/coach';
 import type { Option, Selection } from '../src/trainer/question';
 import { selectionLevel } from '../src/trainer/selection';
-import { assignmentOf, roundLength } from './assignment';
+import { assignmentOf, defaultSelectionForVariant, practiceOf, roundLength } from './assignment';
 import type { Assignment } from './assignment';
 import { errorTypeOf, skillKey } from './keys';
+import type { Practice } from './live';
 import { afterAnswer, afterRound, parseMilestones } from './milestones';
-import type { Context, ExploreDimension, ExploreEvent, ExploreOption, Preferences, Session } from './sdk';
+import type { Context, ExploreDimension, ExploreEvent, ExploreOption, Live, Preferences, Session } from './sdk';
 import { makeRoom, MILESTONES_KEY } from './storage';
 import { initialLevelOf, resolveVariant, variantMasteryTenses, variantSchoolTenses, variantSkillKeys } from './variants';
 import type { VariantDef } from './variants';
@@ -76,6 +77,12 @@ export interface Host {
   readonly autoAdvance: boolean;
   /** Null when the pupil practises freely. The language must be loaded. */
   assignment(): Assignment | null;
+  /** Null outside a live session. */
+  readonly live: Live | null;
+  /** What the class practises together. The language must be loaded. */
+  readonly practice: () => Practice;
+  /** Something changed in `live`; read it again. */
+  onLive(handler: () => void): () => void;
   /**
    * Report an answer. Call it after the answer is saved. `hints` is the number of tips before this attempt:
    * such an attempt is the same question again, so it does not count for the progress or the milestones.
@@ -167,6 +174,10 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     version: context.app?.version ?? null,
     autoAdvance: context.mode !== 'classroom',
     assignment: () => assignmentOf(context, variant),
+    live: session.live ?? null,
+    // Not the level of the class: the board and a pupil can have another `context.class`, and then other cards.
+    practice: () => practiceOf(context, variant, defaultSelectionForVariant(variant)),
+    onLive: handler => session.live ? session.on('live', handler) : () => {},
     answered(asked, option, hints = 0) {
       sendAnswer(asked, option, hints);
       if (hints > 0) return;

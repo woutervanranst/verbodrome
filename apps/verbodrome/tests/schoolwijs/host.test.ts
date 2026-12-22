@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createHost } from '../../schoolwijs/host';
 import type { ExploreTarget } from '../../schoolwijs/host';
 import { buildManifest } from '../../schoolwijs/manifest';
+import { fakeClass } from './fake-class';
 import { VARIANTS } from '../../schoolwijs/variants';
-import type { Context, ExploreEvent, ExploreOffer, Preferences, Session } from '../../schoolwijs/sdk';
+import type { Context, ExploreEvent, ExploreOffer, Live, Preferences, Session } from '../../schoolwijs/sdk';
 import type { KeyValue } from '../../src/storage/local';
 import type { Asked } from '../../src/trainer/coach';
 import { questionFor } from '../../src/trainer/question';
@@ -45,7 +46,7 @@ function player(count: number, broken = false, contextOver: Partial<Context> = {
     evidence: { answer: report('answer'), milestone: report('milestone'), complete: report('complete') },
     explore: { offer: offer => void calls.push(['explore.offer', offer]) },
   };
-  const emit = (event: 'preferences' | 'explore', value: Preferences | ExploreEvent) => {
+  const emit = (event: 'preferences' | 'explore' | 'live', value?: Preferences | ExploreEvent) => {
     for (const handler of listeners.get(event) ?? []) handler(value);
   };
   return { session, calls, emit, of: (name: string) => calls.filter(call => call[0] === name).map(call => call[1]) };
@@ -225,5 +226,56 @@ describe('a round on Schoolwijs', () => {
     host.answered(asked, right(asked));
     await expect(host.finish()).resolves.toBeUndefined();
     expect(of('complete')).toHaveLength(1);
+  });
+});
+
+/** The host of a pupil (leerling), or of the board (digibord), in a live session: no task, only settings. */
+function together(live: Live | null | undefined, settings: Record<string, unknown> = {}, over: Partial<Context> = {}, storage: KeyValue | null = memory()) {
+  const played = player(20, false, { assignment: null, variant: 'werkwoordstrainer-fr-lager', settings, ...over });
+  const session: Session = { ...played.session, ...(live === undefined ? {} : { live }) };
+  return { ...played, host: createHost(session, storage), storage };
+}
+
+const SETTINGS = { count: 10, tenses: ['indicative.present'], verbs: ['aller'], mode: 'typing' };
+
+describe('a live session on Schoolwijs', () => {
+  it('takes the settings of a live session without a task', () => {
+    const live = fakeClass({ pupils: 1 }).pupil(0);
+    const { host } = together(live, SETTINGS);
+    expect(host.live).toBe(live);
+    expect(host.practice()).toEqual({
+      selection: { language: 'fr', tenses: ['indicative.present'], verbs: ['aller'] }, mode: 'typing', length: 10,
+    });
+  });
+
+  // `context.class` can differ between the board and a pupil, and then so would the cards.
+  it('practises the same without a chosen level, whatever the class', () => {
+    for (const variant of VARIANTS) {
+      const [first, ...others] = [{ class: { grade: '1' } }, { class: { grade: 's6' } }, {}]
+        .map(over => together(fakeClass({ pupils: 1 }).pupil(0), {}, { variant: variant.id, ...over }).host.practice());
+      expect(first!.selection, variant.id).toEqual(selectionForLevel(variant.language, variant.defaultLevel));
+      for (const other of others) expect(other, variant.id).toEqual(first);
+    }
+  });
+
+  it('tells when something changes in the session', () => {
+    const { host, emit } = together(fakeClass({ pupils: 1 }).pupil(0));
+    let changes = 0;
+    const stop = host.onLive(() => changes++);
+    emit('live');
+    stop();
+    emit('live');
+    expect(changes).toBe(1);
+  });
+
+  it('has no session outside one', () => {
+    for (const live of [undefined, null]) {
+      const { host, emit } = together(live);
+      let changes = 0;
+      host.onLive(() => changes++);
+      emit('live');
+      expect(host.live).toBeNull();
+      expect(changes).toBe(0);
+    }
   });
 });
