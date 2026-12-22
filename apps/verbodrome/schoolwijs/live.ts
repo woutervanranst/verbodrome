@@ -97,8 +97,11 @@ export function questionOf(asked: Pick<Round, 'item' | 'seed'>, practice: Practi
   return last.question;
 }
 
+/** Composes the accents, and drops the marks that are left: a stack of them can cover the board. */
+const composed = (text: string): string => text.normalize('NFC').replace(/\p{M}/gu, '');
+
 export function cleanText(text: string): string {
-  const clean = text.replace(/[\p{Cc}\p{Surrogate}]/gu, '').trim().slice(0, MAX_TEXT);
+  const clean = composed(text).replace(/[\p{Cc}\p{Surrogate}]/gu, '').trim().slice(0, MAX_TEXT);
   // The cut can leave half of a character.
   return clean.replace(/\p{Surrogate}/gu, '');
 }
@@ -122,8 +125,10 @@ export function answerIn(slot: Participant['slot'], round: Pick<Round, 'id' | 'n
   const data: unknown = (slot[slotKey(round.n)] as Partial<LiveChoice> | null | undefined)?.data;
   if (!isRecord(data) || data.v !== 1 || data.id !== round.id || data.n !== round.n) return null;
   const { item, seed, text } = data;
-  const usable = typeof text === 'string' && text.length >= 1 && text.length <= MAX_TEXT && isItem(item) && isSeed(seed);
-  return usable ? data as unknown as Sent : null;
+  if (typeof text !== 'string' || text.length > MAX_TEXT || !isItem(item) || !isSeed(seed)) return null;
+  // A slot can bypass `cleanText`.
+  const read = composed(text);
+  return read ? { ...data as unknown as Sent, text: read } : null;
 }
 
 export interface Mistake {

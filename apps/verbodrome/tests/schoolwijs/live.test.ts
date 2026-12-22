@@ -107,6 +107,7 @@ describe('a text of a pupil', () => {
   it('has no control characters or lone surrogates and at most 60 characters', () => {
     expect(cleanText('  nous\u0000 all\u0007ons\n ')).toBe('nous allons');
     expect(cleanText('a\uD800b\uDC00c')).toBe('abc');
+    expect(cleanText(`alle\u0301 a\u0307\u0307`)).toBe('all\u00E9 \u0227');
     expect(cleanText('x'.repeat(100))).toHaveLength(MAX_TEXT);
     expect(cleanText(`${'x'.repeat(59)}😀`)).toBe('x'.repeat(59));
   });
@@ -190,6 +191,23 @@ describe('the board', () => {
     await board.show();
     expect(board.result()).toEqual({ right: 0, given: 2, mistake: { kind: 'spelling', count: 2, example: null, exampleCount: 0 } });
     expect(JSON.stringify(board.result())).not.toContain('worst');
+  });
+
+  it('quotes no stack of marks from a slot', async () => {
+    const { cls, board } = await asking(typing);
+    const text = `nous allo${'\u0307'.repeat(10)}ns`;
+    cls.raw(0, slotKey(1), { summary: 'x', data: { v: 1, id: 'abcd1234', n: 1, item: nous, seed: 7, text } });
+    await board.show();
+    // NFC keeps the one mark that makes a letter with the o.
+    expect(board.result()!.mistake!.example!.text).toBe('nous all\u022Fns');
+  });
+
+  it('reads an answer that arrives with loose accents', async () => {
+    const { cls, board } = await asking(typing, {}, { item: { ...nous, tense: 'indicative.perfect' } });
+    const text = 'nous sommes alle\u0301s';
+    cls.raw(0, slotKey(1), { summary: 'x', data: { v: 1, id: 'abcd1234', n: 1, item: { ...nous, tense: 'indicative.perfect' }, seed: 7, text } });
+    await board.show();
+    expect(board.result()).toEqual({ right: 1, given: 1, mistake: null });
   });
 
   it('ignores a slot that is no answer', async () => {
