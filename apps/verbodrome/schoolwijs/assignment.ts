@@ -4,6 +4,7 @@ import type { AnswerMode } from '../src/storage/store';
 import { askable } from '../src/trainer/question';
 import type { Selection } from '../src/trainer/question';
 import { sanitize, selectionForLevel } from '../src/trainer/selection';
+import type { Practice } from './live';
 import type { Context } from './sdk';
 import { initialLevelOf, resolveVariant, variantAllowedTenses, variantAllowedVerbs, variantTaskLevels } from './variants';
 import type { VariantDef } from './variants';
@@ -60,15 +61,22 @@ function taskSelection(variant: VariantDef, { settings }: Context): Selection | 
   return chosen && playable(chosen) ? chosen : null;
 }
 
-/** Null when the pupil practises freely. */
-export function assignmentOf(context: Context, variant = resolveVariant(context)): Assignment | null {
-  if (!context.assignment) return null;
-  return {
-    selection: taskSelection(variant, context) ?? defaultSelectionForVariant(variant, context),
-    mode: context.settings.mode === 'typing' ? 'typing' : 'cards',
-  };
-}
-
 /** How many questions a round has. */
 export const roundLength = ({ settings }: Context): number =>
   typeof settings.count === 'number' && settings.count > 0 ? settings.count : DEFAULT_ROUND;
+
+/** What the teacher chose in the form: for a task (taak), and for a live session. `fallback`: when nothing chosen can be asked. */
+export function practiceOf(context: Context, variant: VariantDef, fallback: Selection): Practice {
+  return {
+    selection: taskSelection(variant, context) ?? fallback,
+    mode: context.settings.mode === 'typing' ? 'typing' : 'cards',
+    length: roundLength(context),
+  };
+}
+
+/** Null when the pupil practises freely. */
+export function assignmentOf(context: Context, variant = resolveVariant(context)): Assignment | null {
+  if (!context.assignment) return null;
+  const { selection, mode } = practiceOf(context, variant, defaultSelectionForVariant(variant, context));
+  return { selection, mode };
+}
