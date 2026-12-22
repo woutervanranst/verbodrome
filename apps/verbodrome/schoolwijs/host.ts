@@ -136,6 +136,29 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     for (const id of earned) send(evidence.milestone(id));
   };
 
+  const sendAnswer = ({ question }: Asked, option: Option, hints: number): void => {
+    const { verb, tense, slot } = question;
+    const key = skillKey(verb.language, tense.id);
+    send(evidence.answer({
+      item: `${verb.language}:${verb.lemma}:${tense.id}:${slot}`.slice(0, MAX_ITEM),
+      ...(variantSkillKeys(variant).has(key) ? { skills: [key] } : {}),
+      correct: option.correct,
+      response: option.text.slice(0, MAX_TEXT),
+      expected: question.correct.slice(0, MAX_TEXT),
+      ...(option.correct ? {} : { errorType: errorTypeOf(option.kind) }),
+      ...(hints > 0 ? { hints } : {}),
+    }));
+  };
+
+  const countForMilestones = ({ question: { verb, tense }, review }: Asked, option: Option): void => reach(afterAnswer(milestones, {
+    language: verb.language,
+    verb: verb.lemma,
+    tense: tense.id,
+    correct: option.correct,
+    cleared: review?.stage === 1,
+    masteryTenses: variantMasteryTenses(variant),
+  }));
+
   return {
     variant,
     language: variant.language,
@@ -144,33 +167,14 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     version: context.app?.version ?? null,
     autoAdvance: context.mode !== 'classroom',
     assignment: () => assignmentOf(context, variant),
-    answered({ question, review }, option, hints = 0) {
-      const { verb, tense, slot } = question;
-      const language = verb.language;
-      const key = skillKey(language, tense.id);
-      const declaredSkills = variantSkillKeys(variant);
-      send(evidence.answer({
-        item: `${language}:${verb.lemma}:${tense.id}:${slot}`.slice(0, MAX_ITEM),
-        ...(declaredSkills.has(key) ? { skills: [key] } : {}),
-        correct: option.correct,
-        response: option.text.slice(0, MAX_TEXT),
-        expected: question.correct.slice(0, MAX_TEXT),
-        ...(option.correct ? {} : { errorType: errorTypeOf(option.kind) }),
-        ...(hints > 0 ? { hints } : {}),
-      }));
+    answered(asked, option, hints = 0) {
+      sendAnswer(asked, option, hints);
       if (hints > 0) return;
       answeredAny = true;
       done += 1;
       if (option.correct) right += 1;
       session.progress(done, total);
-      reach(afterAnswer(milestones, {
-        language,
-        verb: verb.lemma,
-        tense: tense.id,
-        correct: option.correct,
-        cleared: review?.stage === 1,
-        masteryTenses: variantMasteryTenses(variant),
-      }));
+      countForMilestones(asked, option);
       if (storage) makeRoom(storage, store);
     },
     isOver: () => done >= total,
