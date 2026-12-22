@@ -1,3 +1,4 @@
+import type { Lang } from '../config/languages';
 import { comparisonKey } from './engine';
 import { formAt, PRO_DROP, verbForms } from './forms';
 import { mistakeName } from './kinds';
@@ -29,6 +30,12 @@ function onlyLeftOut(typed: string, right: string): boolean {
   return have.length === want.length && have.every((letter, at) => letter === want[at] || letter === strip(want[at]!));
 }
 
+/** Is this one of the accepted spellings? Latin counts without its length marks; the engine knows what does not count per language. */
+export function isAccepted(language: Lang, accepted: readonly string[], typed: string): boolean {
+  const same = (value: string): string => comparisonKey(language, normalize(value));
+  return accepted.map(same).includes(same(typed));
+}
+
 /**
  * Check a typed answer, in order: an accepted spelling; a wrong answer a card
  * could have shown; the right form with an accent left out or wrong; a card's
@@ -36,12 +43,11 @@ function onlyLeftOut(typed: string, right: string): boolean {
  */
 export function classify(question: Question, typed: string, tenses: readonly string[]): Option {
   const { language } = question.verb;
-  // Latin answers count without their length marks; the engine knows what does not count per language.
   const same = (value: string): string => comparisonKey(language, normalize(value));
   const target = formAt(verbForms(question.verb), question.tense.id, question.slot);
   const text = same(typed);
   const accepted = (target?.accepted ?? [question.correct]).map(same);
-  if (accepted.includes(text)) return { text: question.correct, correct: true, label: '', nl: question.prompt, person: null, kind: '' };
+  if (isAccepted(language, target?.accepted ?? [question.correct], typed)) return { text: question.correct, correct: true, label: '', nl: question.prompt, person: null, kind: '' };
 
   const clean = normalize(typed);
   // Shown like a card for accent slips and known traps on French imperatives, so the comparison lines up.
