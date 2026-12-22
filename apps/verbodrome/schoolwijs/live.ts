@@ -6,12 +6,13 @@ import { APP } from '../src/config/app';
 import type { Lang } from '../src/config/languages';
 import { verbBy } from '../src/config/verbs';
 import type { AnswerMode } from '../src/storage/store';
-import { askable, kindLabel, questionFor } from '../src/trainer/question';
+import { formAt, verbForms } from '../src/trainer/forms';
+import { askable, canAsk, kindLabel, questionFor } from '../src/trainer/question';
 import type { Option, Question, Random, Selection } from '../src/trainer/question';
 import { mark } from '../src/trainer/rich';
 import type { Marked } from '../src/trainer/rich';
 import { seeded } from '../src/trainer/seeded';
-import { classify, SPELLING } from '../src/trainer/typed';
+import { classify, isAccepted, SPELLING } from '../src/trainer/typed';
 import type { Live, LiveChoice, Participant } from './sdk';
 
 export interface Practice {
@@ -334,6 +335,22 @@ export type Step =
   | { readonly at: 'sent' | 'shown'; readonly round: Round; readonly question: Question; readonly text: string; readonly option: Option }
   | { readonly at: 'end'; readonly score: Score | null };
 
+/**
+ * What `judge` says of an answer, mostly without building the cards: that takes seconds for 40
+ * questions on an old iPad. Null for a question that cannot be asked.
+ */
+function isRight({ item, seed, text }: Sent, practice: Practice): boolean | null {
+  const { language, verbs, tenses } = practice.selection;
+  const verb = verbs.includes(item.verb) ? verbBy(language, item.verb) : undefined;
+  const target = verb && formAt(verbForms(verb), item.tense, item.slot);
+  // One form only: `askable` looks for a Dutch prompt for every form of the verb.
+  if (!target || !canAsk(verb, new Set(tenses), target)) return null;
+  if (!isAccepted(language, target.accepted, text)) return false;
+  // Latin compares without length marks, and a wrong card can differ from the right form in those only.
+  if (practice.mode === 'typing' || target.accepted.includes(text)) return true;
+  return judge(questionOf({ item, seed }, practice)!, text, practice).correct;
+}
+
 let lastScore: { readonly key: string; readonly score: Score } | null = null;
 
 /** From the own slot. Null when the first answers are overwritten. */
@@ -345,10 +362,10 @@ function ownScore(slot: Participant['slot'], round: Round, practice: Practice): 
   if (lastScore?.key !== key) {
     let right = 0, given = 0;
     for (const sent of answers) {
-      const question = questionOf(sent, practice);
-      if (!question) continue;
+      const correct = isRight(sent, practice);
+      if (correct === null) continue;
       given++;
-      if (judge(question, sent.text, practice).correct) right++;
+      if (correct) right++;
     }
     lastScore = { key, score: [right, given] };
   }

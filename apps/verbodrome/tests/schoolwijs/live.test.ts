@@ -414,6 +414,32 @@ describe('what a pupil sees', () => {
     expect(score()).toEqual([0, 1]);
   });
 
+  it('counts the own end score without building the cards', async () => {
+    const cls = fakeClass({ pupils: 1 });
+    await cls.board().publish(ROUND, roundOf({ n: 2, phase: 'end' }));
+    for (const [n, text] of [[1, 'nous allons'], [2, 'blabla']] as const) {
+      const round = roundOf({ n, seed: n });
+      await cls.pupil(0).submit(slotKey(n), choiceOf(round, questionOf(round, cards)!, text, cards));
+    }
+    const kept = questionOf({ item: nous, seed: 99 }, cards);
+    expect(pick(cls)).toEqual({ at: 'end', score: [1, 2] });
+    expect(questionOf({ item: nous, seed: 99 }, cards)).toBe(kept);
+  });
+
+  it('counts a wrong card as wrong where only its length marks differ from the right form', async () => {
+    const selection = selectionForLevel('la', 'g3');
+    const item: Item = { verb: 'tegere', tense: 'indicative.present', slot: '2s' };
+    const round = roundOf({ item, seed: 1 });
+    expect(questionOf(round, { ...cards, selection })!.options.find(option => option.text === 'tegīs')?.correct).toBe(false);
+    for (const [mode, score] of [['cards', [0, 1]], ['typing', [1, 1]]] as const) {
+      const practice: Practice = { selection, mode, length: 10 };
+      const cls = fakeClass({ pupils: 1 });
+      await cls.board().publish(ROUND, { ...round, phase: 'end' });
+      await cls.pupil(0).submit(slotKey(1), choiceOf(round, questionOf(round, practice)!, 'tegīs', practice));
+      expect(stepOf(cls.pupil(0), practice)).toEqual({ at: 'end', score });
+    }
+  });
+
   it('counts no own score after question 40, because the first answers are overwritten', async () => {
     const cls = fakeClass({ pupils: 1 });
     await cls.board().publish(ROUND, roundOf({ n: 41, phase: 'end' }));
