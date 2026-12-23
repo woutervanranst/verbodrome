@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createHost } from '../../schoolwijs/host';
 import type { ExploreTarget } from '../../schoolwijs/host';
 import { buildManifest } from '../../schoolwijs/manifest';
-import { fakeClass } from './fake-class';
+import { fakeClass, nous, roundOf } from './fake-class';
 import { choiceOf, questionOf, ROUND, slotKey } from '../../schoolwijs/live';
-import type { Item, Round } from '../../schoolwijs/live';
+import type { Round } from '../../schoolwijs/live';
 import { createStore, KEYS } from '../../src/storage/store';
 import { nextQuestion, record } from '../../src/trainer/coach';
 import { VARIANTS } from '../../schoolwijs/variants';
@@ -314,7 +314,6 @@ describe('a live session on Schoolwijs', () => {
 });
 
 describe('the answers of a live session', () => {
-  const nous: Item = { verb: 'aller', tense: 'indicative.present', slot: '1p' };
   const REPORT = {
     item: 'fr:aller:indicative.present:1p', skills: ['fr-indicative-present'], correct: false,
     response: 'nous allez', expected: 'nous allons', errorType: 'person',
@@ -326,7 +325,7 @@ describe('the answers of a live session', () => {
     const room = fakeClass({ pupils: 1, names });
     const pupil = together(room.pupil(0), SETTINGS, {}, storage);
     const publish = (n: number, phase: Round['phase'], id = 'abcd1234', item = nous) => {
-      const round: Round = { v: 1, id, n, item, seed: n, phase, score: { all: [0, 0], groups: {} }, recent: [] };
+      const round = roundOf({ id, n, item, seed: n, phase, recent: [] });
       void room.board().publish(ROUND, round);
       return round;
     };

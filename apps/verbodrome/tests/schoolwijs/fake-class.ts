@@ -1,3 +1,4 @@
+import type { Item, Round } from '../../schoolwijs/live';
 import type { Live, LiveChoice, Participant } from '../../schoolwijs/sdk';
 
 /**
@@ -31,6 +32,18 @@ function store<T>(map: Map<string, T>, key: string, value: T, limits: { each: nu
 }
 
 const copyOf = <T>(map: ReadonlyMap<string, T>): Record<string, T> => structuredClone(Object.fromEntries(map));
+
+export const nous: Item = { verb: 'aller', tense: 'indicative.present', slot: '1p' };
+
+/** The first question of a session, "nous allons". */
+export const roundOf = (over: Partial<Round> = {}): Round => ({
+  v: 1, id: 'abcd1234', n: 1, item: nous, seed: 7, phase: 'ask',
+  score: { all: [0, 0], groups: {} }, recent: ['aller|indicative.present|1p'], ...over,
+});
+
+/** What a pupil (leerling) or the class reads on a screen. */
+export const read = (html: string): string => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+  .replace(/ ([.,:)])/g, '$1').replace(/\( /g, '(');
 
 export function fakeClass({ pupils, names = 'teacher', groups = 0 }: { pupils: number; names?: Live['names']; groups?: number }) {
   const state = new Map<string, unknown>();

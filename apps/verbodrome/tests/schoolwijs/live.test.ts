@@ -10,17 +10,11 @@ import { askable } from '../../src/trainer/question';
 import { pieces, plain } from '../../src/trainer/rich';
 import { seeded } from '../../src/trainer/seeded';
 import { selectionForLevel } from '../../src/trainer/selection';
-import { fakeClass } from './fake-class';
+import { fakeClass, nous, roundOf } from './fake-class';
 
 const lager = selectionForLevel('fr', 'lager');
 const cards: Practice = { selection: lager, mode: 'cards', length: 10 };
 const typing: Practice = { ...cards, mode: 'typing' };
-const nous: Item = { verb: 'aller', tense: 'indicative.present', slot: '1p' };
-
-const roundOf = (over: Partial<Round> = {}): Round => ({
-  v: 1, id: 'abcd1234', n: 1, item: nous, seed: 7, phase: 'ask',
-  score: { all: [0, 0], groups: {} }, recent: ['aller|indicative.present|1p'], ...over,
-});
 
 const roundOn = (board: Board): Round => {
   const round = board.round();

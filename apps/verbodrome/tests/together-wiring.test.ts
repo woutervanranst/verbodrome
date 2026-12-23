@@ -3,11 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Host } from '../schoolwijs/host';
 import { questionOf, ROUND } from '../schoolwijs/live';
-import type { Practice, Round } from '../schoolwijs/live';
+import type { Practice } from '../schoolwijs/live';
 import { selectionForLevel } from '../src/trainer/selection';
 import type { Gate, Sender } from '../src/ui/live';
 import { Together } from '../src/ui/Together';
-import { fakeClass } from './schoolwijs/fake-class';
+import { fakeClass, roundOf } from './schoolwijs/fake-class';
 
 /** A server render skips the effects, so they are kept here to run by hand. */
 const kept = vi.hoisted(() => ({ effects: [] as (() => unknown)[], sender: null as unknown, gate: null as unknown }));
@@ -26,10 +26,7 @@ vi.mock('../src/ui/live', async original => {
 });
 
 const practice: Practice = { selection: selectionForLevel('fr', 'lager'), mode: 'cards', length: 10 };
-const round: Round = {
-  v: 1, id: 'abcd1234', n: 1, item: { verb: 'aller', tense: 'indicative.present', slot: '1p' }, seed: 7, phase: 'ask',
-  score: { all: [0, 0], groups: {} }, recent: ['aller|indicative.present|1p'],
-};
+const round = roundOf();
 
 /** The screen of a pupil (leerling) on the first question, after its effects. */
 async function opened() {

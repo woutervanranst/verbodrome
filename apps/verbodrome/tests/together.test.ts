@@ -3,25 +3,20 @@ import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { choiceOf, createBoard, ROUND, slotKey, stepOf } from '../schoolwijs/live';
-import type { Practice, Round } from '../schoolwijs/live';
+import type { Practice } from '../schoolwijs/live';
 import type { Live } from '../schoolwijs/sdk';
 import { seeded } from '../src/trainer/seeded';
 import { selectionForLevel } from '../src/trainer/selection';
 import { createGate, createSender } from '../src/ui/live';
 import { TogetherView } from '../src/ui/Together';
-import { fakeClass } from './schoolwijs/fake-class';
+import { fakeClass, read, roundOf } from './schoolwijs/fake-class';
 
 const cards: Practice = { selection: selectionForLevel('fr', 'lager'), mode: 'cards', length: 10 };
-
-const nousAllons: Round = {
-  v: 1, id: 'abcd1234', n: 1, item: { verb: 'aller', tense: 'indicative.present', slot: '1p' }, seed: 7, phase: 'ask',
-  score: { all: [0, 0], groups: {} }, recent: ['aller|indicative.present|1p'],
-};
 
 /** A class with one pupil (leerling) and the board on "nous allons". */
 async function asked() {
   const cls = fakeClass({ pupils: 1 });
-  await cls.board().publish(ROUND, nousAllons);
+  await cls.board().publish(ROUND, roundOf());
   const pupil = cls.pupil(0);
   return { cls, board: createBoard(cls.board(), cards, seeded(1)), pupil };
 }
@@ -37,7 +32,6 @@ const htmlOf = (pupil: Live, over: Partial<ComponentProps<typeof TogetherView>> 
     step: stepOf(pupil, cards), mode: 'cards', language: 'fr', ready: true, sending: false, unsent: null, earlier: null,
     onAnswer: () => {}, onRetry: () => {}, ...over,
   }));
-const read = (html: string): string => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:)])/g, '$1');
 const textOf = (pupil: Live, over?: Partial<ComponentProps<typeof TogetherView>>): string => read(htmlOf(pupil, over));
 
 describe('the screen of a pupil (leerling)', () => {
@@ -127,7 +121,7 @@ describe('the screen of a pupil (leerling)', () => {
     await board.end();
     expect(textOf(pupil)).toContain('Klaar!');
     expect(textOf(pupil)).not.toContain('Je had');
-    await cls.board().publish(ROUND, { ...nousAllons, n: 41, phase: 'end' });
+    await cls.board().publish(ROUND, roundOf({ n: 41, phase: 'end' }));
     expect(textOf(pupil)).toContain('Klaar!');
     expect(textOf(pupil)).not.toContain('Je had');
   });

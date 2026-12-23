@@ -7,24 +7,19 @@ import { seeded } from '../src/trainer/seeded';
 import { selectionForLevel } from '../src/trainer/selection';
 import { BoardView } from '../src/ui/Board';
 import { createActions } from '../src/ui/live';
-import { fakeClass } from './schoolwijs/fake-class';
+import { fakeClass, read, roundOf } from './schoolwijs/fake-class';
 
 const cards: Practice = {
   selection: { ...selectionForLevel('fr', 'lager'), tenses: ['indicative.present'] }, mode: 'cards', length: 10,
 };
 const typing: Practice = { ...cards, mode: 'typing' };
 
-const nousAllons: Round = {
-  v: 1, id: 'abcd1234', n: 1, item: { verb: 'aller', tense: 'indicative.present', slot: '1p' }, seed: 7, phase: 'ask',
-  score: { all: [0, 0], groups: {} }, recent: ['aller|indicative.present|1p'],
-};
-
 /** A class with the board on "nous allons", and what the pupils answered to it. */
 async function asked(answers: readonly string[], { practice = cards, over = {}, ...options }: {
   practice?: Practice; over?: Partial<Round>; pupils?: number; names?: 'public' | 'teacher'; groups?: number;
 } = {}) {
   const cls = fakeClass({ pupils: 4, ...options });
-  const round = { ...nousAllons, ...over };
+  const round = roundOf(over);
   await cls.board().publish(ROUND, round);
   const board = createBoard(cls.board(), practice, seeded(1));
   for (const [at, text] of answers.entries()) {
@@ -35,8 +30,6 @@ async function asked(answers: readonly string[], { practice = cards, over = {}, 
 
 const htmlOf = (board: Board, practice = cards, failed = false): string =>
   renderToStaticMarkup(createElement(BoardView, { board, practice, failed, onDo: () => {} }));
-/** What the class reads. */
-const read = (html: string): string => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:)])/g, '$1').replace(/\( /g, '(');
 const textOf = (board: Board, practice = cards): string => read(htmlOf(board, practice));
 const buttonsOf = (board: Board, practice = cards): string[] =>
   [...htmlOf(board, practice).matchAll(/<button[^>]*>([^<]*)</g)].map(match => match[1]!);
