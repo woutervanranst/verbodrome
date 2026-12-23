@@ -102,7 +102,9 @@ export function buildManifest() {
     grades: ['5', '6', 's1', 's2', 's3', 's4', 's5', 's6'],
     subjects: [...new Set(VARIANTS.map(variant => variant.subject))],
     duration: '5-10 min',
-    modes: ['learner', 'classroom'],
+    modes: ['learner', 'classroom', 'live'],
+    // The app shows no names, so not `public`: Schoolwijs would tell the class that everybody sees them.
+    live: { names: ['teacher', 'anonymous'], groups: { min: 3, max: 6 } },
     uses: ['storage'],
     errorTypes: {
       ...Object.fromEntries(Object.entries(MISTAKES).map(([kind, name]) => [kind, capital(name)])),
