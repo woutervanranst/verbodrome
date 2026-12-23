@@ -32,6 +32,8 @@ A tense id is `mood.tense` in the engine's identifiers, with `@passive` for the 
 
 Each language has pictures in `src/backgrounds/<language>/`, one of which is shown at random at each launch (never the one shown last). `src/backgrounds/descriptions.json` holds one Dutch sentence per picture, shown by the (i) button at the bottom of the screen. A test checks that every picture has a description and stays under 600 kB.
 
+The Schoolwijs variant for primary school (`werkwoordstrainer-fr-lager`) shows the SVG drawings in `src/backgrounds/fr-lager/` instead. A variant names its own folder with `backgrounds` in `schoolwijs/variants.ts`. A drawing is added by hand: the file and its line in `descriptions.json`.
+
 To add one (needs [`cwebp`](https://developers.google.com/speed/webp/docs/cwebp)):
 
 ```sh

@@ -22,7 +22,7 @@ export function Together({ host, live }: { readonly host: Host; readonly live: L
   const [practice] = useState(host.practice);
   const [sender] = useState(() => createSender(live, practice, draw));
   const [gate] = useState(() => createGate(draw));
-  const [background] = useState(() => pickBackground(host.language, null));
+  const [background] = useState(() => pickBackground(host.variant.backgrounds ?? host.language, null));
   const step = stepOf(live, practice);
   const asked = step.at === 'ask' ? step.round.n : null;
   useEffect(() => asked === null ? undefined : gate.openSoon(asked), [gate, asked]);

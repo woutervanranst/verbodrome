@@ -122,7 +122,7 @@ function Alone({ host }: { readonly host: Host | null }) {
 
   // One picture per language per launch, picked at random, and not the one shown last time.
   const pictures = useRef<Partial<Record<Lang, Background | null>>>({});
-  if (pictures.current[language] === undefined) pictures.current[language] = pickBackground(language, settings.lastBackground[language] ?? null);
+  if (pictures.current[language] === undefined) pictures.current[language] = pickBackground(host?.variant.backgrounds ?? language, settings.lastBackground[language] ?? null);
   const background = pictures.current[language] ?? null;
   useEffect(() => {
     if (!background) return;
