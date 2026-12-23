@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import type { Host } from '../../schoolwijs/host';
 import { answerIn, choiceOf, cleanText, parseRound, ROUND, slotKey } from '../../schoolwijs/live';
-import type { Board, Practice, Round, Step } from '../../schoolwijs/live';
+import type { Practice, Round, Step } from '../../schoolwijs/live';
 import type { Live } from '../../schoolwijs/sdk';
 import type { Question } from '../trainer/question';
 
@@ -17,36 +17,27 @@ export function useLive(host: Host): () => void {
   return draw;
 }
 
-/** What the teacher (leerkracht) does on the board: 'similar' and 'any' ask the next question. */
-export type BoardAction = 'start' | 'show' | 'similar' | 'any' | 'end';
-
 /** "Volgende" stands where "Toon" was: the second half of a double click would skip the discussion. */
 const DOUBLE_CLICK_MS = 500;
 
 export interface BoardActions {
-  run(action: BoardAction): void;
+  /** `write` is an action of the board, such as `board.show`. */
+  run(write: () => Promise<void>): void;
   /** The last action did not get through. */
   failed(): boolean;
 }
 
 /** `draw` runs right after an action, because a write can take long, and again when the write fails. */
-export function createActions(board: Board, draw: () => void, now: () => number = () => performance.now()): BoardActions {
+export function createActions(draw: () => void, now: () => number = () => performance.now()): BoardActions {
   let last = -Infinity;
   let latest: Promise<void> | null = null;
   let failed = false;
-  const write: Record<BoardAction, () => Promise<void>> = {
-    start: () => board.start(),
-    show: () => board.show(),
-    similar: () => board.next('similar'),
-    any: () => board.next('any'),
-    end: () => board.end(),
-  };
   return {
-    run(action) {
+    run(write) {
       if (now() - last < DOUBLE_CLICK_MS) return;
       last = now();
       failed = false;
-      const writing = latest = write[action]();
+      const writing = latest = write();
       writing.catch(() => {
         // Each write holds the whole round, so a later one makes up for it.
         if (writing === latest) failed = true;

@@ -176,24 +176,24 @@ describe('a click on the board', () => {
     const { cls, board } = await asked([]);
     let now = 0;
     const draw = vi.fn();
-    return { cls, board, draw, actions: createActions(board, draw, () => now), wait: (ms: number): void => { now += ms; } };
+    return { cls, board, draw, actions: createActions(draw, () => now), wait: (ms: number): void => { now += ms; } };
   }
 
   it('does not skip the discussion after a double click', async () => {
     const { board, actions, wait } = await clicking();
-    actions.run('show');
+    actions.run(board.show);
     wait(499);
-    actions.run('any');
+    actions.run(() => board.next('any'));
     expect(board.round()).toMatchObject({ n: 1, phase: 'shown' });
     wait(1);
-    actions.run('any');
+    actions.run(() => board.next('any'));
     expect(board.round()).toMatchObject({ n: 2, phase: 'ask' });
   });
 
   it('draws at once, and says that it failed until the next click', async () => {
     const { cls, board, draw, actions, wait } = await clicking();
     const fails = cls.failNext('UNAVAILABLE');
-    actions.run('show');
+    actions.run(board.show);
     expect(draw).toHaveBeenCalledTimes(1);
     expect(board.round()).toMatchObject({ phase: 'shown' });
     expect(actions.failed()).toBe(false);
@@ -204,7 +204,7 @@ describe('a click on the board', () => {
     expect(board.round()).toMatchObject({ phase: 'ask' });
 
     wait(1000);
-    actions.run('show');
+    actions.run(board.show);
     expect(actions.failed()).toBe(false);
     expect(board.round()).toMatchObject({ phase: 'shown' });
   });
@@ -212,9 +212,9 @@ describe('a click on the board', () => {
   it('says nothing about an old write when a later one went through', async () => {
     const { cls, board, draw, actions, wait } = await clicking();
     const fails = cls.failNext('UNAVAILABLE');
-    actions.run('show');
+    actions.run(board.show);
     wait(1000);
-    actions.run('any');
+    actions.run(() => board.next('any'));
     fails();
     await new Promise(resolve => setTimeout(resolve));
     expect(draw).toHaveBeenCalled();

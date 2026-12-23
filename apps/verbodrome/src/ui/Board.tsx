@@ -9,7 +9,6 @@ import { tenseById } from '../config/tenses';
 import type { Question } from '../trainer/question';
 import { Forms, How } from './Explanation';
 import { createActions, useLive } from './live';
-import type { BoardAction } from './live';
 import { Prompt } from './Prompt';
 import { Rich } from './Rich';
 import { Scene } from './Scene';
@@ -19,7 +18,7 @@ export function Board({ host, live }: { readonly host: Host; readonly live: Live
   const draw = useLive(host);
   const [practice] = useState(host.practice);
   const [board] = useState(() => createBoard(live, practice));
-  const [actions] = useState(() => createActions(board, draw));
+  const [actions] = useState(() => createActions(draw));
   const [background] = useState(() => pickBackground(host.language, null));
   return (
     <div className="app is-hosted digiboard">
@@ -34,14 +33,14 @@ interface BoardViewProps {
   readonly practice: Practice;
   /** The last action did not get through. */
   readonly failed: boolean;
-  readonly onDo: (action: BoardAction) => void;
+  readonly onDo: (write: () => Promise<void>) => void;
 }
 
 export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
   const round = board.round();
   const question = board.question();
-  const button = (look: 'go' | 'plain') => (action: BoardAction, text: string) =>
-    <button type="button" className={`btn btn--${look} btn--big`} onClick={() => onDo(action)}>{text}</button>;
+  const button = (look: 'go' | 'plain') => (write: () => Promise<void>, text: string) =>
+    <button type="button" className={`btn btn--${look} btn--big`} onClick={() => onDo(write)}>{text}</button>;
   const go = button('go'), plain = button('plain');
   const foot = (left: ReactNode, buttons: ReactNode) => (
     <footer className="digiboard__foot">
@@ -55,7 +54,7 @@ export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
     return (
       <>
         <main className="stage"><Start practice={practice} pupils={board.ready().of} /></main>
-        {foot(null, go('start', 'Start'))}
+        {foot(null, go(board.start, 'Start'))}
       </>
     );
   }
@@ -66,7 +65,7 @@ export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
     return (
       <>
         <main className="stage"><End score={board.score()} standings={board.standings()} /></main>
-        {foot(null, plain('any', 'Nog een vraag'))}
+        {foot(null, plain(() => board.next('any'), 'Nog een vraag'))}
       </>
     );
   }
@@ -80,7 +79,7 @@ export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
       <>
         <header className="digiboard__head"><Count round={round} length={practice.length} /></header>
         <main className="stage" key={round.n}>{prompt}</main>
-        {foot(<p className="digiboard__ready glass">{done} van {of} klaar</p>, go('show', 'Toon'))}
+        {foot(<p className="digiboard__ready glass">{done} van {of} klaar</p>, go(board.show, 'Toon'))}
       </>
     );
   }
@@ -93,8 +92,8 @@ export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
       </main>
       {foot(null, (
         <>
-          {plain('similar', 'Nog zo een')}
-          {round.n >= practice.length ? go('end', 'Naar het einde') : go('any', 'Volgende')}
+          {plain(() => board.next('similar'), 'Nog zo een')}
+          {round.n >= practice.length ? go(board.end, 'Naar het einde') : go(() => board.next('any'), 'Volgende')}
         </>
       ))}
     </>
