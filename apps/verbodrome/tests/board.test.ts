@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -207,5 +209,17 @@ describe('a click on the board', () => {
     expect(draw).toHaveBeenCalled();
     expect(actions.failed()).toBe(false);
     expect(board.round()).toMatchObject({ n: 2, phase: 'ask' });
+  });
+});
+
+// No test has a layout engine, so this one reads the rules that make it.
+describe('the groups (groepen) on the board', () => {
+  const css = readFileSync(join(import.meta.dirname, '../src/styles.css'), 'utf8');
+  const rule = (selector: string): string => css.split('\n').find(line => line.startsWith(`${selector} {`)) ?? '';
+
+  it('go below each other when two do not fit next to each other', () => {
+    expect(rule('.digiboard__groups > ul')).toContain('flex-wrap: wrap');
+    expect(rule('.digiboard__groups li')).toContain('flex: 0 0 calc(50% - 14px)');
+    expect(rule('.digiboard__groups.is-many > ul')).toContain('display: grid');
   });
 });
