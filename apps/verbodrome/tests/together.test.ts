@@ -34,7 +34,7 @@ const answer = async (pupil: Live, text: string): Promise<void> => {
 
 const htmlOf = (pupil: Live, over: Partial<ComponentProps<typeof TogetherView>> = {}): string =>
   renderToStaticMarkup(createElement(TogetherView, {
-    step: stepOf(pupil, cards), mode: 'cards', language: 'fr', sending: false, unsent: null, lost: false,
+    step: stepOf(pupil, cards), mode: 'cards', language: 'fr', sending: false, unsent: null, earlier: null,
     onAnswer: () => {}, onRetry: () => {}, ...over,
   }));
 const read = (html: string): string => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:)])/g, '$1');
@@ -147,12 +147,18 @@ describe('the screen of a pupil (leerling)', () => {
     expect(text).not.toContain('al besproken');
   });
 
-  it('says that the last answer did not arrive', async () => {
+  it('says what became of the last answer', async () => {
     const { board, pupil } = await asked();
-    expect(textOf(pupil, { lost: true })).toContain('Je vorige antwoord is niet aangekomen.');
+    expect(textOf(pupil)).not.toContain('Je vorige antwoord');
+    expect(textOf(pupil, { earlier: 'sending' })).toContain('Je vorige antwoord wordt nog verstuurd…');
+    expect(textOf(pupil, { earlier: 'late' })).toContain('Je vorige antwoord kwam te laat voor het bord.');
+    expect(textOf(pupil, { earlier: 'lost' })).toContain('Je vorige antwoord is niet aangekomen.');
     await board.show();
     await board.end();
-    expect(textOf(pupil, { lost: true })).toContain('Je laatste antwoord is niet aangekomen.');
+    expect(textOf(pupil)).not.toContain('Je laatste antwoord');
+    expect(textOf(pupil, { earlier: 'sending' })).toContain('Je laatste antwoord wordt nog verstuurd…');
+    expect(textOf(pupil, { earlier: 'late' })).toContain('Je laatste antwoord kwam te laat voor het bord.');
+    expect(textOf(pupil, { earlier: 'lost' })).toContain('Je laatste antwoord is niet aangekomen.');
   });
 });
 
@@ -169,13 +175,13 @@ describe('sending an answer', () => {
     const send = (text: string): void => sender.send(now().round, now().question, text);
     const retry = (): void => sender.retry(now().round);
     const look = () => { const step = stepOf(pupil, cards); return { at: step.at, ...sender.look(step) }; };
-    /** The write fails, and the screen hears of it. */
-    const drop = async (fails: () => void): Promise<void> => {
+    /** The write ends, and the screen hears of it. */
+    const settled = async (end: () => void): Promise<void> => {
       const drawn = draw.mock.calls.length;
-      fails();
+      end();
       await vi.waitFor(() => expect(draw.mock.calls.length).toBeGreaterThan(drawn));
     };
-    return { cls, board, pupil, draw, sender, send, retry, look, drop };
+    return { cls, board, pupil, draw, sender, send, retry, look, settled };
   }
 
   it('sends the first choice only', async () => {
@@ -183,9 +189,9 @@ describe('sending an answer', () => {
     const before = cls.writes();
     send('nous allez');
     expect(draw).toHaveBeenCalledTimes(1);
-    expect(look()).toEqual({ at: 'sent', sending: true, unsent: null, lost: false });
+    expect(look()).toEqual({ at: 'sent', sending: true, unsent: null, earlier: null });
     send('nous allons');
-    await vi.waitFor(() => expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, lost: false }));
+    await vi.waitFor(() => expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, earlier: null }));
     expect(draw).toHaveBeenCalledTimes(2);
     expect(cls.writes()).toBe(before + 1);
     expect(stepOf(pupil, cards)).toMatchObject({ text: 'nous allez' });
@@ -200,58 +206,58 @@ describe('sending an answer', () => {
   });
 
   it('keeps an answer that fails, until the pupil sends it again', async () => {
-    const { cls, sender, send, retry, look, drop } = await sending();
+    const { cls, sender, send, retry, look, settled } = await sending();
     const fails = cls.failNext('UNAVAILABLE');
     send('nous allez');
     expect(sender.isOpen()).toBe(true);
-    await drop(fails);
+    await settled(fails);
     expect(sender.isOpen()).toBe(false);
-    expect(look()).toEqual({ at: 'ask', sending: false, unsent: 'nous allez', lost: false });
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: 'nous allez', earlier: null });
     retry();
-    expect(look()).toEqual({ at: 'sent', sending: true, unsent: null, lost: false });
-    await vi.waitFor(() => expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, lost: false }));
+    expect(look()).toEqual({ at: 'sent', sending: true, unsent: null, earlier: null });
+    await vi.waitFor(() => expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, earlier: null }));
   });
 
   it('keeps the first choice after a failure', async () => {
-    const { cls, send, look, drop } = await sending();
+    const { cls, send, look, settled } = await sending();
     const fails = cls.failNext('UNAVAILABLE');
     send('nous allez');
-    await drop(fails);
+    await settled(fails);
     send('nous allons');
     expect(look()).toMatchObject({ at: 'ask', unsent: 'nous allez' });
   });
 
   it('can still send it when the board shows the right form', async () => {
-    const { cls, board, retry, send, look, drop } = await sending();
+    const { cls, board, retry, send, look, settled } = await sending();
     const fails = cls.failNext('UNAVAILABLE');
     send('nous allez');
     await board.show();
-    expect(look()).toEqual({ at: 'shown', sending: true, unsent: null, lost: false });
-    await drop(fails);
-    expect(look()).toEqual({ at: 'missed', sending: false, unsent: 'nous allez', lost: false });
+    expect(look()).toEqual({ at: 'shown', sending: true, unsent: null, earlier: null });
+    await settled(fails);
+    expect(look()).toEqual({ at: 'missed', sending: false, unsent: 'nous allez', earlier: null });
     retry();
     await vi.waitFor(() => expect(look()).toMatchObject({ at: 'shown', sending: false }));
     expect(board.result()).toMatchObject({ given: 1 });
   });
 
   it('says that it is lost when the board asks the next question, until the pupil answers that', async () => {
-    const { cls, board, retry, send, look, drop } = await sending();
+    const { cls, board, retry, send, look, settled } = await sending();
     const fails = cls.failNext('UNAVAILABLE');
     send('nous allez');
     await board.show();
     await board.next('any');
-    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, lost: false });
-    await drop(fails);
-    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, lost: true });
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'sending' });
+    await settled(fails);
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'lost' });
     const before = cls.writes();
     retry();
     expect(cls.writes()).toBe(before);
     send('nous allez');
-    expect(look()).toEqual({ at: 'sent', sending: true, unsent: null, lost: false });
+    expect(look()).toEqual({ at: 'sent', sending: true, unsent: null, earlier: null });
   });
 
   it('says it also when the pupil answered the next question already', async () => {
-    const { cls, board, sender, send, look, drop } = await sending();
+    const { cls, board, sender, send, look, settled } = await sending();
     const fails = cls.failNext('UNAVAILABLE');
     send('nous allez');
     await board.show();
@@ -259,31 +265,66 @@ describe('sending an answer', () => {
     send('nous allez');
     await vi.waitFor(() => expect(look()).toMatchObject({ at: 'sent', sending: false }));
     expect(sender.isOpen()).toBe(true);
-    await drop(fails);
+    await settled(fails);
     expect(sender.isOpen()).toBe(false);
-    expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, lost: true });
+    expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, earlier: 'lost' });
   });
 
   it('says it at the end', async () => {
-    const { cls, board, send, look, drop } = await sending();
+    const { cls, board, send, look, settled } = await sending();
     const fails = cls.failNext('UNAVAILABLE');
     send('nous allez');
     await board.show();
     await board.end();
-    await drop(fails);
-    expect(look()).toEqual({ at: 'end', sending: false, unsent: null, lost: true });
+    await settled(fails);
+    expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'lost' });
+  });
+
+  it('says that an answer came too late, until the pupil answers again', async () => {
+    const { cls, board, send, look, settled } = await sending();
+    const arrives = cls.holdNext();
+    send('nous allez');
+    await board.show();
+    await board.next('any');
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'sending' });
+    await settled(arrives);
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'late' });
+    send('nous allez');
+    expect(look()).toMatchObject({ at: 'sent', earlier: null });
+  });
+
+  it('says it at the end too', async () => {
+    const { cls, board, send, look, settled } = await sending();
+    const arrives = cls.holdNext();
+    send('nous allez');
+    await board.show();
+    await board.end();
+    expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'sending' });
+    await settled(arrives);
+    expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'late' });
+  });
+
+  it('says nothing of an answer that arrives while the board shows the question', async () => {
+    const { cls, board, send, look, settled } = await sending();
+    const arrives = cls.holdNext();
+    send('nous allez');
+    await board.show();
+    await settled(arrives);
+    expect(board.result()).toMatchObject({ given: 1 });
+    await board.next('any');
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: null });
   });
 
   it('believes the slot when a write arrived after all', async () => {
-    const { cls, board, pupil, send, look, drop } = await sending();
+    const { cls, board, pupil, send, look, settled } = await sending();
     const fails = cls.failNext('UNAVAILABLE');
     send('nous allez');
     const kept = pupil.slot()['Vraag 1'];
-    await drop(fails);
+    await settled(fails);
     cls.raw(0, 'Vraag 1', kept);
-    expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, lost: false });
+    expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, earlier: null });
     await board.show();
     await board.next('any');
-    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, lost: false });
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: null });
   });
 });

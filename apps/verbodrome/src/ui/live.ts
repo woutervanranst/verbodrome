@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react';
 import type { Host } from '../../schoolwijs/host';
-import { answerIn, choiceOf, cleanText, slotKey } from '../../schoolwijs/live';
+import { answerIn, choiceOf, cleanText, parseRound, ROUND, slotKey } from '../../schoolwijs/live';
 import type { Board, Practice, Round, Step } from '../../schoolwijs/live';
 import type { Live } from '../../schoolwijs/sdk';
 import type { Question } from '../trainer/question';
@@ -64,8 +64,11 @@ export interface Delivery {
   readonly sending: boolean;
   /** The answer to this question, when it did not leave. */
   readonly unsent: string | null;
-  /** An answer to an earlier question did not arrive, and the pupil did not send another one since. */
-  readonly lost: boolean;
+  /**
+   * What became of an answer to a question that the board has left, until the pupil sends another one.
+   * 'late': it arrived, but after the board counted.
+   */
+  readonly earlier: 'sending' | 'late' | 'lost' | null;
 }
 
 export interface Sender {
@@ -82,23 +85,29 @@ interface Sending {
   readonly round: Round;
   readonly question: Question;
   readonly text: string;
-  readonly failed: boolean;
+  readonly state: 'open' | 'failed' | 'late';
 }
 
 /** `draw` runs right after a send, because a write can take long, and again when it ends. */
 export function createSender(live: Live, practice: Practice, draw: () => void): Sender {
-  /** By the number of the question: what is on its way, and what failed. */
+  /** By the number of the question: what is on its way, what failed, and what came too late. */
   const sendings = new Map<number, Sending>();
   const isIn = (round: Round): boolean => answerIn(live.slot(), round) !== null;
+  /** Exact right after a write: the SDK gives what the board did before it, and only then says that it arrived. */
+  const isLeft = ({ n }: Round): boolean => {
+    const now = parseRound(live.state()[ROUND]);
+    return now !== null && (now.n > n || now.phase === 'end');
+  };
 
   const write = async (sending: Sending): Promise<void> => {
     const { round, question, text } = sending;
     sendings.set(round.n, sending);
     try {
       await live.submit(slotKey(round.n), choiceOf(round, question, text, practice));
-      sendings.delete(round.n);
+      if (isLeft(round)) sendings.set(round.n, { ...sending, state: 'late' });
+      else sendings.delete(round.n);
     } catch {
-      sendings.set(round.n, { ...sending, failed: true });
+      sendings.set(round.n, { ...sending, state: 'failed' });
     }
     draw();
   };
@@ -106,27 +115,29 @@ export function createSender(live: Live, practice: Practice, draw: () => void): 
   return {
     send(round, question, text) {
       if (sendings.has(round.n) || isIn(round) || !cleanText(text)) return;
-      // The pupil saw on this question that an earlier answer is lost.
-      for (const [n, { failed }] of sendings) if (failed) sendings.delete(n);
-      void write({ round, question, text, failed: false });
+      // The pupil saw on this question what became of an earlier answer.
+      for (const [n, { state }] of sendings) if (state !== 'open') sendings.delete(n);
+      void write({ round, question, text, state: 'open' });
       draw();
     },
     retry(round) {
       const sending = sendings.get(round.n);
-      if (!sending?.failed) return;
-      void write({ ...sending, failed: false });
+      if (sending?.state !== 'failed') return;
+      void write({ ...sending, state: 'open' });
       draw();
     },
-    isOpen: () => [...sendings.values()].some(sending => !sending.failed),
+    isOpen: () => [...sendings.values()].some(sending => sending.state === 'open'),
     look(step) {
       const now = 'round' in step ? step.round.n : null;
       const own = now === null ? undefined : sendings.get(now);
       // A write can fail here and still have arrived.
-      const failed = [...sendings.values()].filter(sending => sending.failed && !isIn(sending.round));
+      const failed = [...sendings.values()].filter(({ state, round }) => state === 'failed' && !isIn(round));
+      const earlier = [...sendings.values()].filter(({ round }) => round.n !== now).map(({ state }) => state);
       return {
-        sending: own !== undefined && !own.failed,
+        sending: own?.state === 'open',
         unsent: failed.find(sending => sending.round.n === now)?.text ?? null,
-        lost: failed.some(sending => sending.round.n !== now),
+        earlier: failed.some(sending => sending.round.n !== now) ? 'lost'
+          : earlier.includes('open') ? 'sending' : earlier.includes('late') ? 'late' : null,
       };
     },
   };

@@ -52,7 +52,7 @@ interface TogetherViewProps extends Delivery {
   readonly onRetry: () => void;
 }
 
-export function TogetherView({ step, mode, language, sending, unsent, lost, onAnswer, onRetry }: TogetherViewProps) {
+export function TogetherView({ step, mode, language, sending, unsent, earlier, onAnswer, onRetry }: TogetherViewProps) {
   if (step.at === 'waiting') {
     return <Sheet title="Wacht op je leerkracht"><p role="status">Straks verschijnt hier een zin.</p></Sheet>;
   }
@@ -63,7 +63,7 @@ export function TogetherView({ step, mode, language, sending, unsent, lost, onAn
     return (
       <Sheet title="Klaar!">
         {step.score && step.score[1] > 0 && <p role="status">Je had {step.score[0]} van je {step.score[1]} antwoorden juist.</p>}
-        {lost && <Lost>Je laatste antwoord is niet aangekomen.</Lost>}
+        <Earlier which="laatste" became={earlier} />
       </Sheet>
     );
   }
@@ -75,7 +75,7 @@ export function TogetherView({ step, mode, language, sending, unsent, lost, onAn
 
   return (
     <div className="stage__round" key={round.n}>
-      {lost && <Lost>Je vorige antwoord is niet aangekomen.</Lost>}
+      <Earlier which="vorige" became={earlier} />
       <Prompt prompt={question.prompt} verb={question.showVerb ? question.verb.lemma : null}
         tense={question.showTense ? question.tense.label : null} language={language} compact={!asking} />
       {asking && mode === 'typing' && (
@@ -91,7 +91,7 @@ export function TogetherView({ step, mode, language, sending, unsent, lost, onAn
       {unsent !== null && (
         <Sheet>
           <Own text={unsent} language={language} />
-          <Lost>Je antwoord is niet verstuurd.</Lost>
+          <p className="together__note is-bad" role="alert">Je antwoord is niet verstuurd.</p>
           {step.at === 'missed' && <div className="compare">{right}</div>}
           <button type="button" className="btn btn--go btn--big" onClick={onRetry}>Stuur opnieuw</button>
         </Sheet>
@@ -128,8 +128,13 @@ function Sheet({ title, tone, children }: { readonly title?: string; readonly to
   );
 }
 
-/** An answer that did not get through. */
-const Lost = ({ children }: { readonly children: string }) => <p className="together__lost" role="alert">{children}</p>;
+const EARLIER = { sending: 'wordt nog verstuurd…', late: 'kwam te laat voor het bord.', lost: 'is niet aangekomen.' };
+
+function Earlier({ which, became }: { readonly which: 'vorige' | 'laatste'; readonly became: Delivery['earlier'] }) {
+  if (!became) return null;
+  const bad = became === 'lost';
+  return <p className={`together__note${bad ? ' is-bad' : ''}`} role={bad ? 'alert' : 'status'}>Je {which} antwoord {EARLIER[became]}</p>;
+}
 
 function Own({ text, language }: { readonly text: string; readonly language: Lang }) {
   return (

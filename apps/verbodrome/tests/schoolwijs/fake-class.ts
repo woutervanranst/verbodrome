@@ -43,9 +43,10 @@ export function fakeClass({ pupils, names = 'teacher', groups = 0 }: { pupils: n
     online: true,
     slot: new Map<string, LiveChoice | undefined>(),
   }));
-  let failure: { readonly code: string; release?: () => void } | null = null;
+  /** `code` is null for a write that arrives in the end. */
+  let holding: { readonly code: string | null; release?: () => void } | null = null;
   let writes = 0;
-  /** The writes that will fail, by their writer: a pupil, or null for the board. */
+  /** The writes that are open, by their writer: a pupil, or null for the board. */
   const open = new Set<{ readonly at: number | null; readonly apply: (map: Map<string, unknown>) => void }>();
 
   /** What a writer sees: what is stored, with the own open writes on top. */
@@ -58,20 +59,32 @@ export function fakeClass({ pupils, names = 'teacher', groups = 0 }: { pupils: n
   const write = async (at: number | null, allowed: Live['role'], apply: (map: Map<string, unknown>) => void): Promise<void> => {
     if ((at === null ? 'host' : 'participant') !== allowed) fail('NOT_ALLOWED');
     const stored = (at === null ? state : members[at]!.slot) as Map<string, unknown>;
-    const failing = failure;
-    failure = null;
+    const held = holding;
+    holding = null;
     // A value that is refused is refused at once.
-    apply(failing ? new Map(stored) : stored);
+    apply(held ? new Map(stored) : stored);
     writes++;
-    if (!failing) return;
+    if (!held) return;
     const entry = { at, apply };
     open.add(entry);
-    await new Promise<never>((_, reject) => {
-      failing.release = () => {
+    await new Promise<void>((resolve, reject) => {
+      held.release = () => {
         open.delete(entry);
-        reject(Object.assign(new Error(failing.code), { code: failing.code }));
+        if (held.code !== null) return reject(Object.assign(new Error(held.code), { code: held.code }));
+        apply(stored);
+        resolve();
       };
     });
+  };
+
+  /** The next write stays open, until the returned function ends it. */
+  const hold = (code: string | null): (() => void) => {
+    const next: NonNullable<typeof holding> = { code };
+    holding = next;
+    return () => {
+      if (!next.release) throw new Error('No write is open.');
+      next.release();
+    };
   };
 
   const live = (at: number | null): Live => {
@@ -95,15 +108,9 @@ export function fakeClass({ pupils, names = 'teacher', groups = 0 }: { pupils: n
     board: (): Live => live(null),
     pupil: (at: number): Live => live(at),
     leave: (at: number): void => { members[at]!.online = false; },
-    /** The next write stays open, until the returned function lets it fail. */
-    failNext: (code: string): (() => void) => {
-      const next: NonNullable<typeof failure> = { code };
-      failure = next;
-      return () => {
-        if (!next.release) throw new Error('No write is open.');
-        next.release();
-      };
-    },
+    failNext: (code: string) => hold(code),
+    /** As `failNext`, but the write arrives in the end. */
+    holdNext: () => hold(null),
     /** How many writes were accepted or are open. */
     writes: (): number => writes,
     /** Puts anything in a slot, past every check. */

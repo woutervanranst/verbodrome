@@ -580,14 +580,15 @@ html[data-sw-reading="dyslexia"] .digiboard__groups { font-size: 21px; line-heig
 /* ── The screen of a pupil (leerling) in a live session ────────────────────── */
 .together .sheet { width: 100%; padding: 0; }
 .together .sheet__paper { max-width: 640px; gap: 12px; padding: 20px 24px; }
-.together .sheet__paper p:not(.together__lost) { margin: 0; font-size: 1.125rem; line-height: 1.4; }
+.together .sheet__paper p:not(.together__note) { margin: 0; font-size: 1.125rem; line-height: 1.4; }
 .together .sheet__verdict { font-size: 36px; }
 .together .sheet__paper .btn { align-self: flex-start; }
 .together__own .compare__form { margin-top: 4px; font-size: 40px; line-height: 1.1; }
 .together .compare__meta { font-size: 1.0625rem; }
 .together .typein__hint { padding: 6px 14px; font-size: 1rem; }
 .together .key { width: 44px; height: 44px; }
-.together__lost { margin: 0; padding: 10px 16px; border-radius: 12px; background: var(--bad-soft); color: var(--bad); font-size: 1rem; font-weight: 600; }
+.together__note { margin: 0; padding: 10px 16px; border-radius: 12px; background: var(--paper-2); color: var(--ink); font-size: 1rem; font-weight: 600; }
+.together__note.is-bad { background: var(--bad-soft); color: var(--bad); }
 
 /* Subtle version label shown in Schoolwijs when `sw.context.app.version` is provided. */
 .picker__version { font-size: 11px; color: var(--ink-2); opacity: 0.6; font-variant-numeric: tabular-nums; margin-left: auto; }
