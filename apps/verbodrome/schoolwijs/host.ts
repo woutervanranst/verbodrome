@@ -203,17 +203,19 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     await session.storage.set(TOGETHER_KEY, next);
     marker = next;
     const agreed = practice();
+    const { language } = agreed.selection;
+    let log = store.loadHistory(language);
     for (const answer of answers) {
       const question = questionOf(answer, agreed);
       if (!question) continue;
       const asked: Asked = { question, review: null, easy: false };
       const option = judge(question, answer.text, agreed);
-      const { language } = question.verb;
-      store.saveHistory(language, record(store.loadHistory(language), asked, option, Math.random, Date.now(), agreed.mode === 'typing'));
+      log = record(log, asked, option, Math.random, Date.now(), agreed.mode === 'typing');
       sendAnswer(asked, option, 0);
       countForMilestones(asked, option);
-      if (storage) makeRoom(storage, store);
     }
+    store.saveHistory(language, log);
+    if (storage) makeRoom(storage, store);
   };
 
   return {
