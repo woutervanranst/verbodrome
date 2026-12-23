@@ -563,10 +563,13 @@ html[data-sw-reading="dyslexia"] body { line-height: 1.6; }
 .digiboard__groups.is-many > ul { grid-template-columns: repeat(4, auto); gap: 4px 6px; }
 .digiboard__groups.is-many li { justify-content: flex-start; }
 .digiboard__groups.is-many li > span { min-width: 32px; border-radius: 8px; background: var(--paper-2); text-align: center; }
+.digiboard__groups.is-crowded { font-size: 22px; line-height: 28px; }
+.digiboard__groups.is-crowded > ul { row-gap: 2px; }
 
 /* This face is wider. */
 html[data-sw-reading="dyslexia"] .digiboard .table__row { font-size: 23px; }
 html[data-sw-reading="dyslexia"] .digiboard__groups { font-size: 21px; line-height: 29px; }
+html[data-sw-reading="dyslexia"] .digiboard__groups.is-crowded { font-size: 20px; line-height: 24px; }
 
 .digiboard__panel { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 1000px; margin: 0; padding: 20px 56px 24px; font-size: 28px; line-height: 1.3; text-align: center; }
 .digiboard__panel > p { margin: 0; }
@@ -575,8 +578,14 @@ html[data-sw-reading="dyslexia"] .digiboard__groups { font-size: 21px; line-heig
 .digiboard__tenses li { padding: 4px 16px; border-radius: 999px; background: var(--paper-2); font-size: 24px; }
 .digiboard__pupils { font-weight: 600; }
 .digiboard__ranks { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: 6px 48px; margin: 0; padding: 0; list-style: none; }
-.digiboard__ranks li { display: grid; grid-template-columns: 40px 1fr 88px; gap: 8px; text-align: left; font-variant-numeric: tabular-nums; }
+.digiboard__ranks li { display: grid; grid-template-columns: 40px 1fr 88px; gap: 8px; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .digiboard__ranks strong { text-align: right; }
+.digiboard__ranks.is-crowded { grid-template-rows: repeat(7, auto); gap: 4px 32px; font-size: 24px; }
+
+/* A narrow window gets the same layout, smaller. */
+@media (max-width: 1279px) {
+  .app.digiboard { zoom: 0.8; height: calc(100vh / 0.8); }
+}
 
 /* ── The screen of a pupil (leerling) in a live session ────────────────────── */
 .together .sheet { width: 100%; padding: 0; }

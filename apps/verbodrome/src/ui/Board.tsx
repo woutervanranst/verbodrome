@@ -162,12 +162,14 @@ const percentText = (percent: number | null): string => percent === null ? '–'
 
 /** With more groups than this, only the numbers fit next to the percentages. */
 const MANY_GROUPS = 6;
+/** A class of 60 can have 20 groups. */
+const crowded = (standings: readonly Standing[]): string => standings.length > 10 ? ' is-crowded' : '';
 
 function Groups({ standings }: { readonly standings: readonly Standing[] }) {
   if (!standings.length) return null;
   const many = standings.length > MANY_GROUPS;
   return (
-    <div className={`digiboard__groups${many ? ' is-many' : ''}`}>
+    <div className={`digiboard__groups${many ? ' is-many' : ''}${crowded(standings)}`}>
       {many && <p>Groepen</p>}
       <ul>
         {standings.map(({ group, percent }) => (
@@ -184,7 +186,7 @@ function End({ score: [right, given], standings }: { readonly score: readonly [n
       <h1 className="digiboard__title">Klaar!</h1>
       <p>{given ? `${Math.round(100 * right / given)}% van de antwoorden was juist.` : 'Niemand antwoordde.'}</p>
       {standings.length > 0 && (
-        <ol className="digiboard__ranks">
+        <ol className={`digiboard__ranks${crowded(standings)}`}>
           {standings.map(({ group, percent }) => (
             <li key={group}>
               {/* Equal percentages share a place. */}
