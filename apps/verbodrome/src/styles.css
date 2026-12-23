@@ -555,10 +555,11 @@ html[data-sw-reading="dyslexia"] body { line-height: 1.6; }
 
 .digiboard__groups { margin-top: auto; font-size: 26px; line-height: 34px; font-variant-numeric: tabular-nums; }
 .digiboard__groups > p { margin: 0; font-weight: 600; }
-.digiboard__groups > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; margin: 0; padding: 0; list-style: none; }
-.digiboard__groups li { display: flex; justify-content: space-between; gap: 5px; white-space: nowrap; }
+/* Two next to each other, or below each other in a narrow card or a wide face. */
+.digiboard__groups > ul { display: flex; flex-wrap: wrap; gap: 2px 28px; margin: 0; padding: 0; list-style: none; }
+.digiboard__groups li { flex: 0 0 calc(50% - 14px); display: flex; justify-content: space-between; gap: 5px; white-space: nowrap; }
 .digiboard__groups.is-many { font-size: 24px; }
-.digiboard__groups.is-many > ul { grid-template-columns: repeat(4, auto); gap: 4px 6px; }
+.digiboard__groups.is-many > ul { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 6px; }
 .digiboard__groups.is-many li { justify-content: flex-start; }
 .digiboard__groups.is-many li > span { min-width: 32px; border-radius: 8px; background: var(--paper-2); text-align: center; }
 .digiboard__groups.is-crowded { font-size: 22px; line-height: 28px; }
