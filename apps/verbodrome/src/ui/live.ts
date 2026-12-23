@@ -87,7 +87,7 @@ export interface Delivery {
   readonly unsent: string | null;
   /**
    * What became of an answer to a question that the board has left, until the pupil sends another one.
-   * 'late': it arrived, but after the board counted.
+   * 'late': the board had gone on when Schoolwijs confirmed the answer. The answer itself can have been in time.
    */
   readonly earlier: 'sending' | 'late' | 'lost' | null;
 }
@@ -111,10 +111,10 @@ interface Sending {
 
 /** `draw` runs right after a send, because a write can take long, and again when it ends. */
 export function createSender(live: Live, practice: Practice, draw: () => void): Sender {
-  /** By the number of the question: what is on its way, what failed, and what came too late. */
+  /** By the number of the question: what is on its way, what failed, and what maybe came too late. */
   const sendings = new Map<number, Sending>();
   const isIn = (round: Round): boolean => answerIn(live.slot(), round) !== null;
-  /** Exact right after a write: the SDK gives what the board did before it, and only then says that it arrived. */
+  /** The board has gone on, before the answer arrived or before Schoolwijs said so: the app cannot see which. */
   const isLeft = ({ n }: Round): boolean => {
     const now = parseRound(live.state()[ROUND]);
     return now !== null && (now.n > n || now.phase === 'end');

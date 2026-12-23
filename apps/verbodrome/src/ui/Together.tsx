@@ -134,7 +134,7 @@ function Sheet({ title, tone, children }: { readonly title?: string; readonly to
   );
 }
 
-const EARLIER = { sending: 'wordt nog verstuurd…', late: 'kwam te laat voor het bord.', lost: 'is niet aangekomen.' };
+const EARLIER = { sending: 'wordt nog verstuurd…', late: 'kwam misschien te laat voor het bord.', lost: 'is niet aangekomen.' };
 
 function Earlier({ which, became }: { readonly which: 'vorige' | 'laatste'; readonly became: Delivery['earlier'] }) {
   if (!became) return null;

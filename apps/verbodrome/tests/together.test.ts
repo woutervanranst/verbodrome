@@ -158,13 +158,13 @@ describe('the screen of a pupil (leerling)', () => {
     const { board, pupil } = await asked();
     expect(textOf(pupil)).not.toContain('Je vorige antwoord');
     expect(textOf(pupil, { earlier: 'sending' })).toContain('Je vorige antwoord wordt nog verstuurd…');
-    expect(textOf(pupil, { earlier: 'late' })).toContain('Je vorige antwoord kwam te laat voor het bord.');
+    expect(textOf(pupil, { earlier: 'late' })).toContain('Je vorige antwoord kwam misschien te laat voor het bord.');
     expect(textOf(pupil, { earlier: 'lost' })).toContain('Je vorige antwoord is niet aangekomen.');
     await board.show();
     await board.end();
     expect(textOf(pupil)).not.toContain('Je laatste antwoord');
     expect(textOf(pupil, { earlier: 'sending' })).toContain('Je laatste antwoord wordt nog verstuurd…');
-    expect(textOf(pupil, { earlier: 'late' })).toContain('Je laatste antwoord kwam te laat voor het bord.');
+    expect(textOf(pupil, { earlier: 'late' })).toContain('Je laatste antwoord kwam misschien te laat voor het bord.');
     expect(textOf(pupil, { earlier: 'lost' })).toContain('Je laatste antwoord is niet aangekomen.');
   });
 });
@@ -320,7 +320,7 @@ describe('sending an answer', () => {
     expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'lost' });
   });
 
-  it('says that an answer came too late, until the pupil answers again', async () => {
+  it('says that an answer maybe came too late, until the pupil answers again', async () => {
     const { cls, board, send, look, settled } = await sending();
     const arrives = cls.holdNext();
     send('nous allez');
