@@ -10,7 +10,6 @@ describe('the field for typing', () => {
     const html = renderToStaticMarkup(createElement(TypeIn, base));
     expect(html).toContain('>Controleer</button>');
     expect(html).toContain('Enter om te controleren');
-    expect(html).not.toContain('maxLength');
-    expect(html).not.toContain('maxlength');
+    expect(html).not.toMatch(/maxlength/i);
   });
 });

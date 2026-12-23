@@ -36,7 +36,7 @@ const buttonsOf = (board: Board, practice = cards): string[] =>
 
 describe('the screen of the board (digibord)', () => {
   it('shows the start', () => {
-    const { board } = { board: createBoard(fakeClass({ pupils: 4 }).board(), cards) };
+    const board = createBoard(fakeClass({ pupils: 4 }).board(), cards);
     const text = textOf(board);
     for (const part of ['Samen oefenen', 'présent', '10 vragen · kiezen', '4 leerlingen doen mee']) expect(text).toContain(part);
     expect(textOf(board, typing)).toContain('10 vragen · typen');
