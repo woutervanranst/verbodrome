@@ -87,10 +87,10 @@ export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
     <>
       <header className="digiboard__head"><Count round={round} length={practice.length} />{prompt}</header>
       <main className="digiboard__talk" key={round.n}>
-        <Outcome result={result} practice={practice} />
+        <Outcome result={result} practice={practice} standings={board.standings()} />
         <Answer question={question} />
       </main>
-      {foot(<Groups standings={board.standings()} />, (
+      {foot(null, (
         <>
           <button type="button" className="btn btn--plain btn--big" onClick={() => onDo('similar')}>Nog zo een</button>
           {round.n >= practice.length ? go('end', 'Naar het einde') : go('any', 'Volgende')}
@@ -125,10 +125,12 @@ function Start({ practice: { selection: { language, tenses }, mode, length }, pu
   );
 }
 
-function Outcome({ result: { right, given, mistake }, practice }: { readonly result: Result; readonly practice: Practice }) {
+function Outcome({ result: { right, given, mistake }, practice, standings }: {
+  readonly result: Result; readonly practice: Practice; readonly standings: readonly Standing[];
+}) {
   const { language } = practice.selection;
   return (
-    <section className="digiboard__card">
+    <section className="digiboard__card digiboard__card--result">
       <h2 className="digiboard__result">{given ? `${right} van ${given} juist` : 'Niemand antwoordde.'}</h2>
       {given > 0 && (
         <div className="digiboard__bar" aria-hidden="true">
@@ -140,6 +142,7 @@ function Outcome({ result: { right, given, mistake }, practice }: { readonly res
           {mistake ? <Rich text={mistakeText(mistake, practice.mode, language)} lang={language} /> : 'Iedereen had het juist!'}
         </p>
       )}
+      <Groups standings={standings} />
     </section>
   );
 }
@@ -156,12 +159,21 @@ function Answer({ question }: { readonly question: Question }) {
 
 const percentText = (percent: number | null): string => percent === null ? '–' : `${percent}%`;
 
+/** With more groups than this, only the numbers fit next to the percentages. */
+const MANY_GROUPS = 6;
+
 function Groups({ standings }: { readonly standings: readonly Standing[] }) {
   if (!standings.length) return null;
+  const many = standings.length > MANY_GROUPS;
   return (
-    <ul className="digiboard__groups">
-      {standings.map(({ group, percent }) => <li key={group}>Groep {group} · {percentText(percent)}</li>)}
-    </ul>
+    <div className={`digiboard__groups${many ? ' is-many' : ''}`}>
+      {many && <p>Groepen</p>}
+      <ul>
+        {standings.map(({ group, percent }) => (
+          <li key={group}><span>{many ? group : `Groep ${group}`}</span> <strong>{percentText(percent)}</strong></li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
