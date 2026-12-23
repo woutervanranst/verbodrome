@@ -451,12 +451,6 @@ describe('what a pupil sees', () => {
       expect(stepOf(cls.pupil(0), practice)).toEqual({ at: 'end', score });
     }
   });
-
-  it('counts no own score after question 40, because the first answers are overwritten', async () => {
-    const cls = fakeClass({ pupils: 1 });
-    await cls.board().publish(ROUND, roundOf({ n: 41, phase: 'end' }));
-    expect(pick(cls)).toEqual({ at: 'end', score: null });
-  });
 });
 
 describe('the texts', () => {

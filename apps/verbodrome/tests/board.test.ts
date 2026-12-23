@@ -98,21 +98,15 @@ describe('the screen of the board (digibord)', () => {
     expect(textOf(board)).toMatch(/Vraag 11 (?!van)/);
   });
 
-  it('shows the groups in the order of their number while playing', async () => {
-    const { board } = await asked([], { groups: 2, over: { score: { all: [5, 8], groups: { 1: [1, 4], 2: [4, 4] } } } });
-    await board.show();
-    expect(textOf(board)).toMatch(/Groep 1 25% Groep 2 100%/);
-  });
-
   it('shows the groups in the card with the result, by number only when there are many', async () => {
     const cardOf = async (groups: number): Promise<string> => {
-      const { board } = await asked([], { pupils: groups, groups });
+      const { board } = await asked([], { pupils: groups, groups, over: { score: { all: [1, 4], groups: { 1: [1, 4] } } } });
       await board.show();
       return read(htmlOf(board).match(/<section class="digiboard__card.*?<\/section>/)![0]);
     };
-    expect(await cardOf(6)).toMatch(/Niemand antwoordde\. Groep 1 – .*Groep 6 –/);
+    expect(await cardOf(6)).toMatch(/Niemand antwoordde\. Groep 1 25% Groep 2 – .*Groep 6 –/);
     const many = await cardOf(10);
-    expect(many).toMatch(/Groepen 1 – 2 – .*10 –/);
+    expect(many).toMatch(/Groepen 1 25% 2 – .*10 –/);
     expect(many).not.toContain('Groep 1 ');
   });
 

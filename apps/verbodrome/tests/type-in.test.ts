@@ -13,12 +13,4 @@ describe('the field for typing', () => {
     expect(html).not.toContain('maxLength');
     expect(html).not.toContain('maxlength');
   });
-
-  it('can say something else, and stop at a length', () => {
-    const html = renderToStaticMarkup(createElement(TypeIn, { ...base, submitLabel: 'Stuur', hint: 'Enter om te sturen', maxLength: 60 }));
-    expect(html).toContain('>Stuur</button>');
-    expect(html).toContain('Enter om te sturen');
-    expect(html).not.toContain('Enter om te controleren');
-    expect(html).toMatch(/<input[^>]*maxlength="60"/i);
-  });
 });

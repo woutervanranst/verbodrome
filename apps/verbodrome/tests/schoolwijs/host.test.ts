@@ -510,21 +510,15 @@ describe('the answers of a live session', () => {
     expect(of('answer')).toEqual([REPORT, REPORT]);
   });
 
-  it('reports an answer once without a storage', async () => {
-    const { host, answer, of } = session('teacher', null);
-    answer(1);
-    await host.settle();
-    await host.settle();
-    expect(of('answer')).toEqual([REPORT]);
-  });
-
-  it('reports an answer once when the storage cannot be written', async () => {
+  it('reports an answer once without a storage, or when it cannot be written', async () => {
     const full: KeyValue = { ...memory(), setItem: () => { throw new Error('QuotaExceededError'); } };
-    const { host, answer, of } = session('teacher', full);
-    answer(1);
-    await host.settle();
-    await host.settle();
-    expect(of('answer')).toEqual([REPORT]);
+    for (const storage of [null, full]) {
+      const { host, answer, of } = session('teacher', storage);
+      answer(1);
+      await host.settle();
+      await host.settle();
+      expect(of('answer')).toEqual([REPORT]);
+    }
   });
 
   it('keeps nothing of an anonymous session', async () => {

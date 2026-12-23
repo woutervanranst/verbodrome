@@ -121,6 +121,8 @@ describe('the screen of a pupil (leerling)', () => {
     await board.end();
     expect(textOf(pupil)).toContain('Klaar!');
     expect(textOf(pupil)).not.toContain('Je had');
+    await cls.board().publish(ROUND, roundOf({ n: 41 }));
+    await answer(pupil, 'nous allons');
     await cls.board().publish(ROUND, roundOf({ n: 41, phase: 'end' }));
     expect(textOf(pupil)).toContain('Klaar!');
     expect(textOf(pupil)).not.toContain('Je had');

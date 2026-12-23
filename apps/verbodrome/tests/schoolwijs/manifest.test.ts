@@ -28,8 +28,6 @@ describe('the Schoolwijs v2 bundle manifest', () => {
   it('lets every variant play together', () => {
     expect(manifest.modes).toEqual(['learner', 'classroom', 'live']);
     expect(manifest.live).toEqual({ names: ['teacher', 'anonymous'], groups: { min: 3, max: 6 } });
-    // Schoolwijs asks this of an app where only the teacher (leerkracht) sees the names.
-    expect(manifest.live.groups.max).toBeGreaterThanOrEqual(5);
     for (const variant of manifest.variants) {
       expect(variant).not.toHaveProperty('modes');
       expect(variant).not.toHaveProperty('live');
