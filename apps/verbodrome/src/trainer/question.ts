@@ -11,6 +11,8 @@ import { mistakeName, PERSON, TENSE } from './kinds';
 import { formAt, verbForms } from './forms';
 import type { Form, VerbForms } from './forms';
 import { dutchPrompt, tenseNote } from './prompt';
+import { mark } from './rich';
+import type { Marked } from './rich';
 import { soundsAlike } from './sound';
 
 export interface Selection {
@@ -29,7 +31,7 @@ export interface Option {
   readonly label: string;
   /** Dutch meaning when the option is a real form of the verb. */
   readonly nl: string | null;
-  /** The subject whose form this is ("ellos"), when it is the form of another person than the asked one; null otherwise. */
+  /** The subject whose form this is ("ellos", or "3e persoon meervoud" in Latin), when it is the form of another person than the asked one; null otherwise. */
   readonly person: string | null;
   /**
    * Stable kind of the mistake, for the answer log: `person` (another person's form),
@@ -112,6 +114,10 @@ export function personOf(language: Lang, slot: string): string | null {
   const subject = subjects.find(candidate => /\.f$/.test(candidate.id) === slot.endsWith('.f')) ?? subjects[0];
   return subject?.pronoun ?? PERSON_NAMES[slot.slice(0, 2)] ?? null;
 }
+
+/** A person inside a sentence: the pronoun as a form, or the Dutch name with its article ("de 2e persoon enkelvoud"). */
+export const personInText = (person: string): Marked =>
+  Object.values(PERSON_NAMES).includes(person) ? `de ${person}` : mark(person);
 
 /** "imparfait · vous", "impératif présent · tu", "participe passé", "imperfectum · 3e persoon meervoud". */
 export function describe(form: Form): string {

@@ -7,7 +7,7 @@ import type { Lang } from '../src/config/languages';
 import { verbBy } from '../src/config/verbs';
 import type { AnswerMode } from '../src/storage/store';
 import { formAt, verbForms } from '../src/trainer/forms';
-import { askable, canAsk, kindLabel, questionFor } from '../src/trainer/question';
+import { askable, canAsk, kindLabel, personInText, questionFor } from '../src/trainer/question';
 import type { Option, Question, Random, Selection } from '../src/trainer/question';
 import { mark } from '../src/trainer/rich';
 import type { Marked } from '../src/trainer/rich';
@@ -404,6 +404,6 @@ export function mistakeText(mistake: Mistake, mode: AnswerMode, language: Lang):
     return `${who}: ${label}. ${exampleCount > 1 ? `Het vaakst: ${mark(example.text)} (${exampleCount})` : `Bijvoorbeeld: ${mark(example.text)}`}.`;
   }
   const verb = mode === 'typing' ? (one ? 'typte' : 'typten') : (one ? 'koos' : 'kozen');
-  const whose = example.person ? `, vorm van ${mark(example.person)}` : '';
+  const whose = example.person ? `, vorm van ${personInText(example.person)}` : '';
   return `${who} ${verb} ${mark(example.text)}: ${label}${whose}.`;
 }

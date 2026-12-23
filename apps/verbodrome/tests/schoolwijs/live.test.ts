@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  answerIn, choiceOf, cleanText, createBoard, MAX_TEXT, mistakeText, parseRound, questionOf, ROUND, slotKey, SLOTS, stepOf,
+  answerIn, choiceOf, cleanText, createBoard, judge, MAX_TEXT, mistakeText, parseRound, questionOf, ROUND, slotKey, SLOTS, stepOf,
 } from '../../schoolwijs/live';
 import type { Board, Item, Mistake, Practice, Round } from '../../schoolwijs/live';
 import { VARIANTS, variantTaskLevels } from '../../schoolwijs/variants';
 import { LANGS } from '../../src/config/languages';
 import { verbBy } from '../../src/config/verbs';
 import { askable } from '../../src/trainer/question';
-import { plain } from '../../src/trainer/rich';
+import { pieces, plain } from '../../src/trainer/rich';
 import { seeded } from '../../src/trainer/seeded';
 import { selectionForLevel } from '../../src/trainer/selection';
 import { fakeClass } from './fake-class';
@@ -505,6 +505,16 @@ describe('the texts', () => {
     expect(text(mistake(3, 1))).toBe('3 leerlingen: verkeerde persoon. Bijvoorbeeld: nous allez.');
     expect(text(spelling(7), 'typing')).toBe('7 leerlingen maakten een spelfout.');
     expect(text(spelling(1), 'typing')).toBe('1 leerling maakte een spelfout.');
+  });
+
+  // Latin has no pronoun for a person, so its name is Dutch and no form.
+  it('names a person without a pronoun in Dutch', () => {
+    const practice: Practice = { selection: selectionForLevel('la', 'g3'), mode: 'typing', length: 10 };
+    const asked = questionOf({ item: { verb: 'tegere', tense: 'indicative.present', slot: '1s' }, seed: 1 }, practice)!;
+    const example = judge(asked, 'tegis', practice);
+    const text = mistakeText({ kind: 'person', count: 1, example, exampleCount: 1 }, 'typing', 'la');
+    expect(plain(text)).toBe('1 leerling typte tegis: verkeerde persoon, vorm van de 2e persoon enkelvoud.');
+    expect(pieces(text).filter(piece => piece.form).map(piece => piece.text)).toEqual(['tegis']);
   });
 
   it('sums up an answer for the teacher', () => {
