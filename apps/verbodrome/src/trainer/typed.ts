@@ -36,7 +36,7 @@ function onlyLeftOut(typed: string, right: string): boolean {
  */
 export function classify(question: Question, typed: string, tenses: readonly string[]): Option {
   const { language } = question.verb;
-  // Latin answers count without their length marks; the engine knows what does not count per language.
+  // Latin counts without its length marks; the engine knows what does not count per language.
   const same = (value: string): string => comparisonKey(language, normalize(value));
   const target = formAt(verbForms(question.verb), question.tense.id, question.slot);
   const text = same(typed);

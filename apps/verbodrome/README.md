@@ -106,6 +106,7 @@ Each document is validated when read, so damaged or outdated data falls back to 
 | `variants.ts` | Single source of truth for the six Schoolwijs variants, their Flemish goal codes, allowed levels and covers. |
 | `assignment.ts` | Turns what a teacher chose in the task form into a selection within the variant. |
 | `host.ts` | The round of a pupil: answers, progress, milestones, `preferences`, `explore`, classroom mode and results go to Schoolwijs. |
+| `live.ts` | What the board and a pupil agree on when a class practises together: the round, the answer in a slot, the score and the most common mistake. No screen, so all of it is tested without one. |
 | `milestones.ts` | Which milestones a pupil reached for the active variant. |
 | `manifest.ts` | `schoolwijs.json` (`schemaVersion: 2`), generated from `src/config/` and `variants.ts`, with the fields of the task form. |
 | `vite-plugin.ts` | Adds `schoolwijs.json` to the build. |
@@ -114,6 +115,27 @@ Each document is validated when read, so damaged or outdated data falls back to 
 A teacher chooses in the task form (*Geef een taak*) of Schoolwijs. The form always asks the number of questions and the way to answer. In the French primary variant it lists the tenses and the verbs. A list in that form holds at most 50 options, too few for the verbs of a secondary variant. There the teacher chooses a graad, and the description of the variant names the tenses of each graad. A pupil without a task uses the picker of the app, with own verbs and *Extra*.
 
 On Schoolwijs the question and the feedback fit on one screen, from a phone to a digibord. That layout and the Schoolwijs reading/reduced-motion preference rules are at the end of `src/styles.css`.
+
+### Practising together
+
+A teacher can start the app as a live session (*live sessie*). The board (*digibord*) asks a question, every pupil answers once on the own screen, and the board shows how many are right and which mistake occurs most. The teacher sets the pace: *Start*, *Toon*, then *Volgende* (any tense, verb and person) or *Nog zo een* (the same tense). After the last question *Naar het einde* shows the score, and *Nog een vraag* goes on.
+
+`App.tsx` chooses the screen: `src/ui/Board.tsx` for the board, `src/ui/Together.tsx` for a pupil. `src/ui/live.ts` holds what they need around a write: a double click, an answer that is slow or fails, and the first 400 ms of a question, in which the cards take no choice.
+
+**The round.** The board publishes one key, `round`: the verb, tense and person that are asked, a seed, the phase (`ask`, `shown`, `end`) and the score so far. Every device builds the same question and the same cards from it with `questionFor`. A board that reloads finds everything in the round and in the slots.
+
+**The slots.** A pupil sends the text of the answer, with the item, the seed and whether it is right, in the slot `Vraag 1` to `Vraag 40`. Question 41 uses the first slot again; the number of the question is in the value. The board judges the text itself: the pupil's own end score is the only thing that uses the last field. Schoolwijs shows the summary of each slot to the teacher.
+
+**The log and the evidence.** The device of the pupil writes both when the board shows the answer, not when the pupil sends it: a reward would give the result away before the discussion. A mistake then comes back when the pupil practises alone. The marker `verbodrome:v3:together`, in the storage of Schoolwijs, says up to which question that is done. It is saved first, so an answer is reported at most once. A report that fails is not sent again, because Schoolwijs would count it twice if only its reply was lost.
+
+**The names.** The app never shows a name. The manifest offers two choices to the teacher:
+
+| `names` | Groups on the board | Log, evidence and marker |
+|---|---|---|
+| `teacher` | yes, when the class works in groups | written |
+| `anonymous` | no | nothing is written |
+
+A group with fewer than three answers shows "–" instead of a percentage, because one answer would say what one pupil gave.
 
 ## Scripts
 

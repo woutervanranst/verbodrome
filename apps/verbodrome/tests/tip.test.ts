@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { tipFor } from '../src/trainer/notes';
+import { mistakeLine, tipFor } from '../src/trainer/notes';
 import { questionFor } from '../src/trainer/question';
 import type { Option, Question } from '../src/trainer/question';
-import { plain } from '../src/trainer/rich';
+import { pieces, plain } from '../src/trainer/rich';
 import { selectionForLevel } from '../src/trainer/selection';
 
 const everything = selectionForLevel('fr', 'extra');
@@ -14,6 +14,15 @@ describe('the tip after a first wrong answer', () => {
   it('says whose form the answer is', () => {
     expect(tip(asked('parler', 'indicative.present', '2s'), wrong('il parle', 'person', 'il')))
       .toBe('Dit is de vorm van il. Kijk wie het doet in de vraag.');
+  });
+
+  it('names a person without a pronoun in Dutch', () => {
+    const latin = questionFor(selectionForLevel('la', 'g3'), { verb: 'tegere', tense: 'indicative.present', slot: '1s' }, () => 0.5)!;
+    const person = '2e persoon enkelvoud';
+    const text = tipFor(latin, wrong('tegis', 'person', person));
+    expect(plain(text)).toBe('Dit is de vorm van de 2e persoon enkelvoud. Kijk wie het doet in de vraag.');
+    expect(pieces(text).some(piece => piece.form)).toBe(false);
+    expect(mistakeLine(wrong('tegis', 'person', person)).detail).toBe('vorm van de 2e persoon enkelvoud');
   });
 
   it('says which tense the answer is, and which tense the question asks', () => {

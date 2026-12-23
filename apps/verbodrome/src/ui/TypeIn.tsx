@@ -10,10 +10,16 @@ interface TypeInProps {
   /** The checked answer, once given; the field then shows it as right or wrong. */
   readonly answer: Option | null;
   readonly onSubmit: (text: string) => void;
+  readonly submitLabel?: string;
+  /** What Enter does. */
+  readonly hint?: string;
+  readonly maxLength?: number;
 }
 
-/** Typing the answer: one field, a check button and buttons for accented letters. Enter checks; see App for what follows. */
-export function TypeIn({ language, answer, onSubmit }: TypeInProps) {
+/** Typing the answer: one field, a button and buttons for accented letters. Enter does what the button does. */
+export function TypeIn({
+  language, answer, onSubmit, submitLabel = 'Controleer', hint = 'Enter om te controleren', maxLength,
+}: TypeInProps) {
   const { name, accentKeys, typingHint } = languageDef(language);
   const [value, setValue] = useState('');
   const field = useRef<HTMLInputElement>(null);
@@ -49,11 +55,11 @@ export function TypeIn({ language, answer, onSubmit }: TypeInProps) {
   return (
     <form className={`typein${state}`} onSubmit={submit} autoComplete="off">
       <div className="typein__row">
-        <input ref={field} className="typein__field" type="text" lang={language} value={value} readOnly={answered}
+        <input ref={field} className="typein__field" type="text" lang={language} value={value} readOnly={answered} maxLength={maxLength}
           onChange={event => setValue(event.target.value)} placeholder={`Typ het in het ${name}…`}
           aria-label={`Jouw antwoord in het ${name}`} autoComplete="off" autoCorrect="off"
           autoCapitalize="off" spellCheck={false} enterKeyHint="done" />
-        <button type="submit" className="btn btn--go typein__check" disabled={!value.trim()}>Controleer</button>
+        <button type="submit" className="btn btn--go typein__check" disabled={!value.trim()}>{submitLabel}</button>
       </div>
       {accentKeys.length > 0 && (
         <div className="typein__keys" role="group" aria-label="Letters met accent">
@@ -66,7 +72,7 @@ export function TypeIn({ language, answer, onSubmit }: TypeInProps) {
           ))}
         </div>
       )}
-      <p className="typein__hint">{typingHint ? `${typingHint} ` : ''}Enter om te controleren</p>
+      <p className="typein__hint">{typingHint ? `${typingHint} ` : ''}{hint}</p>
     </form>
   );
 }

@@ -2,9 +2,9 @@ import { named, tenseById } from '../config/tenses';
 import { formAt, verbForms } from './forms';
 import { PERSON, TENSE } from './kinds';
 import { tenseNote } from './prompt';
-import { mark } from './rich';
+import { mark, plain } from './rich';
 import type { Marked } from './rich';
-import { categoryOf } from './question';
+import { categoryOf, personInText } from './question';
 import type { Option, Question } from './question';
 import { soundNote } from './sound';
 
@@ -33,7 +33,7 @@ export interface FeedbackNotes {
  * it (`answered`).
  */
 export function mistakeLine(picked: Option): { readonly category: string; readonly detail: string | null } {
-  return { category: categoryOf(picked.kind), detail: picked.person ? `vorm van ${picked.person}` : null };
+  return { category: categoryOf(picked.kind), detail: picked.person ? plain(`vorm van ${personInText(picked.person)}`) : null };
 }
 
 /**
@@ -42,7 +42,7 @@ export function mistakeLine(picked: Option): { readonly category: string; readon
  */
 export function tipFor(question: Question, picked: Option): Marked {
   const { kind } = picked;
-  if (kind === PERSON) return `Dit is de vorm van ${picked.person ? mark(picked.person) : 'een andere persoon'}. Kijk wie het doet in de vraag.`;
+  if (kind === PERSON) return `Dit is de vorm van ${picked.person ? personInText(picked.person) : 'een andere persoon'}. Kijk wie het doet in de vraag.`;
   const instead = kind.startsWith(TENSE) ? tenseById(question.verb.language, kind.slice(TENSE.length)) : undefined;
   if (instead) return `Dit is ${instead.article} ${mark(instead.label)}. Je zoekt ${question.tense.article} ${mark(question.tense.label)}.`;
   return `In je antwoord zit een fout: ${categoryOf(kind)}.`;

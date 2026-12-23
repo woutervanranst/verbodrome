@@ -67,7 +67,7 @@ const EN_GOALS: Readonly<Record<string, readonly string[]>> = {
 };
 
 const DESCRIPTION =
-  'Je krijgt een zin in het Nederlands en kiest of typt de juiste vorm. Na een fout zie je wat er misging en hoe je de juiste vorm maakt. Wat fout ging, komt later terug.';
+  'Je krijgt een zin in het Nederlands en kiest of typt de juiste vorm. Na een fout zie je wat er misging en hoe je de juiste vorm maakt. Wat fout ging, komt later terug. Je kan ook samen oefenen met je klas: iedereen antwoordt op het eigen scherm en het digibord toont welke fout het vaakst voorkomt.';
 
 /**
  * The six Schoolwijs variants, ordered by educational level. Italian stays on the standalone website only.

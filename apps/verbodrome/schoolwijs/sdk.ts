@@ -57,14 +57,54 @@ export interface ExploreEvent {
   readonly again: boolean;
 }
 
+/** An answer in a slot (vakje): `summary` is what the teacher reads, `data` is for the app. */
+export interface LiveChoice {
+  readonly summary: string;
+  readonly data: unknown;
+}
+
+export interface Participant {
+  /** From 1; null without groups. */
+  readonly group: number | null;
+  readonly online: boolean;
+  readonly slot: Readonly<Record<string, LiveChoice>>;
+}
+
+/** A live session: the board (digibord) and the pupils, each on their own screen. */
+export interface Live {
+  /** `host` is the board. */
+  readonly role: 'host' | 'participant';
+  readonly names: 'public' | 'teacher' | 'anonymous';
+  /** The state that the board shares with all, as a copy. */
+  state(): Readonly<Record<string, unknown>>;
+  /** The own slot, as a copy. Empty for the board. */
+  slot(): Readonly<Record<string, LiveChoice>>;
+  /** Empty for a pupil. */
+  participants(): readonly Participant[];
+  /** The board only. The event `live` does not fire for the own write. */
+  publish(key: string, value: unknown): Promise<void>;
+  /** A pupil only. The event `live` does not fire for the own write. */
+  submit(key: string, choice: LiveChoice): Promise<void>;
+}
+
 export interface Session {
   readonly context: Context;
+  /** Null, or missing in an older SDK, outside a live session. */
+  readonly live?: Live | null;
   ready(): void;
   progress(done: number, total: number): void;
   on(event: 'preferences', handler: (preferences: Preferences) => void): () => void;
   on(event: 'explore', handler: (event: ExploreEvent) => void): () => void;
+  /** Something changed in `live`; read it again. */
+  on(event: 'live', handler: () => void): () => void;
   readonly explore?: {
     offer(what: ExploreOffer): void;
+  };
+  /** What Schoolwijs keeps for the pupil. Apart from `localStorage`: its keys do not show there. */
+  readonly storage: {
+    get(key: string): Promise<unknown>;
+    /** Resolves when the server has saved it. */
+    set(key: string, value: unknown): Promise<void>;
   };
   readonly evidence: {
     answer(input: AnswerInput): Promise<unknown>;

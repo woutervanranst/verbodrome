@@ -5,11 +5,12 @@ import type { Store } from '../src/storage/store';
 
 /** What Schoolwijs keeps per pupil. A save that is larger is refused as a whole. */
 export const SCHOOLWIJS_LIMIT = 64 * 1024;
-/** Room for the next answers and for a choice in the picker. */
+/** Room for the next answers, for a choice in the picker, and for `TOGETHER_KEY` in `sw.storage`. */
 const TARGET = SCHOOLWIJS_LIMIT - 6 * 1024;
 const STEP = 20;
 
 export const MILESTONES_KEY = 'verbodrome:v3:schoolwijs';
+export const TOGETHER_KEY = 'verbodrome:v3:together';
 
 /** The size as Schoolwijs counts it: the SDK saves everything in localStorage as one JSON value. */
 export function storedSize(storage: KeyValue): number {

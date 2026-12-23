@@ -4,15 +4,18 @@ import type { Level } from '../src/config/levels';
 import { read, write } from '../src/storage/local';
 import type { KeyValue } from '../src/storage/local';
 import { createStore } from '../src/storage/store';
+import { record } from '../src/trainer/coach';
 import type { Asked } from '../src/trainer/coach';
 import type { Option, Selection } from '../src/trainer/question';
 import { selectionLevel } from '../src/trainer/selection';
-import { assignmentOf, roundLength } from './assignment';
+import { assignmentOf, defaultSelectionForVariant, practiceOf, roundLength } from './assignment';
 import type { Assignment } from './assignment';
 import { errorTypeOf, skillKey } from './keys';
+import { answerIn, judge, parseRound, questionOf, ROUND } from './live';
+import type { Practice, Sent } from './live';
 import { afterAnswer, afterRound, parseMilestones } from './milestones';
-import type { Context, ExploreDimension, ExploreEvent, ExploreOption, Preferences, Session } from './sdk';
-import { makeRoom, MILESTONES_KEY } from './storage';
+import type { Context, ExploreDimension, ExploreEvent, ExploreOption, Live, Preferences, Session } from './sdk';
+import { makeRoom, MILESTONES_KEY, TOGETHER_KEY } from './storage';
 import { initialLevelOf, resolveVariant, variantMasteryTenses, variantSchoolTenses, variantSkillKeys } from './variants';
 import type { VariantDef } from './variants';
 
@@ -76,6 +79,18 @@ export interface Host {
   readonly autoAdvance: boolean;
   /** Null when the pupil practises freely. The language must be loaded. */
   assignment(): Assignment | null;
+  /** Null outside a live session. */
+  readonly live: Live | null;
+  /** What the class practises together. The language must be loaded. */
+  readonly practice: () => Practice;
+  /** Something changed in `live`; read it again. */
+  onLive(handler: () => void): () => void;
+  /**
+   * Logs and reports what the pupil answered in the questions that the board has shown. Each answer once.
+   * Resolves when that is done, which waits for a save at Schoolwijs. Never rejects. The language must be loaded.
+   * Does nothing while an answer `isSending`: it stands in the slot already, and may still fail.
+   */
+  settle(isSending?: () => boolean): Promise<void>;
   /**
    * Report an answer. Call it after the answer is saved. `hints` is the number of tips before this attempt:
    * such an attempt is the same question again, so it does not count for the progress or the milestones.
@@ -126,6 +141,12 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
   let answeredAny = false;
   let completed = false;
   const sent: Promise<unknown>[] = [];
+  const live = session.live ?? null;
+  // Not the level of the class: the board and a pupil can have another `context.class`, and then other cards.
+  const practice = (): Practice => practiceOf(context, variant, defaultSelectionForVariant(variant));
+  /** The last answer that `settle` took. Undefined until it is read from `sw.storage`. */
+  let marker: { readonly id?: unknown; readonly n?: unknown } | null | undefined;
+  let settling = Promise.resolve();
 
   /** A problem at Schoolwijs never stops the exercise. */
   const send = (call: Promise<unknown>): void => void sent.push(call.catch((error: unknown) => console.warn('Schoolwijs:', error)));
@@ -136,6 +157,67 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     for (const id of earned) send(evidence.milestone(id));
   };
 
+  const sendAnswer = ({ question }: Asked, option: Option, hints: number): void => {
+    const { verb, tense, slot } = question;
+    const key = skillKey(verb.language, tense.id);
+    send(evidence.answer({
+      item: `${verb.language}:${verb.lemma}:${tense.id}:${slot}`.slice(0, MAX_ITEM),
+      ...(variantSkillKeys(variant).has(key) ? { skills: [key] } : {}),
+      correct: option.correct,
+      response: option.text.slice(0, MAX_TEXT),
+      expected: question.correct.slice(0, MAX_TEXT),
+      ...(option.correct ? {} : { errorType: errorTypeOf(option.kind) }),
+      ...(hints > 0 ? { hints } : {}),
+    }));
+  };
+
+  const countForMilestones = ({ question: { verb, tense }, review }: Asked, option: Option): void => reach(afterAnswer(milestones, {
+    language: verb.language,
+    verb: verb.lemma,
+    tense: tense.id,
+    correct: option.correct,
+    cleared: review?.stage === 1,
+    masteryTenses: variantMasteryTenses(variant),
+  }));
+
+  const settleShown = async (isSending: () => boolean): Promise<void> => {
+    if (!live || live.names === 'anonymous') return;
+    // Read once: after a refused save, the player still holds the value that the server does not have.
+    if (marker === undefined) marker = await session.storage.get(TOGETHER_KEY) as typeof marker ?? null;
+    const round = parseRound(live.state()[ROUND]);
+    // Not before the queue and the read of the marker: an answer can leave during those.
+    if (!round || isSending()) return;
+    const slot = live.slot();
+    const marked = marker?.id === round.id && typeof marker.n === 'number' ? marker.n : 0;
+    const shown = round.phase === 'ask' ? round.n - 1 : round.n;
+    const answers: Sent[] = [];
+    for (let n = marked + 1; n <= shown; n++) {
+      const answer = answerIn(slot, { id: round.id, n });
+      if (answer) answers.push(answer);
+    }
+    const last = answers.at(-1);
+    if (!last) return;
+    // Saved first, so that an answer is never reported twice. Not in `localStorage`: the SDK sends that
+    // later, and a report would leave before it.
+    const next = { id: round.id, n: last.n };
+    await session.storage.set(TOGETHER_KEY, next);
+    marker = next;
+    const agreed = practice();
+    const { language } = agreed.selection;
+    let log = store.loadHistory(language);
+    for (const answer of answers) {
+      const question = questionOf(answer, agreed);
+      if (!question) continue;
+      const asked: Asked = { question, review: null, easy: false };
+      const option = judge(question, answer.text, agreed);
+      log = record(log, asked, option, Math.random, Date.now(), agreed.mode === 'typing');
+      sendAnswer(asked, option, 0);
+      countForMilestones(asked, option);
+    }
+    store.saveHistory(language, log);
+    if (storage) makeRoom(storage, store);
+  };
+
   return {
     variant,
     language: variant.language,
@@ -144,33 +226,19 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     version: context.app?.version ?? null,
     autoAdvance: context.mode !== 'classroom',
     assignment: () => assignmentOf(context, variant),
-    answered({ question, review }, option, hints = 0) {
-      const { verb, tense, slot } = question;
-      const language = verb.language;
-      const key = skillKey(language, tense.id);
-      const declaredSkills = variantSkillKeys(variant);
-      send(evidence.answer({
-        item: `${language}:${verb.lemma}:${tense.id}:${slot}`.slice(0, MAX_ITEM),
-        ...(declaredSkills.has(key) ? { skills: [key] } : {}),
-        correct: option.correct,
-        response: option.text.slice(0, MAX_TEXT),
-        expected: question.correct.slice(0, MAX_TEXT),
-        ...(option.correct ? {} : { errorType: errorTypeOf(option.kind) }),
-        ...(hints > 0 ? { hints } : {}),
-      }));
+    live,
+    practice,
+    onLive: handler => live ? session.on('live', handler) : () => {},
+    // One after the other: a call during an open save must not take the same answers.
+    settle: (isSending = () => false) => settling = settling.then(() => settleShown(isSending)).catch((error: unknown) => console.warn('Schoolwijs:', error)),
+    answered(asked, option, hints = 0) {
+      sendAnswer(asked, option, hints);
       if (hints > 0) return;
       answeredAny = true;
       done += 1;
       if (option.correct) right += 1;
       session.progress(done, total);
-      reach(afterAnswer(milestones, {
-        language,
-        verb: verb.lemma,
-        tense: tense.id,
-        correct: option.correct,
-        cleared: review?.stage === 1,
-        masteryTenses: variantMasteryTenses(variant),
-      }));
+      countForMilestones(asked, option);
       if (storage) makeRoom(storage, store);
     },
     isOver: () => done >= total,

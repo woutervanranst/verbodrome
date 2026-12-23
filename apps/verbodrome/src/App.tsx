@@ -23,6 +23,7 @@ import { defaultLevel, sanitize, selectionForLevel, selectionLevel, verbsForLeve
 import { classify } from './trainer/typed';
 import { createStore } from './storage/store';
 import type { AnswerMode, Settings, Theme } from './storage/store';
+import { Board } from './ui/Board';
 import { Cards } from './ui/Cards';
 import { Feedback } from './ui/Feedback';
 import { Header } from './ui/Header';
@@ -33,6 +34,7 @@ import { Rich } from './ui/Rich';
 import { Scene } from './ui/Scene';
 import { SceneInfo } from './ui/SceneInfo';
 import { applyTheme } from './ui/theme';
+import { Together } from './ui/Together';
 import { TypeIn } from './ui/TypeIn';
 
 const CHEERS = ['Juist!', 'Knap!', 'Mooi zo!', 'Helemaal goed!', 'Sterk!', 'Raak!'];
@@ -72,6 +74,13 @@ function exploreSelection(host: Host, target: ExploreTarget, fallback: Selection
 
 /** `host` is the Schoolwijs player around the app; null on the website. */
 export function App({ host }: { readonly host: Host | null }) {
+  useEffect(() => host?.onPreferences(applyPreferences), [host]);
+  if (!host?.live) return <Alone host={host} />;
+  return host.live.role === 'host' ? <Board host={host} live={host.live} /> : <Together host={host} live={host.live} />;
+}
+
+/** The trainer for one learner. */
+function Alone({ host }: { readonly host: Host | null }) {
   const [settings, setSettings] = useState<Settings>(() => {
     const stored = store.loadSettings();
     // Free practice on Schoolwijs starts with the active variant's language.
@@ -131,8 +140,6 @@ export function App({ host }: { readonly host: Host | null }) {
     clearTimeout(timer.current);
     setAdvancing(false);
   }, []);
-
-  useEffect(() => host?.onPreferences(applyPreferences), [host]);
 
   useEffect(() => host?.offerExplore(selection), [host, selection]);
 

@@ -25,6 +25,16 @@ describe('the Schoolwijs v2 bundle manifest', () => {
     ]);
   });
 
+  it('lets every variant play together', () => {
+    expect(manifest.modes).toEqual(['learner', 'classroom', 'live']);
+    expect(manifest.live).toEqual({ names: ['teacher', 'anonymous'], groups: { min: 3, max: 6 } });
+    for (const variant of manifest.variants) {
+      expect(variant).not.toHaveProperty('modes');
+      expect(variant).not.toHaveProperty('live');
+      expect(variant.description, variant.id).toContain('Je kan ook samen oefenen met je klas');
+    }
+  });
+
   it('excludes Italian from the Schoolwijs bundle and every variant', () => {
     expect(manifest.subjects).not.toContain('italiaans');
     expect(manifest.subjects).toEqual(['frans', 'engels', 'duits', 'latijn', 'spaans']);

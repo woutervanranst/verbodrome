@@ -173,6 +173,7 @@ button.glass:hover { background: var(--glass-hover); }
 .card.is-wrong { background: var(--bad); border-color: var(--bad); color: var(--on-bad); text-decoration: line-through; }
 .card.is-dim { opacity: 0.35; }
 .card.is-tried { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+.card.is-early { background: var(--paper-2); color: var(--ink-2); box-shadow: none; }
 .tipbox { margin: 0; max-width: min(100%, 640px); padding: 10px 16px; border-radius: 14px; background: var(--bad-soft); color: var(--ink); font-size: 17px; line-height: 1.45; text-align: center; }
 .tipbox strong { color: var(--bad); }
 @keyframes card-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
@@ -512,6 +513,93 @@ html[data-sw-reading="dyslexia"] body { line-height: 1.6; }
 @media (min-width: 1600px) and (min-height: 800px) {
   .app.is-hosted { zoom: 1.5; height: calc(100vh / 1.5); }
 }
+
+/* ── The board (digibord) of a live session ────────────────────────────────
+   Everything fits in 1280 x 550, and it is read from the back of the class. Only the smaller text, in rem, follows
+   the reading preference: the rest is large already. */
+.digiboard__head { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 20px; padding: 10px var(--gutter) 0; }
+.digiboard__head .prompt { flex-direction: row; align-items: baseline; gap: 16px; padding: 4px 28px 8px; border-radius: 18px; }
+.digiboard__head .prompt.is-compact .prompt__text { font-size: 44px; }
+.digiboard__count { justify-self: start; margin: 0; padding: 8px 18px; border-radius: 999px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.digiboard .stage .prompt { max-width: 1140px; }
+.digiboard .stage .prompt__text { font-size: clamp(48px, 22vh, 124px); }
+.digiboard .stage .prompt__tense { font-size: 24px; }
+
+.digiboard__foot { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 24px; min-height: 80px; padding: 0 var(--gutter) 8px; }
+.digiboard__buttons { flex: 0 0 auto; display: flex; gap: 12px; }
+.digiboard__buttons .btn { min-height: 60px; padding: 0 28px; font-size: 24px; }
+.digiboard__ready { margin: 0 auto 0 0; padding: 10px 24px; border-radius: 999px; font-size: 32px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.digiboard__failed { max-width: 320px; margin: 0; padding: 10px 20px; border-radius: 12px; background: var(--bad); color: var(--on-bad); font-size: 22px; font-weight: 600; line-height: 1.2; box-shadow: var(--panel-shadow); }
+
+.digiboard__talk { position: relative; z-index: 1; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 16fr); gap: 16px; padding: 10px var(--gutter); }
+.digiboard__card, .digiboard__panel { background: var(--paper); color: var(--ink); border-radius: 18px; box-shadow: var(--card-shadow); }
+.digiboard__card { min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 20px; overflow-y: auto; }
+.digiboard__card > * { flex-shrink: 0; }
+/* Goes on next to the buttons, which stand under the other card. */
+.digiboard__card--result { margin-bottom: -82px; padding: 12px 12px 12px 18px; }
+.digiboard__result { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 52px; line-height: 1.05; }
+.digiboard__bar { height: 20px; border-radius: 999px; background: var(--paper-line); overflow: hidden; }
+.digiboard__bar > div { height: 100%; background: var(--good); }
+.digiboard__mistake { margin: 10px 0 0; font-size: 30px; line-height: 1.35; }
+.digiboard__mistake .form { white-space: normal; }
+.digiboard__answer { margin: 0; font-family: var(--serif); font-size: 46px; line-height: 1; color: var(--good-deep); }
+.digiboard .how { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; padding: 4px 14px 8px; }
+.digiboard .how > .how__text, .digiboard .how > .how__parts { grid-column: 1 / -1; }
+.digiboard .how > .how__parts { margin-top: 10px; }
+.digiboard .how > .btn--link { grid-area: 1 / 2; margin: -6px 0; font-size: 1.125rem; }
+.digiboard .how__title, .digiboard .table__title { font-size: 0.9375rem; line-height: 1.6; }
+.digiboard .how__text, .digiboard .how__steps li { font-size: min(1.375rem, 24px); line-height: 1.3; }
+.digiboard .how__arrow { font-size: 24px; }
+.digiboard .table { flex: 1 0 auto; align-content: space-around; gap: 3px; max-width: none; padding: 6px 14px 10px; }
+.digiboard .table__row { font-size: 29px; line-height: 1.2; }
+
+.digiboard__groups { margin-top: auto; font-size: 26px; line-height: 34px; font-variant-numeric: tabular-nums; }
+.digiboard__groups > p { margin: 0; font-weight: 600; }
+.digiboard__groups > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; margin: 0; padding: 0; list-style: none; }
+.digiboard__groups li { display: flex; justify-content: space-between; gap: 5px; white-space: nowrap; }
+.digiboard__groups.is-many { font-size: 24px; }
+.digiboard__groups.is-many > ul { grid-template-columns: repeat(4, auto); gap: 4px 6px; }
+.digiboard__groups.is-many li { justify-content: flex-start; }
+.digiboard__groups.is-many li > span { min-width: 32px; border-radius: 8px; background: var(--paper-2); text-align: center; }
+.digiboard__groups.is-crowded { font-size: 22px; line-height: 28px; }
+.digiboard__groups.is-crowded > ul { row-gap: 2px; }
+
+/* This face is wider. */
+html[data-sw-reading="dyslexia"] .digiboard .table__row { font-size: 23px; }
+html[data-sw-reading="dyslexia"] .digiboard__groups { font-size: 21px; line-height: 29px; }
+html[data-sw-reading="dyslexia"] .digiboard__groups.is-crowded { font-size: 20px; line-height: 24px; }
+
+.digiboard__panel { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 1000px; margin: 0; padding: 20px 56px 24px; font-size: 28px; line-height: 1.3; text-align: center; }
+.digiboard__panel > p { margin: 0; }
+.digiboard__title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 76px; line-height: 1; }
+.digiboard__tenses { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.digiboard__tenses li { padding: 4px 16px; border-radius: 999px; background: var(--paper-2); font-size: 24px; }
+.digiboard__pupils { font-weight: 600; }
+.digiboard__ranks { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: 6px 48px; margin: 0; padding: 0; list-style: none; }
+.digiboard__ranks li { display: grid; grid-template-columns: 40px 1fr 88px; gap: 8px; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.digiboard__ranks strong { text-align: right; }
+.digiboard__ranks.is-crowded { grid-template-rows: repeat(7, auto); gap: 4px 32px; font-size: 24px; }
+
+/* A narrow window gets the same layout, smaller. */
+@media (max-width: 1279px) {
+  .app.digiboard { zoom: 0.8; height: calc(100vh / 0.8); }
+}
+
+/* ── The screen of a pupil (leerling) in a live session ────────────────────── */
+/* In a low window the question scrolls. `margin` keeps the top in reach: `justify-content: center` cuts it off. */
+.together .stage { justify-content: flex-start; overflow-y: auto; }
+.together .stage > * { flex-shrink: 0; margin-block: auto; }
+.together .sheet { width: 100%; padding: 0; }
+.together .sheet__paper { max-width: 640px; gap: 12px; padding: 20px 24px; }
+.together .sheet__paper p:not(.together__note) { margin: 0; font-size: 1.125rem; line-height: 1.4; }
+.together .sheet__verdict { font-size: 36px; }
+.together .sheet__paper .btn { align-self: flex-start; }
+.together__own .compare__form { margin-top: 4px; font-size: 40px; line-height: 1.1; }
+.together .compare__meta { font-size: 1.0625rem; }
+.together .typein__hint { padding: 6px 14px; font-size: 1rem; }
+.together .key { width: 44px; height: 44px; }
+.together__note { margin: 0; padding: 10px 16px; border-radius: 12px; background: var(--paper-2); color: var(--ink); font-size: 1rem; font-weight: 600; }
+.together__note.is-bad { background: var(--bad-soft); color: var(--bad); }
 
 /* Subtle version label shown in Schoolwijs when `sw.context.app.version` is provided. */
 .picker__version { font-size: 11px; color: var(--ink-2); opacity: 0.6; font-variant-numeric: tabular-nums; margin-left: auto; }
