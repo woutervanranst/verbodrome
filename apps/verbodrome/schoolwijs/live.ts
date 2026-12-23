@@ -1,18 +1,17 @@
 /**
  * What the board (digibord) and a pupil (leerling) agree on in a live session. The board publishes
- * one `Round`; every device builds the same question from it, and a pupil sends only the text of the answer.
+ * one `Round`; every device builds the same question from it, and a pupil sends the text of the answer.
  */
 import { APP } from '../src/config/app';
 import type { Lang } from '../src/config/languages';
 import { verbBy } from '../src/config/verbs';
 import type { AnswerMode } from '../src/storage/store';
-import { formAt, verbForms } from '../src/trainer/forms';
-import { askable, canAsk, kindLabel, personInText, questionFor } from '../src/trainer/question';
+import { askable, kindLabel, personInText, questionFor } from '../src/trainer/question';
 import type { Option, Question, Random, Selection } from '../src/trainer/question';
 import { mark } from '../src/trainer/rich';
 import type { Marked } from '../src/trainer/rich';
 import { seeded } from '../src/trainer/seeded';
-import { classify, isAccepted, SPELLING } from '../src/trainer/typed';
+import { classify, SPELLING } from '../src/trainer/typed';
 import type { Live, LiveChoice, Participant } from './sdk';
 
 export interface Practice {
@@ -54,6 +53,8 @@ export interface Sent {
   readonly item: Item;
   readonly seed: number;
   readonly text: string;
+  /** For the own end score only. The board judges the text itself. */
+  readonly right: boolean;
 }
 
 export const ROUND = 'round';
@@ -115,7 +116,7 @@ export function choiceOf(round: Round, question: Question, text: string, practic
   const answer = cleanText(text);
   const option = judge(question, answer, practice);
   const verdict = option.correct ? 'juist' : kindLabel(practice.selection.language, option.kind);
-  const data: Sent = { v: 1, id: round.id, n: round.n, item: round.item, seed: round.seed, text: answer };
+  const data: Sent = { v: 1, id: round.id, n: round.n, item: round.item, seed: round.seed, text: answer, right: option.correct };
   return { summary: `${question.prompt}: ${answer} · ${verdict}`, data };
 }
 
@@ -340,41 +341,11 @@ export type Step =
   | { readonly at: 'sent' | 'shown'; readonly round: Round; readonly question: Question; readonly text: string; readonly option: Option }
   | { readonly at: 'end'; readonly score: Score | null };
 
-/**
- * What `judge` says of an answer, mostly without building the cards: that takes seconds for 40
- * questions on an old iPad. Null for a question that cannot be asked.
- */
-function isRight({ item, seed, text }: Sent, practice: Practice): boolean | null {
-  const { language, verbs, tenses } = practice.selection;
-  const verb = verbs.includes(item.verb) ? verbBy(language, item.verb) : undefined;
-  const target = verb && formAt(verbForms(verb), item.tense, item.slot);
-  // One form only: `askable` looks for a Dutch prompt for every form of the verb.
-  if (!target || !canAsk(verb, new Set(tenses), target)) return null;
-  if (!isAccepted(language, target.accepted, text)) return false;
-  // Latin compares without length marks, and a wrong card can differ from the right form in those only.
-  if (practice.mode === 'typing' || target.accepted.includes(text)) return true;
-  return judge(questionOf({ item, seed }, practice)!, text, practice).correct;
-}
-
-let lastScore: { readonly key: string; readonly score: Score } | null = null;
-
 /** From the own slot. Null when the first answers are overwritten. */
-function ownScore(slot: Participant['slot'], round: Round, practice: Practice): Score | null {
-  if (round.n > SLOTS) return null;
-  const answers = Array.from({ length: round.n }, (_, at) => answerIn(slot, { id: round.id, n: at + 1 }))
-    .filter(sent => sent !== null);
-  const key = JSON.stringify([practice.selection, practice.mode, answers]);
-  if (lastScore?.key !== key) {
-    let right = 0, given = 0;
-    for (const sent of answers) {
-      const correct = isRight(sent, practice);
-      if (correct === null) continue;
-      given++;
-      if (correct) right++;
-    }
-    lastScore = { key, score: [right, given] };
-  }
-  return lastScore.score;
+function ownScore(slot: Participant['slot'], { id, n }: Round): Score | null {
+  if (n > SLOTS) return null;
+  const answers = Array.from({ length: n }, (_, at) => answerIn(slot, { id, n: at + 1 })).filter(sent => sent !== null);
+  return [answers.filter(sent => sent.right).length, answers.length];
 }
 
 /** What the screen of a pupil shows now. */
@@ -383,7 +354,7 @@ export function stepOf(live: Live, practice: Practice): Step {
   if (value === undefined) return { at: 'waiting' };
   const round = parseRound(value);
   if (!round) return { at: 'broken' };
-  if (round.phase === 'end') return { at: 'end', score: ownScore(live.slot(), round, practice) };
+  if (round.phase === 'end') return { at: 'end', score: ownScore(live.slot(), round) };
   const question = questionOf(round, practice);
   if (!question) return { at: 'broken' };
   const sent = answerIn(live.slot(), round);

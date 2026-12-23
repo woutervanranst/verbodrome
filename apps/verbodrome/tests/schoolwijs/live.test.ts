@@ -444,30 +444,6 @@ describe('what a pupil sees', () => {
     expect(pick(cls)).toEqual({ at: 'end', score: [1, 1] });
   });
 
-  it('keeps the own end score until an answer changes', async () => {
-    const cls = fakeClass({ pupils: 1 });
-    await cls.board().publish(ROUND, roundOf({ phase: 'end' }));
-    const send = (text: string) => cls.pupil(0).submit(slotKey(1), choiceOf(roundOf(), questionOf(roundOf(), cards)!, text, cards));
-    const score = () => (pick(cls) as { score: unknown }).score;
-    await send('nous allons');
-    expect(score()).toEqual([1, 1]);
-    expect(score()).toBe(score());
-    await send('nous allez');
-    expect(score()).toEqual([0, 1]);
-  });
-
-  it('counts the own end score without building the cards', async () => {
-    const cls = fakeClass({ pupils: 1 });
-    await cls.board().publish(ROUND, roundOf({ n: 2, phase: 'end' }));
-    for (const [n, text] of [[1, 'nous allons'], [2, 'blabla']] as const) {
-      const round = roundOf({ n, seed: n });
-      await cls.pupil(0).submit(slotKey(n), choiceOf(round, questionOf(round, cards)!, text, cards));
-    }
-    const kept = questionOf({ item: nous, seed: 99 }, cards);
-    expect(pick(cls)).toEqual({ at: 'end', score: [1, 2] });
-    expect(questionOf({ item: nous, seed: 99 }, cards)).toBe(kept);
-  });
-
   it('counts a wrong card as wrong where only its length marks differ from the right form', async () => {
     const selection = selectionForLevel('la', 'g3');
     const item: Item = { verb: 'tegere', tense: 'indicative.present', slot: '2s' };
@@ -521,7 +497,7 @@ describe('the texts', () => {
     const round = roundOf();
     expect(choiceOf(round, question, 'nous allez', cards)).toEqual({
       summary: 'wij gaan: nous allez · verkeerde persoon',
-      data: { v: 1, id: 'abcd1234', n: 1, item: nous, seed: 7, text: 'nous allez' },
+      data: { v: 1, id: 'abcd1234', n: 1, item: nous, seed: 7, text: 'nous allez', right: false },
     });
     expect(choiceOf(round, question, 'nous allons', cards).summary).toBe('wij gaan: nous allons · juist');
   });

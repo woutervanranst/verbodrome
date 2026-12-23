@@ -124,7 +124,7 @@ A teacher can start the app as a live session (*live sessie*). The board (*digib
 
 **The round.** The board publishes one key, `round`: the verb, tense and person that are asked, a seed, the phase (`ask`, `shown`, `end`) and the score so far. Every device builds the same question and the same cards from it with `questionFor`. A board that reloads finds everything in the round and in the slots.
 
-**The slots.** A pupil sends only the text of the answer, in the slot `Vraag 1` to `Vraag 40`. Question 41 uses the first slot again; the number of the question is in the value. The board judges the text itself. Schoolwijs shows the summary of each slot to the teacher.
+**The slots.** A pupil sends the text of the answer, with the item, the seed and whether it is right, in the slot `Vraag 1` to `Vraag 40`. Question 41 uses the first slot again; the number of the question is in the value. The board judges the text itself: the pupil's own end score is the only thing that uses the last field. Schoolwijs shows the summary of each slot to the teacher.
 
 **The log and the evidence.** The device of the pupil writes both when the board shows the answer, not when the pupil sends it: a reward would give the result away before the discussion. A mistake then comes back when the pupil practises alone. The marker `verbodrome:v3:together`, in the storage of Schoolwijs, says up to which question that is done. It is saved first, so an answer is reported at most once. A report that fails is not sent again, because Schoolwijs would count it twice if only its reply was lost.
 
