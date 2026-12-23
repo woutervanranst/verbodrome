@@ -157,15 +157,15 @@ describe('the screen of a pupil (leerling)', () => {
   it('says what became of the last answer', async () => {
     const { board, pupil } = await asked();
     expect(textOf(pupil)).not.toContain('Je vorige antwoord');
-    expect(textOf(pupil, { earlier: 'sending' })).toContain('Je vorige antwoord wordt nog verstuurd…');
+    expect(textOf(pupil, { earlier: 'open' })).toContain('Je vorige antwoord wordt nog verstuurd…');
     expect(textOf(pupil, { earlier: 'late' })).toContain('Je vorige antwoord kwam misschien te laat voor het bord.');
-    expect(textOf(pupil, { earlier: 'lost' })).toContain('Je vorige antwoord is niet aangekomen.');
+    expect(textOf(pupil, { earlier: 'failed' })).toContain('Je vorige antwoord is niet aangekomen.');
     await board.show();
     await board.end();
     expect(textOf(pupil)).not.toContain('Je laatste antwoord');
-    expect(textOf(pupil, { earlier: 'sending' })).toContain('Je laatste antwoord wordt nog verstuurd…');
+    expect(textOf(pupil, { earlier: 'open' })).toContain('Je laatste antwoord wordt nog verstuurd…');
     expect(textOf(pupil, { earlier: 'late' })).toContain('Je laatste antwoord kwam misschien te laat voor het bord.');
-    expect(textOf(pupil, { earlier: 'lost' })).toContain('Je laatste antwoord is niet aangekomen.');
+    expect(textOf(pupil, { earlier: 'failed' })).toContain('Je laatste antwoord is niet aangekomen.');
   });
 });
 
@@ -286,9 +286,9 @@ describe('sending an answer', () => {
     send('nous allez');
     await board.show();
     await board.next('any');
-    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'sending' });
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'open' });
     await settled(fails);
-    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'lost' });
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'failed' });
     const before = cls.writes();
     retry();
     expect(cls.writes()).toBe(before);
@@ -307,7 +307,7 @@ describe('sending an answer', () => {
     expect(sender.isOpen()).toBe(true);
     await settled(fails);
     expect(sender.isOpen()).toBe(false);
-    expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, earlier: 'lost' });
+    expect(look()).toEqual({ at: 'sent', sending: false, unsent: null, earlier: 'failed' });
   });
 
   it('says it at the end', async () => {
@@ -317,7 +317,7 @@ describe('sending an answer', () => {
     await board.show();
     await board.end();
     await settled(fails);
-    expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'lost' });
+    expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'failed' });
   });
 
   it('says that an answer maybe came too late, until the pupil answers again', async () => {
@@ -326,7 +326,7 @@ describe('sending an answer', () => {
     send('nous allez');
     await board.show();
     await board.next('any');
-    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'sending' });
+    expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'open' });
     await settled(arrives);
     expect(look()).toEqual({ at: 'ask', sending: false, unsent: null, earlier: 'late' });
     send('nous allez');
@@ -339,7 +339,7 @@ describe('sending an answer', () => {
     send('nous allez');
     await board.show();
     await board.end();
-    expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'sending' });
+    expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'open' });
     await settled(arrives);
     expect(look()).toEqual({ at: 'end', sending: false, unsent: null, earlier: 'late' });
   });

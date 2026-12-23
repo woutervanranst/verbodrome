@@ -134,11 +134,11 @@ function Sheet({ title, tone, children }: { readonly title?: string; readonly to
   );
 }
 
-const EARLIER = { sending: 'wordt nog verstuurd…', late: 'kwam misschien te laat voor het bord.', lost: 'is niet aangekomen.' };
+const EARLIER = { open: 'wordt nog verstuurd…', late: 'kwam misschien te laat voor het bord.', failed: 'is niet aangekomen.' };
 
 function Earlier({ which, became }: { readonly which: 'vorige' | 'laatste'; readonly became: Delivery['earlier'] }) {
   if (!became) return null;
-  const bad = became === 'lost';
+  const bad = became === 'failed';
   return <p className={`together__note${bad ? ' is-bad' : ''}`} role={bad ? 'alert' : 'status'}>Je {which} antwoord {EARLIER[became]}</p>;
 }
 

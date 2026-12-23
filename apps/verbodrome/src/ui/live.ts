@@ -80,7 +80,7 @@ export interface Delivery {
    * What became of an answer to a question that the board has left, until the pupil sends another one.
    * 'late': the board had gone on when Schoolwijs confirmed the answer. The answer itself can have been in time.
    */
-  readonly earlier: 'sending' | 'late' | 'lost' | null;
+  readonly earlier: Sending['state'] | null;
 }
 
 export interface Sender {
@@ -141,15 +141,14 @@ export function createSender(live: Live, practice: Practice, draw: () => void): 
     isOpen: () => [...sendings.values()].some(sending => sending.state === 'open'),
     look(step) {
       const now = 'round' in step ? step.round.n : null;
-      const own = now === null ? undefined : sendings.get(now);
       // A write can fail here and still have arrived.
-      const failed = [...sendings.values()].filter(({ state, round }) => state === 'failed' && !isIn(round));
-      const earlier = [...sendings.values()].filter(({ round }) => round.n !== now).map(({ state }) => state);
+      const left = [...sendings.values()].filter(({ state, round }) => state !== 'failed' || !isIn(round));
+      const own = left.find(({ round }) => round.n === now);
+      const earlier = left.filter(({ round }) => round.n !== now).map(({ state }) => state);
       return {
         sending: own?.state === 'open',
-        unsent: failed.find(sending => sending.round.n === now)?.text ?? null,
-        earlier: failed.some(sending => sending.round.n !== now) ? 'lost'
-          : earlier.includes('open') ? 'sending' : earlier.includes('late') ? 'late' : null,
+        unsent: own?.state === 'failed' ? own.text : null,
+        earlier: (['failed', 'open', 'late'] as const).find(state => earlier.includes(state)) ?? null,
       };
     },
   };
