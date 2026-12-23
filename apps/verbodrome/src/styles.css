@@ -526,10 +526,9 @@ html[data-sw-reading="dyslexia"] body { line-height: 1.6; }
 .digiboard .stage .prompt__tense { font-size: 24px; }
 
 .digiboard__foot { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 24px; min-height: 80px; padding: 0 var(--gutter) 8px; }
-.digiboard__ready { margin: 0 auto 0 0; }
 .digiboard__buttons { flex: 0 0 auto; display: flex; gap: 12px; }
 .digiboard__buttons .btn { min-height: 60px; padding: 0 28px; font-size: 24px; }
-.digiboard__ready { padding: 10px 24px; border-radius: 999px; font-size: 32px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.digiboard__ready { margin: 0 auto 0 0; padding: 10px 24px; border-radius: 999px; font-size: 32px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .digiboard__failed { max-width: 320px; margin: 0; padding: 10px 20px; border-radius: 12px; background: var(--bad); color: var(--on-bad); font-size: 22px; font-weight: 600; line-height: 1.2; box-shadow: var(--panel-shadow); }
 
 .digiboard__talk { position: relative; z-index: 1; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 16fr); gap: 16px; padding: 10px var(--gutter); }
@@ -540,18 +539,17 @@ html[data-sw-reading="dyslexia"] body { line-height: 1.6; }
 .digiboard__card--result { margin-bottom: -82px; padding: 12px 12px 12px 18px; }
 .digiboard__result { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 52px; line-height: 1.05; }
 .digiboard__bar { height: 20px; border-radius: 999px; background: var(--paper-line); overflow: hidden; }
-.digiboard__bar > div { width: calc(var(--part) * 100%); height: 100%; background: var(--good); }
+.digiboard__bar > div { height: 100%; background: var(--good); }
 .digiboard__mistake { margin: 10px 0 0; font-size: 30px; line-height: 1.35; }
 .digiboard__mistake .form { white-space: normal; }
 .digiboard__answer { margin: 0; font-family: var(--serif); font-size: 46px; line-height: 1; color: var(--good-deep); }
 .digiboard .how { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; padding: 4px 14px 8px; }
 .digiboard .how > .how__text, .digiboard .how > .how__parts { grid-column: 1 / -1; }
 .digiboard .how > .how__parts { margin-top: 10px; }
-.digiboard .how > .btn--link { grid-area: 1 / 2; margin: -6px 0; }
+.digiboard .how > .btn--link { grid-area: 1 / 2; margin: -6px 0; font-size: 1.125rem; }
 .digiboard .how__title, .digiboard .table__title { font-size: 0.9375rem; line-height: 1.6; }
 .digiboard .how__text, .digiboard .how__steps li { font-size: min(1.375rem, 24px); line-height: 1.3; }
 .digiboard .how__arrow { font-size: 24px; }
-.digiboard .how .btn--link { font-size: 1.125rem; }
 .digiboard .table { flex: 1 0 auto; align-content: space-around; gap: 3px; max-width: none; padding: 6px 14px 10px; }
 .digiboard .table__row { font-size: 29px; line-height: 1.2; }
 

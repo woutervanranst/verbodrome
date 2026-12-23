@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Host } from '../../schoolwijs/host';
 import { createBoard, mistakeText } from '../../schoolwijs/live';
 import type { Board as BoardModel, Practice, Result, Round, Standing } from '../../schoolwijs/live';
@@ -134,7 +134,7 @@ function Outcome({ result: { right, given, mistake }, practice, standings }: {
       <h2 className="digiboard__result">{given ? `${right} van ${given} juist` : 'Niemand antwoordde.'}</h2>
       {given > 0 && (
         <div className="digiboard__bar" aria-hidden="true">
-          <div style={{ '--part': right / given } as CSSProperties} />
+          <div style={{ width: `${100 * right / given}%` }} />
         </div>
       )}
       {given > 0 && (
