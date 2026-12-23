@@ -588,6 +588,9 @@ html[data-sw-reading="dyslexia"] .digiboard__groups.is-crowded { font-size: 20px
 }
 
 /* ── The screen of a pupil (leerling) in a live session ────────────────────── */
+/* In a low window the question scrolls. `margin` keeps the top in reach: `justify-content: center` cuts it off. */
+.together .stage { justify-content: flex-start; overflow-y: auto; }
+.together .stage > * { flex-shrink: 0; margin-block: auto; }
 .together .sheet { width: 100%; padding: 0; }
 .together .sheet__paper { max-width: 640px; gap: 12px; padding: 20px 24px; }
 .together .sheet__paper p:not(.together__note) { margin: 0; font-size: 1.125rem; line-height: 1.4; }
