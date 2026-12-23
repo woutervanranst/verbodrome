@@ -502,6 +502,7 @@ describe('the texts', () => {
     expect(text(mistake(7, 7), 'typing')).toBe('7 leerlingen typten nous allez: verkeerde persoon, vorm van vous.');
     expect(text(mistake(1, 1), 'typing')).toBe('1 leerling typte nous allez: verkeerde persoon, vorm van vous.');
     expect(text(mistake(7, 4))).toBe('7 leerlingen: verkeerde persoon. Het vaakst: nous allez (4).');
+    expect(text(mistake(3, 1))).toBe('3 leerlingen: verkeerde persoon. Bijvoorbeeld: nous allez.');
     expect(text(spelling(7), 'typing')).toBe('7 leerlingen maakten een spelfout.');
     expect(text(spelling(1), 'typing')).toBe('1 leerling maakte een spelfout.');
   });

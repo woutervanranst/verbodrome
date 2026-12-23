@@ -400,7 +400,9 @@ export function mistakeText(mistake: Mistake, mode: AnswerMode, language: Lang):
   const who = `${count} ${one ? 'leerling' : 'leerlingen'}`;
   if (!example) return `${who} ${one ? 'maakte' : 'maakten'} een spelfout.`;
   const label = kindLabel(language, kind);
-  if (exampleCount < count) return `${who}: ${label}. Het vaakst: ${mark(example.text)} (${exampleCount}).`;
+  if (exampleCount < count) {
+    return `${who}: ${label}. ${exampleCount > 1 ? `Het vaakst: ${mark(example.text)} (${exampleCount})` : `Bijvoorbeeld: ${mark(example.text)}`}.`;
+  }
   const verb = mode === 'typing' ? (one ? 'typte' : 'typten') : (one ? 'koos' : 'kozen');
   const whose = example.person ? `, vorm van ${mark(example.person)}` : '';
   return `${who} ${verb} ${mark(example.text)}: ${label}${whose}.`;
