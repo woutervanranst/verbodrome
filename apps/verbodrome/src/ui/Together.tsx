@@ -24,8 +24,7 @@ export function Together({ host, live }: { readonly host: Host; readonly live: L
   const [background] = useState(() => pickBackground(host.language, null));
   const step = stepOf(live, practice);
 
-  // An answer that is on its way stands in the slot already, and may still fail: it cannot be reported yet.
-  const settle = (): void => { if (!sender.isOpen()) void host.settle(); };
+  const settle = (): void => void host.settle(sender.isOpen);
   useEffect(settle);
   useEffect(() => {
     // Nothing else repeats a save that failed.

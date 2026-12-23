@@ -390,6 +390,25 @@ describe('the answers of a live session', () => {
     expect(of('answer')).toEqual([REPORT, REPORT]);
   });
 
+  // The slot shows an answer before Schoolwijs has it, and the answer can still fail.
+  it('waits for an answer that the pupil sends while an earlier marker is being saved', async () => {
+    const { host, answer, of, kept } = session();
+    let sending = false;
+    answer(1);
+    kept.holdNext();
+    const first = host.settle(() => sending);
+    await tick();
+    const second = host.settle(() => sending);
+    sending = true;
+    answer(2);
+    kept.finish();
+    await Promise.all([first, second]);
+    expect(of('answer')).toEqual([REPORT]);
+    sending = false;
+    await host.settle(() => sending);
+    expect(of('answer')).toEqual([REPORT, REPORT]);
+  });
+
   it('reports nothing when the marker is refused, and tries again', async () => {
     const { host, answer, of, storage, kept } = session();
     answer(1);

@@ -88,8 +88,9 @@ export interface Host {
   /**
    * Logs and reports what the pupil answered in the questions that the board has shown. Each answer once.
    * Resolves when that is done, which waits for a save at Schoolwijs. Never rejects. The language must be loaded.
+   * Does nothing while an answer `isSending`: it stands in the slot already, and may still fail.
    */
-  settle(): Promise<void>;
+  settle(isSending?: () => boolean): Promise<void>;
   /**
    * Report an answer. Call it after the answer is saved. `hints` is the number of tips before this attempt:
    * such an attempt is the same question again, so it does not count for the progress or the milestones.
@@ -179,12 +180,13 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     masteryTenses: variantMasteryTenses(variant),
   }));
 
-  const settleShown = async (): Promise<void> => {
+  const settleShown = async (isSending: () => boolean): Promise<void> => {
     if (!live || live.names === 'anonymous') return;
     // Read once: after a refused save, the player still holds the value that the server does not have.
     if (marker === undefined) marker = await session.storage.get(TOGETHER_KEY) as typeof marker ?? null;
     const round = parseRound(live.state()[ROUND]);
-    if (!round) return;
+    // Not before the queue and the read of the marker: an answer can leave during those.
+    if (!round || isSending()) return;
     const slot = live.slot();
     const marked = marker?.id === round.id && typeof marker.n === 'number' ? marker.n : 0;
     const shown = round.phase === 'ask' ? round.n - 1 : round.n;
@@ -226,7 +228,7 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
     practice,
     onLive: handler => live ? session.on('live', handler) : () => {},
     // One after the other: a call during an open save must not take the same answers.
-    settle: () => settling = settling.then(settleShown).catch((error: unknown) => console.warn('Schoolwijs:', error)),
+    settle: (isSending = () => false) => settling = settling.then(() => settleShown(isSending)).catch((error: unknown) => console.warn('Schoolwijs:', error)),
     answered(asked, option, hints = 0) {
       sendAnswer(asked, option, hints);
       if (hints > 0) return;
