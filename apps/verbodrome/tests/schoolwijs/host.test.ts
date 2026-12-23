@@ -448,6 +448,18 @@ describe('the answers of a live session', () => {
     expect(nextQuestion(log, selection, null)?.question).toMatchObject({ slot: '1p', verb: { lemma: 'aller' } });
   });
 
+  it('judges the text of an answer, whatever the slot says about it', async () => {
+    const { host, room, publish, of, storage } = session();
+    const round = publish(1, 'ask');
+    const practice = host.practice();
+    const choice = choiceOf(round, questionOf(round, practice)!, 'nous allez', practice);
+    void room.pupil(0).submit(slotKey(1), { ...choice, data: { ...(choice.data as object), right: true } } as typeof choice);
+    publish(1, 'shown');
+    await host.settle();
+    expect(of('answer')).toEqual([REPORT]);
+    expect(history(storage).reviews).toHaveLength(1);
+  });
+
   it('catches up on questions that were shown while the pupil was away', async () => {
     const { host, answer, submit, publish, of, storage } = session();
     answer(1);
