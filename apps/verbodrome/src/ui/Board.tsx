@@ -40,8 +40,9 @@ interface BoardViewProps {
 export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
   const round = board.round();
   const question = board.question();
-  const go = (action: BoardAction, text: string) =>
-    <button type="button" className="btn btn--go btn--big" onClick={() => onDo(action)}>{text}</button>;
+  const button = (look: 'go' | 'plain') => (action: BoardAction, text: string) =>
+    <button type="button" className={`btn btn--${look} btn--big`} onClick={() => onDo(action)}>{text}</button>;
+  const go = button('go'), plain = button('plain');
   const foot = (left: ReactNode, buttons: ReactNode) => (
     <footer className="digiboard__foot">
       {failed && <p className="digiboard__failed" role="alert">Dat lukte niet. Probeer het opnieuw.</p>}
@@ -65,7 +66,7 @@ export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
     return (
       <>
         <main className="stage"><End score={board.score()} standings={board.standings()} /></main>
-        {foot(null, go('any', 'Ga verder'))}
+        {foot(null, plain('any', 'Nog een vraag'))}
       </>
     );
   }
@@ -92,7 +93,7 @@ export function BoardView({ board, practice, failed, onDo }: BoardViewProps) {
       </main>
       {foot(null, (
         <>
-          <button type="button" className="btn btn--plain btn--big" onClick={() => onDo('similar')}>Nog zo een</button>
+          {plain('similar', 'Nog zo een')}
           {round.n >= practice.length ? go('end', 'Naar het einde') : go('any', 'Volgende')}
         </>
       ))}

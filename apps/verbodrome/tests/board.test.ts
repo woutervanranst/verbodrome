@@ -132,7 +132,9 @@ describe('the screen of the board (digibord)', () => {
     expect(text).toContain('79% van de antwoorden was juist.');
     // Equal percentages share a place, and a group with too few answers has none.
     expect(text).toMatch(/1\. Groep 2 100% 1\. Groep 4 100% 3\. Groep 1 25% Groep 3 –/);
-    expect(buttonsOf(board)).toEqual(['Ga verder']);
+    // Not green: the teacher (leerkracht) who wants to stop does not have to click.
+    expect(htmlOf(board)).toMatch(/<button[^>]*class="btn btn--plain btn--big"[^>]*>Nog een vraag</);
+    expect(buttonsOf(board)).toEqual(['Nog een vraag']);
   });
 
   it('has an end without answers', async () => {
