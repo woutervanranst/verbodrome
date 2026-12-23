@@ -19,29 +19,26 @@ function isJson(value: unknown): boolean {
 
 const fail = (code: string): never => { throw Object.assign(new Error(code), { code }); };
 
-/** A removed key stays, as `undefined`: it still counts. */
-function store<T>(map: Map<string, T | undefined>, key: string, value: T | null, limits: { each: number; keys: number; all?: number }): void {
-  const copy = value === null ? undefined : structuredClone(value);
-  if (copy !== undefined && !isJson(copy)) fail('INVALID');
-  if (copy !== undefined && bytes(copy) > limits.each) fail('QUOTA');
+function store<T>(map: Map<string, T>, key: string, value: T, limits: { each: number; keys: number; all?: number }): void {
+  const copy = structuredClone(value);
+  if (!isJson(copy)) fail('INVALID');
+  if (bytes(copy) > limits.each) fail('QUOTA');
   if (!map.has(key) && map.size >= limits.keys) fail('QUOTA');
-  const others = [...map].filter(([other, kept]) => other !== key && kept !== undefined);
-  const total = others.reduce((sum, [, kept]) => sum + bytes(kept), copy === undefined ? 0 : bytes(copy));
+  const others = [...map].filter(([other]) => other !== key);
+  const total = others.reduce((sum, [, kept]) => sum + bytes(kept), bytes(copy));
   if (limits.all !== undefined && total > limits.all) fail('QUOTA');
   map.set(key, copy);
 }
 
-const copyOf = <T>(map: ReadonlyMap<string, T | undefined>): Record<string, T> =>
-  structuredClone(Object.fromEntries([...map].filter((entry): entry is [string, T] => entry[1] !== undefined)));
+const copyOf = <T>(map: ReadonlyMap<string, T>): Record<string, T> => structuredClone(Object.fromEntries(map));
 
 export function fakeClass({ pupils, names = 'teacher', groups = 0 }: { pupils: number; names?: Live['names']; groups?: number }) {
   const state = new Map<string, unknown>();
   const members = Array.from({ length: pupils }, (_, at) => ({
-    id: `p${at}`,
     alias: names === 'public' ? `Alias ${at}` : null,
     group: groups ? at % groups + 1 : null,
     online: true,
-    slot: new Map<string, LiveChoice | undefined>(),
+    slot: new Map<string, LiveChoice>(),
   }));
   /** `code` is null for a write that arrives in the end. */
   let holding: { readonly code: string | null; release?: () => void } | null = null;
@@ -50,7 +47,7 @@ export function fakeClass({ pupils, names = 'teacher', groups = 0 }: { pupils: n
   const open = new Set<{ readonly at: number | null; readonly apply: (map: Map<string, unknown>) => void }>();
 
   /** What a writer sees: what is stored, with the own open writes on top. */
-  const seen = <T>(at: number | null, stored: Map<string, T | undefined>): Record<string, T> => {
+  const seen = <T>(at: number | null, stored: Map<string, T>): Record<string, T> => {
     const view = new Map(stored);
     for (const write of open) if (write.at === at) write.apply(view as Map<string, unknown>);
     return copyOf(view);
@@ -92,14 +89,13 @@ export function fakeClass({ pupils, names = 'teacher', groups = 0 }: { pupils: n
     return {
       role: member ? 'participant' : 'host',
       names,
-      group: member?.group ?? null,
       state: () => seen(at, state),
       slot: () => member ? seen(at, member.slot) : {},
       participants: (): Participant[] => member ? [] : members.map(one => ({ ...one, slot: copyOf(one.slot) })),
       publish: (key, value) => write(at, 'host', map => store(map, key, value, { each: 32 * KB, keys: 32 })),
       submit: (key, choice) => write(at, 'participant', map => {
-        if (choice && (choice.summary.length < 1 || choice.summary.length > 200)) fail('INVALID');
-        store(map as Map<string, LiveChoice | undefined>, key, choice, { each: 8 * KB, keys: 40, all: 32 * KB });
+        if (choice.summary.length < 1 || choice.summary.length > 200) fail('INVALID');
+        store(map as Map<string, LiveChoice>, key, choice, { each: 8 * KB, keys: 40, all: 32 * KB });
       }),
     };
   };

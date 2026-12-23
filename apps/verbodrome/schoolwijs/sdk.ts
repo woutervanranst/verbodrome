@@ -64,7 +64,6 @@ export interface LiveChoice {
 }
 
 export interface Participant {
-  readonly id: string;
   /** From 1; null without groups. */
   readonly group: number | null;
   readonly online: boolean;
@@ -76,7 +75,6 @@ export interface Live {
   /** `host` is the board. */
   readonly role: 'host' | 'participant';
   readonly names: 'public' | 'teacher' | 'anonymous';
-  readonly group: number | null;
   /** The state that the board shares with all, as a copy. */
   state(): Readonly<Record<string, unknown>>;
   /** The own slot, as a copy. Empty for the board. */
@@ -86,7 +84,7 @@ export interface Live {
   /** The board only. The event `live` does not fire for the own write. */
   publish(key: string, value: unknown): Promise<void>;
   /** A pupil only. The event `live` does not fire for the own write. */
-  submit(key: string, choice: LiveChoice | null): Promise<void>;
+  submit(key: string, choice: LiveChoice): Promise<void>;
 }
 
 export interface Session {
