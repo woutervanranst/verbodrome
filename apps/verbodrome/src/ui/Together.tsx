@@ -10,7 +10,7 @@ import type { AnswerMode } from '../storage/store';
 import { mistakeLine } from '../trainer/notes';
 import type { Option } from '../trainer/question';
 import { Cards } from './Cards';
-import { createSender, useLive } from './live';
+import { createGate, createSender, useLive } from './live';
 import type { Delivery } from './live';
 import { Prompt } from './Prompt';
 import { Scene } from './Scene';
@@ -21,8 +21,11 @@ export function Together({ host, live }: { readonly host: Host; readonly live: L
   const draw = useLive(host);
   const [practice] = useState(host.practice);
   const [sender] = useState(() => createSender(live, practice, draw));
+  const [gate] = useState(() => createGate(draw));
   const [background] = useState(() => pickBackground(host.language, null));
   const step = stepOf(live, practice);
+  const asked = step.at === 'ask' ? step.round.n : null;
+  useEffect(() => asked === null ? undefined : gate.openSoon(asked), [gate, asked]);
 
   const settle = (): void => void host.settle(sender.isOpen);
   useEffect(settle);
@@ -36,7 +39,8 @@ export function Together({ host, live }: { readonly host: Host; readonly live: L
     <div className="app is-hosted together">
       <Scene background={background} />
       <main className="stage">
-        <TogetherView step={step} mode={practice.mode} language={host.language} {...sender.look(step)}
+        <TogetherView step={step} mode={practice.mode} language={host.language}
+          ready={asked !== null && gate.isOpen(asked)} {...sender.look(step)}
           onAnswer={text => { if (step.at === 'ask') sender.send(step.round, step.question, text); }}
           onRetry={() => { if ('round' in step) sender.retry(step.round); }} />
       </main>
@@ -48,11 +52,13 @@ interface TogetherViewProps extends Delivery {
   readonly step: Step;
   readonly mode: AnswerMode;
   readonly language: Lang;
+  /** The cards take a choice. A field needs no wait: it starts empty. */
+  readonly ready: boolean;
   readonly onAnswer: (text: string) => void;
   readonly onRetry: () => void;
 }
 
-export function TogetherView({ step, mode, language, sending, unsent, earlier, onAnswer, onRetry }: TogetherViewProps) {
+export function TogetherView({ step, mode, language, ready, sending, unsent, earlier, onAnswer, onRetry }: TogetherViewProps) {
   if (step.at === 'waiting') {
     return <Sheet title="Wacht op je leerkracht"><p role="status">Straks verschijnt hier een zin.</p></Sheet>;
   }
@@ -83,7 +89,7 @@ export function TogetherView({ step, mode, language, sending, unsent, earlier, o
       )}
       {asking && mode === 'cards' && (
         <>
-          <Cards language={language} options={question.options} picked={null} tried={null}
+          <Cards language={language} options={question.options} picked={null} tried={null} early={!ready}
             onPick={index => onAnswer(question.options[index]!.text)} />
           <p className="typein__hint">Je kan maar één keer kiezen.</p>
         </>

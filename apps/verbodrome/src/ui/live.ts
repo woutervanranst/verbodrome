@@ -58,6 +58,27 @@ export function createActions(board: Board, draw: () => void, now: () => number 
   };
 }
 
+/** A tap that was meant for the screen before can land on a card of a new question, and the first choice is final. */
+const NEW_QUESTION_MS = 400;
+
+export interface Gate {
+  /** The cards of question `n` take a choice. */
+  isOpen(n: number): boolean;
+  /** Opens question `n` in a moment, and draws. Returns how to stop that. */
+  openSoon(n: number): () => void;
+}
+
+export function createGate(draw: () => void): Gate {
+  let open: number | null = null;
+  return {
+    isOpen: n => n === open,
+    openSoon(n) {
+      const timer = setTimeout(() => { open = n; draw(); }, NEW_QUESTION_MS);
+      return () => clearTimeout(timer);
+    },
+  };
+}
+
 /** What the screen of a pupil (leerling) says about the own answers, next to the step. */
 export interface Delivery {
   /** The answer to this question is on its way. */

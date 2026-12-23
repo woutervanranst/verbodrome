@@ -173,6 +173,7 @@ button.glass:hover { background: var(--glass-hover); }
 .card.is-wrong { background: var(--bad); border-color: var(--bad); color: var(--on-bad); text-decoration: line-through; }
 .card.is-dim { opacity: 0.35; }
 .card.is-tried { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+.card.is-early { background: var(--paper-2); color: var(--ink-2); box-shadow: none; }
 .tipbox { margin: 0; max-width: min(100%, 640px); padding: 10px 16px; border-radius: 14px; background: var(--bad-soft); color: var(--ink); font-size: 17px; line-height: 1.45; text-align: center; }
 .tipbox strong { color: var(--bad); }
 @keyframes card-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }

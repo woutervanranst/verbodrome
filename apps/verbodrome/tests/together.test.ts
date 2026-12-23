@@ -1,13 +1,13 @@
 import { createElement } from 'react';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { choiceOf, createBoard, ROUND, slotKey, stepOf } from '../schoolwijs/live';
 import type { Practice, Round } from '../schoolwijs/live';
 import type { Live } from '../schoolwijs/sdk';
 import { seeded } from '../src/trainer/seeded';
 import { selectionForLevel } from '../src/trainer/selection';
-import { createSender } from '../src/ui/live';
+import { createGate, createSender } from '../src/ui/live';
 import { TogetherView } from '../src/ui/Together';
 import { fakeClass } from './schoolwijs/fake-class';
 
@@ -34,7 +34,7 @@ const answer = async (pupil: Live, text: string): Promise<void> => {
 
 const htmlOf = (pupil: Live, over: Partial<ComponentProps<typeof TogetherView>> = {}): string =>
   renderToStaticMarkup(createElement(TogetherView, {
-    step: stepOf(pupil, cards), mode: 'cards', language: 'fr', sending: false, unsent: null, earlier: null,
+    step: stepOf(pupil, cards), mode: 'cards', language: 'fr', ready: true, sending: false, unsent: null, earlier: null,
     onAnswer: () => {}, onRetry: () => {}, ...over,
   }));
 const read = (html: string): string => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/ ([.,:)])/g, '$1');
@@ -53,6 +53,13 @@ describe('the screen of a pupil (leerling)', () => {
     expect(html.match(/<button[^>]*class="card"/g)).toHaveLength(10);
     expect(read(html)).toContain('wij gaan');
     expect(read(html)).toContain('Je kan maar één keer kiezen.');
+  });
+
+  it('shows cards that take no choice yet', async () => {
+    const { pupil } = await asked();
+    expect(htmlOf(pupil)).not.toMatch(/<button[^>]*disabled/);
+    const html = htmlOf(pupil, { ready: false });
+    expect(html.match(/<button[^>]*class="card is-early"[^>]*disabled=""/g)).toHaveLength(10);
   });
 
   it('asks with a field', async () => {
@@ -159,6 +166,39 @@ describe('the screen of a pupil (leerling)', () => {
     expect(textOf(pupil, { earlier: 'sending' })).toContain('Je laatste antwoord wordt nog verstuurd…');
     expect(textOf(pupil, { earlier: 'late' })).toContain('Je laatste antwoord kwam te laat voor het bord.');
     expect(textOf(pupil, { earlier: 'lost' })).toContain('Je laatste antwoord is niet aangekomen.');
+  });
+});
+
+describe('the first moment of a question', () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it('takes a choice after 400 ms', () => {
+    vi.useFakeTimers();
+    const draw = vi.fn();
+    const gate = createGate(draw);
+    gate.openSoon(1);
+    vi.advanceTimersByTime(399);
+    expect(gate.isOpen(1)).toBe(false);
+    expect(draw).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(gate.isOpen(1)).toBe(true);
+    expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts again for each question', () => {
+    vi.useFakeTimers();
+    const gate = createGate(() => {});
+    gate.openSoon(1);
+    vi.advanceTimersByTime(400);
+    expect(gate.isOpen(2)).toBe(false);
+    const stop = gate.openSoon(2);
+    vi.advanceTimersByTime(300);
+    stop();
+    gate.openSoon(3);
+    vi.advanceTimersByTime(399);
+    expect([1, 2, 3].filter(gate.isOpen)).toEqual([1]);
+    vi.advanceTimersByTime(1);
+    expect([1, 2, 3].filter(gate.isOpen)).toEqual([3]);
   });
 });
 
