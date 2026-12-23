@@ -3,6 +3,7 @@ import type { Background } from '../config/backgrounds';
 
 /** The (i) at the bottom of the screen: what is in the picture. It shows on hover and on focus; a tap keeps it open. */
 export function SceneInfo({ background }: { background: Background }) {
+  const noun = background.drawn ? 'tekening' : 'foto';
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -16,10 +17,10 @@ export function SceneInfo({ background }: { background: Background }) {
 
   return (
     <div className={`info${open ? ' is-open' : ''}`}>
-      <button type="button" className="info__btn glass" aria-label="Wat staat er op de foto?" aria-expanded={open}
+      <button type="button" className="info__btn glass" aria-label={`Wat staat er op de ${noun}?`} aria-expanded={open}
         aria-describedby="scene-info" onClick={() => setOpen(value => !value)}>i</button>
       <p className="info__tip" id="scene-info" role="tooltip">
-        <span className="info__label">Op de foto</span>
+        <span className="info__label">Op de {noun}</span>
         {background.description}
       </p>
     </div>

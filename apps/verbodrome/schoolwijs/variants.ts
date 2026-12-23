@@ -1,3 +1,4 @@
+import type { BackgroundSet } from '../src/config/backgrounds';
 import type { Lang } from '../src/config/languages';
 import { levelIncludes } from '../src/config/levels';
 import type { Level } from '../src/config/levels';
@@ -25,6 +26,8 @@ export interface VariantDef {
   readonly summary: string;
   readonly description: string;
   readonly cover: string;
+  /** The pictures behind the trainer, when they are not those of the language. */
+  readonly backgrounds?: BackgroundSet;
   readonly language: Lang;
   readonly subject: string;
   readonly grades: readonly string[];
@@ -80,6 +83,7 @@ export const VARIANTS: readonly VariantDef[] = [
     summary: 'Oefen Franse werkwoorden voor het 5e en 6e leerjaar: présent, passé composé en futur proche.',
     description: `Oefen de Franse basiswerkwoorden van het lager onderwijs (indicatif présent, passé composé en futur proche). ${DESCRIPTION}`,
     cover: 'covers/fr-lager.svg',
+    backgrounds: 'fr-lager',
     language: 'fr',
     subject: 'frans',
     grades: ['5', '6'],

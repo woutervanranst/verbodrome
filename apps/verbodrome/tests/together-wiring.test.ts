@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Host } from '../schoolwijs/host';
 import { questionOf, ROUND } from '../schoolwijs/live';
 import type { Practice } from '../schoolwijs/live';
+import { variantById } from '../schoolwijs/variants';
 import { selectionForLevel } from '../src/trainer/selection';
 import type { Gate, Sender } from '../src/ui/live';
 import { Together } from '../src/ui/Together';
@@ -33,7 +34,7 @@ async function opened() {
   const cls = fakeClass({ pupils: 1 });
   await cls.board().publish(ROUND, round);
   const settle = vi.fn<Host['settle']>(async () => {});
-  const host = { language: 'fr', practice: () => practice, onLive: () => () => {}, settle } as unknown as Host;
+  const host = { variant: variantById('werkwoordstrainer-fr-lager'), language: 'fr', practice: () => practice, onLive: () => () => {}, settle } as unknown as Host;
   const page = new EventTarget();
   vi.stubGlobal('window', page);
   kept.effects = [];
@@ -45,6 +46,10 @@ async function opened() {
 
 describe('what the screen of a pupil does', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+  it('shows a drawing in the variant for primary school', async () => {
+    expect((await opened()).html).toMatch(/background-image:url\([^)]*fr-lager\/paris-[a-z-]+\.svg/);
+  });
 
   it('settles after a draw, and when the connection is back', async () => {
     const { settle, page, close } = await opened();

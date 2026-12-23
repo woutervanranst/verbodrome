@@ -19,7 +19,7 @@ export function Board({ host, live }: { readonly host: Host; readonly live: Live
   const [practice] = useState(host.practice);
   const [board] = useState(() => createBoard(live, practice));
   const [actions] = useState(() => createActions(draw));
-  const [background] = useState(() => pickBackground(host.language, null));
+  const [background] = useState(() => pickBackground(host.variant.backgrounds ?? host.language, null));
   return (
     <div className="app is-hosted digiboard">
       <Scene background={background} />
