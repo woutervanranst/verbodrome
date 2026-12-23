@@ -134,7 +134,8 @@ log.
 - Schoolwijs allows 32 KB per key of the state, and 8 KB per slot key, 40 slot keys and 32 KB per pupil. A key that was
   removed still counts, so the keys go round.
 - A pupil's own end score is not shown after question 40: the first answers are overwritten.
-- Groups have 3 to 6 pupils, and are not required. The board has room for 20 groups; above 6 it shows only their number.
+- The manifest asks for groups of 3 to 6 pupils, and does not require groups. The board has room for 20 groups; above 6
+  it shows only their number.
 - The board fits in 1280 x 550 without scrolling, except an opened "Meer uitleg". A narrower window gets the same
   layout, smaller.
 - The screen of a pupil works in Safari 15.4. The build target keeps the media queries in a form that it reads.
