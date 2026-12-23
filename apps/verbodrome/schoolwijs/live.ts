@@ -215,9 +215,6 @@ export function createBoard(live: Live, practice: Practice, random: Random = Mat
     return now && questionOf(now, practice);
   };
 
-  const answers = (now: Round) => live.participants().map(participant =>
-    ({ participant, sent: answerIn(participant.slot, now) }));
-
   // Each different text is judged once per question.
   let judged: { readonly question: Question; readonly options: Map<string, Option> } | null = null;
   const optionOf = (asked: Question, text: string): Option => {
@@ -229,8 +226,10 @@ export function createBoard(live: Live, practice: Practice, random: Random = Mat
 
   const marked = (now: Round) => {
     const asked = questionOf(now, practice)!;
-    return answers(now).flatMap(({ participant, sent }) =>
-      sent ? [{ group: participant.group, option: optionOf(asked, sent.text) }] : []);
+    return live.participants().flatMap(({ group, slot }) => {
+      const sent = answerIn(slot, now);
+      return sent ? [{ group, option: optionOf(asked, sent.text) }] : [];
+    });
   };
 
   /** The score of the round, with the question on the screen when its answer is shown and not yet counted. */
