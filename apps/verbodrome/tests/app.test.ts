@@ -16,7 +16,8 @@ const textIn = (live: Live | null): string => {
     context: { mode: live?.role === 'host' ? 'classroom' : 'learner', variant: 'werkwoordstrainer-fr-lager', assignment: null, subject: null, settings: {} },
     live, ready: () => {}, progress: () => {}, on: () => () => {},
     storage: { get: async () => null, set: nothing },
-    evidence: { answer: nothing, milestone: nothing, complete: nothing },
+    evidence: { answer: nothing, milestone: nothing },
+    complete: nothing,
   };
   return renderToStaticMarkup(createElement(App, { host: createHost(session, null) })).replace(/<[^>]*>/g, ' ');
 };
