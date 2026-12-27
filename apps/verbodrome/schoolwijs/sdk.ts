@@ -6,7 +6,7 @@ export interface Preferences {
 }
 
 export interface Context {
-  readonly mode: 'learner' | 'classroom' | 'preview' | 'assign' | 'guest' | 'print' | 'standalone';
+  readonly mode: 'learner' | 'classroom' | 'preview' | 'guest' | 'teacher' | 'standalone';
   readonly app?: { readonly id?: string; readonly version?: string } | null;
   /** Which variant of the bundle was opened, when the manifest declares variants. */
   readonly variant?: string | null;
@@ -109,8 +109,9 @@ export interface Session {
   readonly evidence: {
     answer(input: AnswerInput): Promise<unknown>;
     milestone(id: string): Promise<unknown>;
-    complete(result: { score: number; max: number }): Promise<unknown>;
   };
+  /** Ends a round. Schoolwijs then shows its result card. */
+  complete(result: { score: number; max: number }): Promise<unknown>;
 }
 
 declare global {

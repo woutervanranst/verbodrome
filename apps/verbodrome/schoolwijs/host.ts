@@ -248,7 +248,7 @@ export function createHost(session: Session, storage: KeyValue | null, search = 
       completed = true;
       if (answeredAny) reach(afterRound(milestones, variant.language, right === total));
       await Promise.all(sent);
-      send(evidence.complete({ score: right, max: total }));
+      send(session.complete({ score: right, max: total }));
       await Promise.all(sent);
     },
     offerExplore(selection) {

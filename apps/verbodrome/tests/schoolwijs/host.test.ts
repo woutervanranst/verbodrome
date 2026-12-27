@@ -74,7 +74,8 @@ function player(count: number, broken = false, contextOver: Partial<Context> = {
       return () => set.delete(handler as (value: unknown) => void);
     },
     progress: (done, total) => void calls.push(['progress', [done, total]]),
-    evidence: { answer: report('answer'), milestone: report('milestone'), complete: report('complete') },
+    evidence: { answer: report('answer'), milestone: report('milestone') },
+    complete: report('complete'),
     explore: { offer: offer => void calls.push(['explore.offer', offer]) },
     storage: vault().storage,
   };
